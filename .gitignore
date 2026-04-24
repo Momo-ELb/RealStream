@@ -1,0 +1,43 @@
+# Android generated
+*.iml
+.gradle/
+local.properties
+build/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+.externalNativeBuild
+.cxx
+
+# Signing — never commit keystores or passwords
+*.jks
+*.keystore
+keystore.properties
+
+# Environment secrets
+.env
+*.env
+
+# IntelliJ / Android Studio
+.idea/
+.idea/caches
+.idea/libraries
+.idea/modules.xml
+.idea/workspace.xml
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+.idea/deploymentTargetSelector.xml
+.idea/migrations.xml
+*.ipr
+*.iws
+
+# Lint / coverage reports
+lint/
+kover/
+reports/
+
+# OS
+.DS_Store
+Thumbs.db
