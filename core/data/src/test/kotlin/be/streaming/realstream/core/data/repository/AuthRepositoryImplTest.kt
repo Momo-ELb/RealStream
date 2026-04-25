@@ -66,7 +66,7 @@ class AuthRepositoryImplTest {
     @Test
     fun `pollToken saves token to prefs after full two-step flow`() = runTest {
         // Étape 2 : credentials OK
-        coEvery { api.getDeviceCredentials(any(), any()) } returns Response.success(fakeCredentials)
+        coEvery { api.getDeviceCredentials(any(), any(), any()) } returns Response.success(fakeCredentials)
         // Étape 3 : token exchange OK
         coEvery { api.getToken(fakeCredentials.clientId, fakeCredentials.clientSecret, any(), any()) } returns
             Response.success(fakeToken)
@@ -81,7 +81,7 @@ class AuthRepositoryImplTest {
     @Test
     fun `pollToken returns failure when credentials endpoint returns 403 authorization_pending`() = runTest {
         // L'utilisateur n'a pas encore validé sur le site
-        coEvery { api.getDeviceCredentials(any(), any()) } returns
+        coEvery { api.getDeviceCredentials(any(), any(), any()) } returns
             Response.error(403, """{"error":"authorization_pending"}""".toResponseBody())
 
         val result = repository.pollToken("dev123")
@@ -91,7 +91,7 @@ class AuthRepositoryImplTest {
 
     @Test
     fun `pollToken returns failure when token exchange fails after credentials obtained`() = runTest {
-        coEvery { api.getDeviceCredentials(any(), any()) } returns Response.success(fakeCredentials)
+        coEvery { api.getDeviceCredentials(any(), any(), any()) } returns Response.success(fakeCredentials)
         coEvery { api.getToken(any(), any(), any(), any()) } returns
             Response.error(400, "bad_request".toResponseBody())
 
@@ -101,7 +101,7 @@ class AuthRepositoryImplTest {
 
     @Test
     fun `pollToken returns failure when credentials body is null`() = runTest {
-        coEvery { api.getDeviceCredentials(any(), any()) } returns Response.success(null)
+        coEvery { api.getDeviceCredentials(any(), any(), any()) } returns Response.success(null)
 
         val result = repository.pollToken("dev123")
         assertTrue(result.isFailure)
@@ -109,7 +109,7 @@ class AuthRepositoryImplTest {
 
     @Test
     fun `pollToken uses client_id and client_secret from credentials in token request`() = runTest {
-        coEvery { api.getDeviceCredentials(any(), "device_abc") } returns Response.success(fakeCredentials)
+        coEvery { api.getDeviceCredentials(any(), any(), "device_abc") } returns Response.success(fakeCredentials)
         coEvery { api.getToken("APP_CLIENT_ID", "APP_CLIENT_SECRET", "device_abc", any()) } returns
             Response.success(fakeToken)
 

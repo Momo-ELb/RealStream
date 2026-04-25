@@ -41,7 +41,12 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun pollToken(deviceCode: String): Result<AuthToken> = runCatching {
         // Étape 2 : poll device/credentials jusqu'à ce que l'utilisateur valide
-        val credsResponse = api.getDeviceCredentials(clientId = CLIENT_ID, deviceCode = deviceCode)
+        // client_secret vide obligatoire : Real-Debrid exige le paramètre même sans valeur
+        val credsResponse = api.getDeviceCredentials(
+            clientId = CLIENT_ID,
+            clientSecret = "",
+            deviceCode = deviceCode
+        )
         Log.d(TAG, "getDeviceCredentials → HTTP ${credsResponse.code()}")
         if (!credsResponse.isSuccessful) {
             val errBody = credsResponse.errorBody()?.string() ?: "authorization_pending"
