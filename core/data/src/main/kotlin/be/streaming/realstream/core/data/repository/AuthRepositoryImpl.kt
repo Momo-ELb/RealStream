@@ -5,6 +5,7 @@ import be.streaming.realstream.core.domain.model.AuthToken
 import be.streaming.realstream.core.domain.model.DeviceCode
 import be.streaming.realstream.core.domain.repository.AuthRepository
 import be.streaming.realstream.core.network.api.RealDebridApiService
+import be.streaming.realstream.core.network.di.AuthTokenProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
@@ -17,7 +18,9 @@ private const val CLIENT_ID = "X245A4XAIBGVM"
 class AuthRepositoryImpl @Inject constructor(
     private val api: RealDebridApiService,
     private val prefs: SharedPreferences
-) : AuthRepository {
+) : AuthRepository, AuthTokenProvider {
+
+    override fun getToken(): String? = prefs.getString(KEY_ACCESS_TOKEN, null)
 
     override suspend fun getDeviceCode(): Result<DeviceCode> = runCatching {
         val response = api.getDeviceCode(clientId = CLIENT_ID)
@@ -68,8 +71,6 @@ class AuthRepositoryImpl @Inject constructor(
             .remove(KEY_TOKEN_EXPIRY)
             .apply()
     }
-
-    fun getAccessToken(): String? = prefs.getString(KEY_ACCESS_TOKEN, null)
 
     private fun saveToken(token: AuthToken) {
         val expiryMs = System.currentTimeMillis() + (token.expiresIn * 1000)

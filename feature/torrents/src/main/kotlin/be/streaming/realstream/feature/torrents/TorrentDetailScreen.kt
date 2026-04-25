@@ -32,7 +32,7 @@ import be.streaming.realstream.core.domain.model.TorrentFile
 @Composable
 fun TorrentDetailScreen(
     torrentId: String,
-    onPlayFile: (String) -> Unit,
+    onPlayFile: (link: String, title: String) -> Unit,
     onBack: () -> Unit,
     viewModel: TorrentsViewModel = hiltViewModel()
 ) {
@@ -89,7 +89,7 @@ fun TorrentDetailScreen(
                                     FileRow(
                                         file = file,
                                         torrentLink = torrent.links.getOrNull(file.id - 1) ?: "",
-                                        onPlay = onPlayFile
+                                        onPlay = { link -> onPlayFile(link, file.name) }
                                     )
                                 }
                             }
