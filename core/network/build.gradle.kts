@@ -27,8 +27,8 @@ android {
 dependencies {
     implementation(project(":core:domain"))
 
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.converter.gson)
+    api(libs.retrofit)
+    api(libs.retrofit.converter.gson)
     implementation(platform(libs.okhttp.bom))
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging.interceptor)
