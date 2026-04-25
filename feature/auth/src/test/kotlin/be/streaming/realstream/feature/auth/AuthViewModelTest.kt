@@ -45,6 +45,7 @@ class AuthViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        coEvery { pollAuthToken(any()) } returns Result.failure(Exception("authorization_pending"))
         viewModel = AuthViewModel(getDeviceCode, pollAuthToken)
     }
 
@@ -54,16 +55,17 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `startAuth transitions to ShowCode on success`() = runTest {
+    fun `startAuth transitions to Polling with code data on success`() = runTest {
         coEvery { getDeviceCode() } returns Result.success(fakeDeviceCode)
 
         viewModel.uiState.test {
             assertEquals(AuthUiState.Idle, awaitItem())
             viewModel.startAuth()
             assertEquals(AuthUiState.Loading, awaitItem())
-            val showCode = awaitItem()
-            assertTrue(showCode is AuthUiState.ShowCode)
-            assertEquals("ABCD-1234", (showCode as AuthUiState.ShowCode).userCode)
+            val polling = awaitItem()
+            assertTrue(polling is AuthUiState.Polling)
+            assertEquals("ABCD-1234", (polling as AuthUiState.Polling).userCode)
+            assertEquals("https://real-debrid.com/device", polling.verificationUrl)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -92,8 +94,8 @@ class AuthViewModelTest {
             assertEquals(AuthUiState.Idle, awaitItem())
             viewModel.startAuth()
             assertEquals(AuthUiState.Loading, awaitItem())
-            awaitItem() // ShowCode
-            assertEquals(AuthUiState.Polling, awaitItem())
+            val polling = awaitItem()
+            assertTrue(polling is AuthUiState.Polling)
             testDispatcher.scheduler.advanceTimeBy(6_000)
             assertEquals(AuthUiState.Authenticated, awaitItem())
             cancelAndIgnoreRemainingEvents()
@@ -108,9 +110,8 @@ class AuthViewModelTest {
             assertEquals(AuthUiState.Idle, awaitItem())
             viewModel.startAuth()
             awaitItem() // Loading
-            awaitItem() // ShowCode
-            viewModel.retry()
             awaitItem() // Polling (from first startAuth)
+            viewModel.retry()
             awaitItem() // Loading (from retry)
             cancelAndIgnoreRemainingEvents()
         }

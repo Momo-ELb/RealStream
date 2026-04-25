@@ -53,6 +53,7 @@ class RealDebridApiServiceTest {
         assertEquals(1, body!!.size)
         assertEquals("abc", body[0].id)
         assertEquals("movie.mkv", body[0].filename)
+        assertEquals("/rest/1.0/torrents?offset=0&limit=50", mockWebServer.takeRequest().path)
     }
 
     @Test
@@ -76,6 +77,7 @@ class RealDebridApiServiceTest {
         val response = api.unrestrictLink("https://orig")
         assertTrue(response.isSuccessful)
         assertEquals("https://cdn/dl/movie.mp4", response.body()!!.download)
+        assertEquals("/rest/1.0/unrestrict/link", mockWebServer.takeRequest().path)
     }
 
     @Test
@@ -94,6 +96,11 @@ class RealDebridApiServiceTest {
         val body = response.body()!!
         assertEquals("ABCD-1234", body.userCode)
         assertEquals(5, body.interval)
+        val request = mockWebServer.takeRequest()
+        assertEquals("GET", request.method)
+        assertTrue(request.path!!.startsWith("/oauth/v2/device/code"))
+        assertTrue(request.path!!.contains("client_id=X245A4XAIBGVM"))
+        assertTrue(request.path!!.contains("new_credentials=yes"))
     }
 
     @Test
@@ -112,5 +119,6 @@ class RealDebridApiServiceTest {
         val body = response.body()!!
         assertEquals("testuser", body.username)
         assertEquals(30, body.premium)
+        assertEquals("/rest/1.0/user", mockWebServer.takeRequest().path)
     }
 }

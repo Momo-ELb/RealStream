@@ -84,8 +84,8 @@ class AuthRepositoryImplTest {
     }
 
     @Test
-    fun `getAccessToken returns stored token`() {
+    fun `getToken returns stored token`() {
         every { prefs.getString("access_token", null) } returns "my_token"
-        assertEquals("my_token", repository.getAccessToken())
+        assertEquals("my_token", repository.getToken())
     }
 }
