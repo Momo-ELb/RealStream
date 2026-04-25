@@ -36,7 +36,7 @@ class TorrentPagingSource(
                     links = dto.links
                 )
             }
-            dao.insertAll(torrents.map { it.toEntity() })
+            dao.insertAll(torrents.map { torrent -> torrent.toEntity() })
             LoadResult.Page(
                 data = torrents,
                 prevKey = if (offset == 0) null else offset - params.loadSize,
