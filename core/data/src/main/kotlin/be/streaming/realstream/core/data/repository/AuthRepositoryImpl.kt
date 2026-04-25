@@ -1,0 +1,82 @@
+package be.streaming.realstream.core.data.repository
+
+import android.content.SharedPreferences
+import be.streaming.realstream.core.domain.model.AuthToken
+import be.streaming.realstream.core.domain.model.DeviceCode
+import be.streaming.realstream.core.domain.repository.AuthRepository
+import be.streaming.realstream.core.network.api.RealDebridApiService
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import javax.inject.Inject
+
+private const val KEY_ACCESS_TOKEN = "access_token"
+private const val KEY_REFRESH_TOKEN = "refresh_token"
+private const val KEY_TOKEN_EXPIRY = "token_expiry"
+private const val CLIENT_ID = "X245A4XAIBGVM"
+
+class AuthRepositoryImpl @Inject constructor(
+    private val api: RealDebridApiService,
+    private val prefs: SharedPreferences
+) : AuthRepository {
+
+    override suspend fun getDeviceCode(): Result<DeviceCode> = runCatching {
+        val response = api.getDeviceCode(clientId = CLIENT_ID)
+        val body = response.body() ?: error("Empty response: ${response.code()}")
+        DeviceCode(
+            deviceCode = body.deviceCode,
+            userCode = body.userCode,
+            verificationUrl = body.verificationUrl,
+            expiresIn = body.expiresIn,
+            interval = body.interval
+        )
+    }
+
+    override suspend fun pollToken(deviceCode: String): Result<AuthToken> = runCatching {
+        val response = api.getToken(clientId = CLIENT_ID, clientSecret = "", code = deviceCode)
+        val body = response.body() ?: error("Pending or error: ${response.code()}")
+        val token = AuthToken(
+            accessToken = body.accessToken,
+            refreshToken = body.refreshToken.orEmpty(),
+            expiresIn = body.expiresIn,
+            tokenType = body.tokenType
+        )
+        saveToken(token)
+        token
+    }
+
+    override suspend fun refreshToken(refreshToken: String): Result<AuthToken> = runCatching {
+        val response = api.refreshToken(clientId = CLIENT_ID, clientSecret = "", code = refreshToken)
+        val body = response.body() ?: error("Refresh failed: ${response.code()}")
+        val token = AuthToken(
+            accessToken = body.accessToken,
+            refreshToken = body.refreshToken ?: refreshToken,
+            expiresIn = body.expiresIn,
+            tokenType = body.tokenType
+        )
+        saveToken(token)
+        token
+    }
+
+    override fun isAuthenticated(): Flow<Boolean> = flow {
+        emit(prefs.getString(KEY_ACCESS_TOKEN, null) != null)
+    }
+
+    override suspend fun logout() {
+        prefs.edit()
+            .remove(KEY_ACCESS_TOKEN)
+            .remove(KEY_REFRESH_TOKEN)
+            .remove(KEY_TOKEN_EXPIRY)
+            .apply()
+    }
+
+    fun getAccessToken(): String? = prefs.getString(KEY_ACCESS_TOKEN, null)
+
+    private fun saveToken(token: AuthToken) {
+        val expiryMs = System.currentTimeMillis() + (token.expiresIn * 1000)
+        prefs.edit()
+            .putString(KEY_ACCESS_TOKEN, token.accessToken)
+            .putString(KEY_REFRESH_TOKEN, token.refreshToken)
+            .putLong(KEY_TOKEN_EXPIRY, expiryMs)
+            .apply()
+    }
+}

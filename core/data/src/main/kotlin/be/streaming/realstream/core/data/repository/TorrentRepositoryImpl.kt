@@ -1,0 +1,54 @@
+package be.streaming.realstream.core.data.repository
+
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.map
+import be.streaming.realstream.core.data.local.dao.TorrentDao
+import be.streaming.realstream.core.data.local.entity.toDomain
+import be.streaming.realstream.core.data.paging.TorrentPagingSource
+import be.streaming.realstream.core.domain.model.Torrent
+import be.streaming.realstream.core.domain.repository.TorrentRepository
+import be.streaming.realstream.core.network.api.RealDebridApiService
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+
+class TorrentRepositoryImpl @Inject constructor(
+    private val api: RealDebridApiService,
+    private val torrentDao: TorrentDao
+) : TorrentRepository {
+
+    override fun getTorrents(): Flow<PagingData<Torrent>> =
+        Pager(
+            config = PagingConfig(pageSize = 50, enablePlaceholders = false),
+            pagingSourceFactory = { TorrentPagingSource(api, torrentDao) }
+        ).flow
+
+    override suspend fun getTorrentInfo(id: String): Result<Torrent> = runCatching {
+        val response = api.getTorrentInfo(id)
+        val body = response.body() ?: error("Not found: ${response.code()}")
+        Torrent(
+            id = body.id,
+            hash = body.hash,
+            filename = body.filename,
+            bytes = body.bytes,
+            status = be.streaming.realstream.core.domain.model.TorrentStatus.valueOf(body.status.uppercase()),
+            progress = body.progress,
+            seeders = body.seeders,
+            speed = body.speed,
+            added = body.added,
+            links = body.links,
+            files = body.files.map { f ->
+                be.streaming.realstream.core.domain.model.TorrentFile(
+                    id = f.id,
+                    path = f.path,
+                    bytes = f.bytes,
+                    selected = f.selected == 1
+                )
+            }
+        )
+    }
+
+    override suspend fun deleteTorrent(id: String): Result<Unit> = Result.success(Unit)
+}
