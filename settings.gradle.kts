@@ -24,3 +24,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "RealStream"
 include(":app")
+include(":core:domain")
+include(":core:network")
+include(":core:data")
+include(":feature:auth")
+include(":feature:torrents")
+include(":feature:player")
