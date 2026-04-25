@@ -1,26 +1,48 @@
 package be.streaming.realstream.feature.auth
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Button
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+
+private val NavyBg = Color(0xFF0A0E1A)
+private val CardBg = Color(0xFF141824)
+private val Cyan = Color(0xFF00BCD4)
+private val TextSecondary = Color(0xFF8899AA)
+private val RedAccent = Color(0xFFE53935)
 
 @Composable
 fun AuthScreen(
@@ -34,82 +56,190 @@ fun AuthScreen(
         if (uiState is AuthUiState.Authenticated) onAuthenticated()
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
-            .padding(48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .background(NavyBg),
+        contentAlignment = Alignment.Center
     ) {
         when (val state = uiState) {
-            is AuthUiState.Loading -> {
-                Text("Connexion en cours…", color = Color.White, fontSize = 24.sp)
-            }
+            is AuthUiState.Loading -> LoadingContent()
 
             is AuthUiState.ShowCode, is AuthUiState.Polling -> {
                 val userCode = when (state) {
                     is AuthUiState.ShowCode -> state.userCode
-                    is AuthUiState.Polling  -> state.userCode
+                    is AuthUiState.Polling -> state.userCode
                     else -> ""
                 }
                 val verificationUrl = when (state) {
                     is AuthUiState.ShowCode -> state.verificationUrl
-                    is AuthUiState.Polling  -> state.verificationUrl
+                    is AuthUiState.Polling -> state.verificationUrl
                     else -> ""
                 }
-                Text(
-                    text = "Connectez votre compte Real-Debrid",
-                    color = Color.White,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(32.dp))
-                Text(
-                    text = "Rendez-vous sur :",
-                    color = Color.Gray,
-                    fontSize = 20.sp
-                )
-                Text(
-                    text = verificationUrl,
-                    color = Color(0xFFE50914),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = "Code d'activation :",
-                    color = Color.Gray,
-                    fontSize = 20.sp
-                )
-                Text(
-                    text = userCode,
-                    color = Color.White,
-                    fontSize = 64.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 8.sp
-                )
-                Spacer(modifier = Modifier.height(32.dp))
-                Text(
-                    text = "En attente de la confirmation…",
-                    color = Color.Gray,
-                    fontSize = 18.sp
-                )
+                PollingContent(userCode = userCode, verificationUrl = verificationUrl)
             }
 
-            is AuthUiState.Error -> {
-                Text(
-                    text = state.message,
-                    color = Color(0xFFE50914),
-                    fontSize = 22.sp
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-                Button(onClick = { viewModel.retry() }) {
-                    Text("Réessayer")
-                }
-            }
+            is AuthUiState.Error -> ErrorContent(
+                message = state.message,
+                onRetry = { viewModel.retry() }
+            )
 
             else -> Unit
         }
     }
+}
+
+@Composable
+private fun LoadingContent() {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        SpinnerCyan()
+        Spacer(Modifier.height(24.dp))
+        Text("Connexion en cours…", color = TextSecondary, fontSize = 20.sp)
+    }
+}
+
+@Composable
+private fun PollingContent(userCode: String, verificationUrl: String) {
+    val qrBitmap = remember(verificationUrl) { generateQrBitmap(verificationUrl) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 80.dp, vertical = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(48.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Left panel — instructions + code
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .background(CardBg, RoundedCornerShape(16.dp))
+                .padding(40.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "Connectez votre compte",
+                color = Color.White,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Real-Debrid",
+                color = Cyan,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(32.dp))
+
+            Text(text = "Rendez-vous sur :", color = TextSecondary, fontSize = 16.sp)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = verificationUrl,
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(32.dp))
+
+            Text(text = "Code d'activation", color = TextSecondary, fontSize = 16.sp)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = userCode,
+                color = Color.White,
+                fontSize = 56.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontFamily = FontFamily.Monospace,
+                letterSpacing = 6.sp
+            )
+            Spacer(Modifier.height(32.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SpinnerCyan(size = 20)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = "En attente de confirmation…",
+                    color = TextSecondary,
+                    fontSize = 15.sp
+                )
+            }
+        }
+
+        // Right panel — QR code
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .background(CardBg, RoundedCornerShape(16.dp))
+                .padding(40.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "Connexion rapide",
+                color = Color.White,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Scannez avec votre téléphone",
+                color = TextSecondary,
+                fontSize = 15.sp
+            )
+            Spacer(Modifier.height(32.dp))
+
+            Box(
+                modifier = Modifier
+                    .size(220.dp)
+                    .background(Color.White, RoundedCornerShape(12.dp))
+                    .border(3.dp, Cyan, RoundedCornerShape(12.dp))
+                    .padding(12.dp)
+            ) {
+                Image(
+                    bitmap = qrBitmap.asImageBitmap(),
+                    contentDescription = "QR Code Real-Debrid",
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            Spacer(Modifier.height(24.dp))
+            Text(
+                text = "Vous serez redirigé vers la page de confirmation",
+                color = TextSecondary,
+                fontSize = 13.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun ErrorContent(message: String, onRetry: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .background(CardBg, RoundedCornerShape(16.dp))
+            .padding(48.dp)
+    ) {
+        Text(text = message, color = RedAccent, fontSize = 20.sp)
+        Spacer(Modifier.height(24.dp))
+        Button(onClick = onRetry) { Text("Réessayer") }
+    }
+}
+
+@Composable
+private fun SpinnerCyan(size: Int = 28) {
+    val transition = rememberInfiniteTransition(label = "spinner")
+    val angle by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
+        label = "rotation"
+    )
+    Box(
+        modifier = Modifier
+            .size(size.dp)
+            .rotate(angle)
+            .border(3.dp, Cyan, RoundedCornerShape(50))
+    )
 }

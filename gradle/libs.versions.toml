@@ -41,6 +41,9 @@ paging = "3.3.2"
 # Images
 coil = "2.7.0"
 
+# QR Code
+zxing = "3.5.3"
+
 # Tests
 junit = "4.13.2"
 junitVersion = "1.2.1"
@@ -111,6 +114,9 @@ paging-compose = { group = "androidx.paging", name = "paging-compose", version.r
 
 # Images
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
+
+# QR Code
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 
 # Tests
 junit = { group = "junit", name = "junit", version.ref = "junit" }
