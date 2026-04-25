@@ -13,7 +13,9 @@ import be.streaming.realstream.core.network.api.RealDebridApiService
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class TorrentRepositoryImpl @Inject constructor(
     private val api: RealDebridApiService,
     private val torrentDao: TorrentDao

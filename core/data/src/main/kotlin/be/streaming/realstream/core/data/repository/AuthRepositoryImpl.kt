@@ -9,12 +9,14 @@ import be.streaming.realstream.core.network.di.AuthTokenProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
+import javax.inject.Singleton
 
 private const val KEY_ACCESS_TOKEN = "access_token"
 private const val KEY_REFRESH_TOKEN = "refresh_token"
 private const val KEY_TOKEN_EXPIRY = "token_expiry"
 private const val CLIENT_ID = "X245A4XAIBGVM"
 
+@Singleton
 class AuthRepositoryImpl @Inject constructor(
     private val api: RealDebridApiService,
     private val prefs: SharedPreferences

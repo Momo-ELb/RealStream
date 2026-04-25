@@ -15,8 +15,9 @@ kotlin {
 }
 
 dependencies {
-    implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.paging.runtime)
+    // paging-common est la partie JVM-pure de Paging 3 (pas d'Android)
+    implementation(libs.paging.common)
+    implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockk)

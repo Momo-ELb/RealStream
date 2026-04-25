@@ -5,7 +5,9 @@ import be.streaming.realstream.core.domain.model.User
 import be.streaming.realstream.core.domain.repository.StreamRepository
 import be.streaming.realstream.core.network.api.RealDebridApiService
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class StreamRepositoryImpl @Inject constructor(
     private val api: RealDebridApiService
 ) : StreamRepository {

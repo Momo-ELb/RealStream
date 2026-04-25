@@ -37,8 +37,6 @@ dependencies {
     ksp(libs.hilt.android.compiler)
 
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.datastore.preferences)
-    implementation(libs.security.crypto)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
