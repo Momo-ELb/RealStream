@@ -1,0 +1,116 @@
+package be.streaming.realstream.core.network.api
+
+import kotlinx.coroutines.test.runTest
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+
+class RealDebridApiServiceTest {
+
+    private lateinit var mockWebServer: MockWebServer
+    private lateinit var api: RealDebridApiService
+
+    @Before
+    fun setUp() {
+        mockWebServer = MockWebServer()
+        mockWebServer.start()
+        api = Retrofit.Builder()
+            .baseUrl(mockWebServer.url("/"))
+            .client(OkHttpClient.Builder().build())
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(RealDebridApiService::class.java)
+    }
+
+    @After
+    fun tearDown() {
+        mockWebServer.shutdown()
+    }
+
+    @Test
+    fun `getTorrents returns list on 200`() = runTest {
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """[{"id":"abc","hash":"dead","filename":"movie.mkv",
+                    "bytes":1000,"status":"downloaded","progress":100,
+                    "seeders":0,"speed":0,"added":"2026-01-01","links":["https://link1"]}]"""
+                )
+        )
+        val response = api.getTorrents()
+        assertTrue(response.isSuccessful)
+        val body = response.body()
+        assertNotNull(body)
+        assertEquals(1, body!!.size)
+        assertEquals("abc", body[0].id)
+        assertEquals("movie.mkv", body[0].filename)
+    }
+
+    @Test
+    fun `getTorrents returns 401 on unauthorized`() = runTest {
+        mockWebServer.enqueue(MockResponse().setResponseCode(401))
+        val response = api.getTorrents()
+        assertEquals(401, response.code())
+    }
+
+    @Test
+    fun `unrestrictLink returns stream link on 200`() = runTest {
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """{"id":"s1","filename":"movie.mp4","mimeType":"video/mp4",
+                    "filesize":8000000,"link":"https://orig","host":"rd.com",
+                    "download":"https://cdn/dl/movie.mp4"}"""
+                )
+        )
+        val response = api.unrestrictLink("https://orig")
+        assertTrue(response.isSuccessful)
+        assertEquals("https://cdn/dl/movie.mp4", response.body()!!.download)
+    }
+
+    @Test
+    fun `getDeviceCode returns code on 200`() = runTest {
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """{"device_code":"dev123","user_code":"ABCD-1234",
+                    "verification_url":"https://rd.com/device",
+                    "expires_in":300,"interval":5}"""
+                )
+        )
+        val response = api.getDeviceCode("X245A4XAIBGVM")
+        assertTrue(response.isSuccessful)
+        val body = response.body()!!
+        assertEquals("ABCD-1234", body.userCode)
+        assertEquals(5, body.interval)
+    }
+
+    @Test
+    fun `getUser returns user profile on 200`() = runTest {
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """{"id":42,"username":"testuser","email":"test@test.com",
+                    "type":"premium","premium":30,"expiration":"2026-12-31",
+                    "avatar":null}"""
+                )
+        )
+        val response = api.getUser()
+        assertTrue(response.isSuccessful)
+        val body = response.body()!!
+        assertEquals("testuser", body.username)
+        assertEquals(30, body.premium)
+    }
+}
