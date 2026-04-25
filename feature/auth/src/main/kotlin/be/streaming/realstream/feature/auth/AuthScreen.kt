@@ -100,7 +100,9 @@ private fun LoadingContent() {
 
 @Composable
 private fun PollingContent(userCode: String, verificationUrl: String) {
-    val qrBitmap = remember(verificationUrl) { generateQrBitmap(verificationUrl) }
+    // Encode URL + code pour que le scan ouvre la page ET affiche le code à entrer
+    val qrContent = remember(verificationUrl, userCode) { "$verificationUrl\nCode : $userCode" }
+    val qrBitmap = remember(qrContent) { generateQrBitmap(qrContent) }
 
     Row(
         modifier = Modifier
@@ -143,14 +145,15 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
             Spacer(Modifier.height(32.dp))
 
             Text(text = "Code d'activation", color = TextSecondary, fontSize = 16.sp)
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(20.dp))
             Text(
                 text = userCode,
                 color = Color.White,
-                fontSize = 56.sp,
+                fontSize = 48.sp,
                 fontWeight = FontWeight.ExtraBold,
                 fontFamily = FontFamily.Monospace,
-                letterSpacing = 6.sp
+                letterSpacing = 4.sp,
+                lineHeight = 52.sp
             )
             Spacer(Modifier.height(32.dp))
 
@@ -205,7 +208,7 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
 
             Spacer(Modifier.height(24.dp))
             Text(
-                text = "Vous serez redirigé vers la page de confirmation",
+                text = "Le scan ouvre la page et affiche votre code",
                 color = TextSecondary,
                 fontSize = 13.sp
             )
