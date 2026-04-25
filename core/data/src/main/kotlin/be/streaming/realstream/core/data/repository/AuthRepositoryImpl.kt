@@ -1,6 +1,7 @@
 package be.streaming.realstream.core.data.repository
 
 import android.content.SharedPreferences
+import android.util.Log
 import be.streaming.realstream.core.domain.model.AuthToken
 import be.streaming.realstream.core.domain.model.DeviceCode
 import be.streaming.realstream.core.domain.repository.AuthRepository
@@ -10,6 +11,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val TAG = "AuthRepository"
 
 private const val KEY_ACCESS_TOKEN = "access_token"
 private const val KEY_REFRESH_TOKEN = "refresh_token"
@@ -37,21 +40,30 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun pollToken(deviceCode: String): Result<AuthToken> = runCatching {
-        // Étape 2 : attendre que l'utilisateur valide → récupérer client_id + client_secret
+        // Étape 2 : poll device/credentials jusqu'à ce que l'utilisateur valide
         val credsResponse = api.getDeviceCredentials(clientId = CLIENT_ID, deviceCode = deviceCode)
+        Log.d(TAG, "getDeviceCredentials → HTTP ${credsResponse.code()}")
         if (!credsResponse.isSuccessful) {
-            // 403 = authorization_pending ou slow_down — on lève pour que la boucle continue
-            error(credsResponse.errorBody()?.string() ?: "authorization_pending: ${credsResponse.code()}")
+            val errBody = credsResponse.errorBody()?.string() ?: "authorization_pending"
+            Log.d(TAG, "getDeviceCredentials erreur: $errBody")
+            error(errBody)
         }
         val creds = credsResponse.body() ?: error("Empty credentials response")
+        Log.d(TAG, "✅ Credentials obtenus — clientId=${creds.clientId}")
 
-        // Étape 3 : échanger les credentials contre un access_token
+        // Étape 3 : échanger deviceCode contre un access_token avec les vrais credentials
         val tokenResponse = api.getToken(
             clientId = creds.clientId,
             clientSecret = creds.clientSecret,
             code = deviceCode
         )
-        val body = tokenResponse.body() ?: error("Token exchange failed: ${tokenResponse.code()}")
+        Log.d(TAG, "getToken → HTTP ${tokenResponse.code()}")
+        if (!tokenResponse.isSuccessful) {
+            val errBody = tokenResponse.errorBody()?.string() ?: "token_error"
+            Log.e(TAG, "getToken erreur: $errBody")
+            error("Token exchange failed ${tokenResponse.code()}: $errBody")
+        }
+        val body = tokenResponse.body() ?: error("Token body null")
         val token = AuthToken(
             accessToken = body.accessToken,
             refreshToken = body.refreshToken.orEmpty(),
@@ -59,6 +71,7 @@ class AuthRepositoryImpl @Inject constructor(
             tokenType = body.tokenType
         )
         saveToken(token)
+        Log.d(TAG, "✅ Token sauvegardé")
         token
     }
 

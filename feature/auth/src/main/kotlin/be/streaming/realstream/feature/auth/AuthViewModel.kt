@@ -1,5 +1,6 @@
 package be.streaming.realstream.feature.auth
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import be.streaming.realstream.core.domain.usecase.GetDeviceCodeUseCase
@@ -12,6 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+private const val TAG = "AuthViewModel"
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
@@ -49,22 +52,29 @@ class AuthViewModel @Inject constructor(
     ) {
         var currentInterval = intervalSeconds
         pollingJob = viewModelScope.launch {
-            _uiState.value = AuthUiState.Polling(
-                userCode = userCode,
-                verificationUrl = verificationUrl
-            )
-            repeat(60) {
+            _uiState.value = AuthUiState.Polling(userCode = userCode, verificationUrl = verificationUrl)
+            Log.d(TAG, "Polling démarré — deviceCode=$deviceCode interval=${currentInterval}s")
+            repeat(60) { attempt ->
                 delay(currentInterval * 1000L)
+                Log.d(TAG, "Poll #${attempt + 1} — appel pollAuthToken...")
                 pollAuthToken(deviceCode).fold(
-                    onSuccess = {
+                    onSuccess = { token ->
+                        Log.d(TAG, "✅ Token obtenu — accessToken=${token.accessToken.take(10)}...")
                         _uiState.value = AuthUiState.Authenticated
                         return@launch
                     },
                     onFailure = { error ->
-                        if (error.message?.contains("slow_down") == true) currentInterval += 5
+                        val msg = error.message ?: "erreur inconnue"
+                        Log.w(TAG, "Poll #${attempt + 1} échec: $msg")
+                        when {
+                            msg.contains("slow_down") -> currentInterval += 5
+                            !msg.contains("authorization_pending") && !msg.contains("pending") ->
+                                Log.e(TAG, "Erreur inattendue lors du polling: $msg")
+                        }
                     }
                 )
             }
+            Log.e(TAG, "Polling expiré après 60 tentatives")
             _uiState.value = AuthUiState.Error("Code expiré. Réessayez.")
         }
     }
