@@ -68,8 +68,12 @@ class AuthViewModel @Inject constructor(
                         Log.w(TAG, "Poll #${attempt + 1} échec: $msg")
                         when {
                             msg.contains("slow_down") -> currentInterval += 5
-                            !msg.contains("authorization_pending") && !msg.contains("pending") ->
-                                Log.e(TAG, "Erreur inattendue lors du polling: $msg")
+                            msg.contains("authorization_pending") || msg.contains("pending") -> Unit
+                            else -> {
+                                Log.e(TAG, "Erreur fatale lors du polling: $msg")
+                                _uiState.value = AuthUiState.Error(msg)
+                                return@launch
+                            }
                         }
                     }
                 )
