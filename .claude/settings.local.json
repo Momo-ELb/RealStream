@@ -1,12 +1,38 @@
 {
   "permissions": {
+    "defaultMode": "bypassPermissions",
     "allow": [
       "Bash(git -C /home/mohamed/AndroidStudioProjects/RealStream remote -v)",
       "Bash(git init *)",
       "Bash(git remote *)",
       "Bash(git branch *)",
       "Bash(git add *)",
-      "Bash(git commit -m ' *)"
+      "Bash(git commit -m ' *)",
+      "Bash(git config *)",
+      "Bash(git push *)",
+      "Read(//home/mohamed/.ssh/**)",
+      "Bash(ssh -T git@github.com)",
+      "Bash(gh repo *)",
+      "Bash(git ls-remote *)",
+      "Bash(git checkout *)",
+      "Bash(git commit *)",
+      "Bash(git merge --no-ff develop -m ' *)",
+      "WebFetch(domain:chatgpt.com)",
+      "Bash(./gradlew help *)",
+      "Read(//usr/lib/jvm/**)",
+      "Read(//usr/lib/jvm/java-21-openjdk/bin/**)",
+      "Bash(update-java-alternatives -l)",
+      "Bash(find /opt/google /opt/android-studio* /home/mohamed/.local/share -maxdepth 5 -name \"javac\")",
+      "Bash(rpm -qa)",
+      "Bash(./gradlew assembleDebug)",
+      "Bash(./gradlew assembleDebug --stacktrace)",
+      "Bash(./gradlew test *)",
+      "Bash(./gradlew :core:network:testDebugUnitTest)",
+      "Bash(./gradlew :core:network:testDebugUnitTest :core:data:testDebugUnitTest :feature:auth:testDebugUnitTest :feature:torrents:testDebugUnitTest :feature:player:testDebugUnitTest --rerun)",
+      "WebFetch(domain:api.real-debrid.com)",
+      "Bash(./gradlew assembleDebug test)",
+      "Bash(./gradlew assembleDebug :feature:auth:testDebugUnitTest)",
+      "Skill(update-config)"
     ]
   }
 }
