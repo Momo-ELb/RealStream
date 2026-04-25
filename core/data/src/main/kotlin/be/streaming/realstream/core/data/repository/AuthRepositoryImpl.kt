@@ -37,8 +37,21 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun pollToken(deviceCode: String): Result<AuthToken> = runCatching {
-        val response = api.getToken(clientId = CLIENT_ID, clientSecret = "", code = deviceCode)
-        val body = response.body() ?: error("Pending or error: ${response.code()}")
+        // Étape 2 : attendre que l'utilisateur valide → récupérer client_id + client_secret
+        val credsResponse = api.getDeviceCredentials(clientId = CLIENT_ID, deviceCode = deviceCode)
+        if (!credsResponse.isSuccessful) {
+            // 403 = authorization_pending ou slow_down — on lève pour que la boucle continue
+            error(credsResponse.errorBody()?.string() ?: "authorization_pending: ${credsResponse.code()}")
+        }
+        val creds = credsResponse.body() ?: error("Empty credentials response")
+
+        // Étape 3 : échanger les credentials contre un access_token
+        val tokenResponse = api.getToken(
+            clientId = creds.clientId,
+            clientSecret = creds.clientSecret,
+            code = deviceCode
+        )
+        val body = tokenResponse.body() ?: error("Token exchange failed: ${tokenResponse.code()}")
         val token = AuthToken(
             accessToken = body.accessToken,
             refreshToken = body.refreshToken.orEmpty(),

@@ -3,6 +3,7 @@ package be.streaming.realstream.core.data.repository
 import android.content.SharedPreferences
 import be.streaming.realstream.core.network.api.RealDebridApiService
 import be.streaming.realstream.core.network.dto.DeviceCodeDto
+import be.streaming.realstream.core.network.dto.DeviceCredentialsDto
 import be.streaming.realstream.core.network.dto.TokenDto
 import io.mockk.coEvery
 import io.mockk.every
@@ -23,6 +24,12 @@ class AuthRepositoryImplTest {
     private val prefsEditor: SharedPreferences.Editor = mockk(relaxed = true)
     private lateinit var repository: AuthRepositoryImpl
 
+    private val fakeCredentials = DeviceCredentialsDto(
+        clientId = "APP_CLIENT_ID",
+        clientSecret = "APP_CLIENT_SECRET"
+    )
+    private val fakeToken = TokenDto("access_xyz", 3600L, "refresh_xyz", "Bearer")
+
     @Before
     fun setUp() {
         every { prefs.edit() } returns prefsEditor
@@ -31,6 +38,8 @@ class AuthRepositoryImplTest {
         every { prefsEditor.apply() } returns Unit
         repository = AuthRepositoryImpl(api, prefs)
     }
+
+    // ─── getDeviceCode ─────────────────────────────────────────────────────────
 
     @Test
     fun `getDeviceCode returns DeviceCode on success`() = runTest {
@@ -52,28 +61,66 @@ class AuthRepositoryImplTest {
         assertTrue(result.isFailure)
     }
 
+    // ─── pollToken — flux complet en 2 étapes ──────────────────────────────────
+
     @Test
-    fun `pollToken saves token to prefs on success`() = runTest {
-        val tokenDto = TokenDto("access_xyz", 3600L, "refresh_xyz", "Bearer")
-        coEvery { api.getToken(any(), any(), any(), any()) } returns Response.success(tokenDto)
+    fun `pollToken saves token to prefs after full two-step flow`() = runTest {
+        // Étape 2 : credentials OK
+        coEvery { api.getDeviceCredentials(any(), any()) } returns Response.success(fakeCredentials)
+        // Étape 3 : token exchange OK
+        coEvery { api.getToken(fakeCredentials.clientId, fakeCredentials.clientSecret, any(), any()) } returns
+            Response.success(fakeToken)
 
         val result = repository.pollToken("dev123")
         assertTrue(result.isSuccess)
+        assertEquals("access_xyz", result.getOrThrow().accessToken)
         verify { prefsEditor.putString("access_token", "access_xyz") }
         verify { prefsEditor.putString("refresh_token", "refresh_xyz") }
     }
 
     @Test
-    fun `pollToken returns failure on HTTP error`() = runTest {
+    fun `pollToken returns failure when credentials endpoint returns 403 authorization_pending`() = runTest {
+        // L'utilisateur n'a pas encore validé sur le site
+        coEvery { api.getDeviceCredentials(any(), any()) } returns
+            Response.error(403, """{"error":"authorization_pending"}""".toResponseBody())
+
+        val result = repository.pollToken("dev123")
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message?.contains("authorization_pending") == true)
+    }
+
+    @Test
+    fun `pollToken returns failure when token exchange fails after credentials obtained`() = runTest {
+        coEvery { api.getDeviceCredentials(any(), any()) } returns Response.success(fakeCredentials)
         coEvery { api.getToken(any(), any(), any(), any()) } returns
-            Response.error(403, "authorization_pending".toResponseBody())
+            Response.error(400, "bad_request".toResponseBody())
 
         val result = repository.pollToken("dev123")
         assertTrue(result.isFailure)
     }
 
     @Test
-    fun `logout clears prefs`() = runTest {
+    fun `pollToken returns failure when credentials body is null`() = runTest {
+        coEvery { api.getDeviceCredentials(any(), any()) } returns Response.success(null)
+
+        val result = repository.pollToken("dev123")
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun `pollToken uses client_id and client_secret from credentials in token request`() = runTest {
+        coEvery { api.getDeviceCredentials(any(), "device_abc") } returns Response.success(fakeCredentials)
+        coEvery { api.getToken("APP_CLIENT_ID", "APP_CLIENT_SECRET", "device_abc", any()) } returns
+            Response.success(fakeToken)
+
+        val result = repository.pollToken("device_abc")
+        assertTrue(result.isSuccess)
+    }
+
+    // ─── autres ────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `logout clears all token prefs`() = runTest {
         every { prefsEditor.remove(any()) } returns prefsEditor
 
         repository.logout()
@@ -84,7 +131,7 @@ class AuthRepositoryImplTest {
     }
 
     @Test
-    fun `getToken returns stored token`() {
+    fun `getToken returns stored access token from prefs`() {
         every { prefs.getString("access_token", null) } returns "my_token"
         assertEquals("my_token", repository.getToken())
     }

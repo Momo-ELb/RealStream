@@ -1,6 +1,7 @@
 package be.streaming.realstream.core.network.api
 
 import be.streaming.realstream.core.network.dto.DeviceCodeDto
+import be.streaming.realstream.core.network.dto.DeviceCredentialsDto
 import be.streaming.realstream.core.network.dto.DownloadDto
 import be.streaming.realstream.core.network.dto.TokenDto
 import be.streaming.realstream.core.network.dto.TorrentDto
@@ -22,6 +23,13 @@ interface RealDebridApiService {
         @Query("client_id") clientId: String,
         @Query("new_credentials") newCredentials: String = "yes"
     ): Response<DeviceCodeDto>
+
+    // Étape 2 du Device Flow : récupère client_id + client_secret une fois que l'utilisateur a validé
+    @GET("oauth/v2/device/credentials")
+    suspend fun getDeviceCredentials(
+        @Query("client_id") clientId: String,
+        @Query("device_code") deviceCode: String
+    ): Response<DeviceCredentialsDto>
 
     @FormUrlEncoded
     @POST("oauth/v2/token")

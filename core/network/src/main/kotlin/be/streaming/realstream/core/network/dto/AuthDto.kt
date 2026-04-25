@@ -2,6 +2,11 @@ package be.streaming.realstream.core.network.dto
 
 import com.google.gson.annotations.SerializedName
 
+data class DeviceCredentialsDto(
+    @SerializedName("client_id") val clientId: String,
+    @SerializedName("client_secret") val clientSecret: String
+)
+
 data class DeviceCodeDto(
     @SerializedName("device_code") val deviceCode: String,
     @SerializedName("user_code") val userCode: String,
