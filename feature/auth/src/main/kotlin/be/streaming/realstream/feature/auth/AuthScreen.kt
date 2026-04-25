@@ -100,8 +100,11 @@ private fun LoadingContent() {
 
 @Composable
 private fun PollingContent(userCode: String, verificationUrl: String) {
-    // Encode URL + code pour que le scan ouvre la page ET affiche le code à entrer
-    val qrContent = remember(verificationUrl, userCode) { "$verificationUrl\nCode : $userCode" }
+    // Ne pas commencer par "https://" : les scanners Android traiteraient tout comme une URL
+    // et encoderaient le \n en %0A → 404. Format texte = URL cliquable + code lisible.
+    val qrContent = remember(verificationUrl, userCode) {
+        "Real-Debrid : $verificationUrl\nCode : $userCode"
+    }
     val qrBitmap = remember(qrContent) { generateQrBitmap(qrContent) }
 
     Row(

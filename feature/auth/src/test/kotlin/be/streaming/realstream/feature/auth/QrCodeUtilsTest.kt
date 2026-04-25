@@ -13,8 +13,8 @@ class QrCodeUtilsTest {
 
     private val url = "https://real-debrid.com/device"
     private val code = "N4UBBJ"
-    // Contenu réel encodé dans le QR : URL + code sur deux lignes
-    private val qrContent = "$url\nCode : $code"
+    // Format texte : ne commence pas par https:// pour éviter que le scanner traite tout comme URL
+    private val qrContent = "Real-Debrid : $url\nCode : $code"
 
     @Test
     fun `generateQrMatrix retourne une matrice non-null pour le contenu complet`() {
@@ -59,8 +59,8 @@ class QrCodeUtilsTest {
 
     @Test
     fun `generateQrMatrix produit des QR differents si le code change`() {
-        val content1 = "$url\nCode : AAAA11"
-        val content2 = "$url\nCode : BBBB22"
+        val content1 = "Real-Debrid : $url\nCode : AAAA11"
+        val content2 = "Real-Debrid : $url\nCode : BBBB22"
         val matrix1 = generateQrMatrix(content1, size = 128)
         val matrix2 = generateQrMatrix(content2, size = 128)
         var hasDifference = false
@@ -77,8 +77,8 @@ class QrCodeUtilsTest {
 
     @Test
     fun `generateQrMatrix produit des QR differents si l URL change`() {
-        val content1 = "https://real-debrid.com/device\nCode : $code"
-        val content2 = "https://other-url.com/device\nCode : $code"
+        val content1 = "Real-Debrid : https://real-debrid.com/device\nCode : $code"
+        val content2 = "Real-Debrid : https://other-url.com/device\nCode : $code"
         val matrix1 = generateQrMatrix(content1, size = 128)
         val matrix2 = generateQrMatrix(content2, size = 128)
         var hasDifference = false
