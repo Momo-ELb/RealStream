@@ -16,12 +16,12 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    private const val BASE_URL = "https://api.real-debrid.com/rest/1.0/"
+    private const val BASE_URL = "https://api.real-debrid.com/"
 
     @Provides
     @Singleton
-    fun provideAuthInterceptor(tokenProvider: AuthTokenProvider): AuthInterceptor =
-        AuthInterceptor { tokenProvider.getToken() }
+    fun provideAuthInterceptor(tokenProvider: dagger.Lazy<AuthTokenProvider>): AuthInterceptor =
+        AuthInterceptor { tokenProvider.get().getToken() }
 
     @Provides
     @Singleton

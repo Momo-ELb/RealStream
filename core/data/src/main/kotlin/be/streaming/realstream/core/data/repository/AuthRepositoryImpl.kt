@@ -50,7 +50,7 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun refreshToken(refreshToken: String): Result<AuthToken> = runCatching {
-        val response = api.refreshToken(clientId = CLIENT_ID, clientSecret = "", code = refreshToken)
+        val response = api.refreshToken(clientId = CLIENT_ID, clientSecret = "", refreshToken = refreshToken)
         val body = response.body() ?: error("Refresh failed: ${response.code()}")
         val token = AuthToken(
             accessToken = body.accessToken,
