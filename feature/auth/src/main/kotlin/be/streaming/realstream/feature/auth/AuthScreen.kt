@@ -48,8 +48,16 @@ fun AuthScreen(
             }
 
             is AuthUiState.ShowCode, is AuthUiState.Polling -> {
-                val code = (uiState as? AuthUiState.ShowCode)
-                    ?: AuthUiState.ShowCode("", "", 0, 0)
+                val userCode = when (state) {
+                    is AuthUiState.ShowCode -> state.userCode
+                    is AuthUiState.Polling  -> state.userCode
+                    else -> ""
+                }
+                val verificationUrl = when (state) {
+                    is AuthUiState.ShowCode -> state.verificationUrl
+                    is AuthUiState.Polling  -> state.verificationUrl
+                    else -> ""
+                }
                 Text(
                     text = "Connectez votre compte Real-Debrid",
                     color = Color.White,
@@ -62,27 +70,25 @@ fun AuthScreen(
                     color = Color.Gray,
                     fontSize = 20.sp
                 )
-                if (state is AuthUiState.ShowCode) {
-                    Text(
-                        text = state.verificationUrl,
-                        color = Color(0xFFE50914),
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Text(
-                        text = "Code d'activation :",
-                        color = Color.Gray,
-                        fontSize = 20.sp
-                    )
-                    Text(
-                        text = state.userCode,
-                        color = Color.White,
-                        fontSize = 64.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 8.sp
-                    )
-                }
+                Text(
+                    text = verificationUrl,
+                    color = Color(0xFFE50914),
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(24.dp))
+                Text(
+                    text = "Code d'activation :",
+                    color = Color.Gray,
+                    fontSize = 20.sp
+                )
+                Text(
+                    text = userCode,
+                    color = Color.White,
+                    fontSize = 64.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 8.sp
+                )
                 Spacer(modifier = Modifier.height(32.dp))
                 Text(
                     text = "En attente de la confirmation…",

@@ -9,7 +9,10 @@ sealed class AuthUiState {
         val expiresIn: Int,
         val intervalSeconds: Int
     ) : AuthUiState()
-    object Polling : AuthUiState()
+    data class Polling(
+        val userCode: String,
+        val verificationUrl: String
+    ) : AuthUiState()
     object Authenticated : AuthUiState()
     data class Error(val message: String) : AuthUiState()
 }

@@ -29,23 +29,30 @@ class AuthViewModel @Inject constructor(
             _uiState.value = AuthUiState.Loading
             getDeviceCode().fold(
                 onSuccess = { code ->
-                    _uiState.value = AuthUiState.ShowCode(
+                    startPolling(
+                        deviceCode = code.deviceCode,
                         userCode = code.userCode,
                         verificationUrl = code.verificationUrl,
-                        expiresIn = code.expiresIn,
                         intervalSeconds = code.interval
                     )
-                    startPolling(code.deviceCode, code.interval)
                 },
                 onFailure = { _uiState.value = AuthUiState.Error(it.message ?: "Erreur inconnue") }
             )
         }
     }
 
-    private fun startPolling(deviceCode: String, intervalSeconds: Int) {
+    private fun startPolling(
+        deviceCode: String,
+        userCode: String,
+        verificationUrl: String,
+        intervalSeconds: Int
+    ) {
         var currentInterval = intervalSeconds
         pollingJob = viewModelScope.launch {
-            _uiState.value = AuthUiState.Polling
+            _uiState.value = AuthUiState.Polling(
+                userCode = userCode,
+                verificationUrl = verificationUrl
+            )
             repeat(60) {
                 delay(currentInterval * 1000L)
                 pollAuthToken(deviceCode).fold(
