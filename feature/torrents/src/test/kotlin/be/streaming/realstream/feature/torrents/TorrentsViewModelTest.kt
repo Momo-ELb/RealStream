@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.TorrentStatus
+import be.streaming.realstream.core.domain.repository.TorrentRepository
 import be.streaming.realstream.core.domain.usecase.GetTorrentInfoUseCase
 import be.streaming.realstream.core.domain.usecase.GetTorrentsUseCase
 import io.mockk.coEvery
@@ -29,6 +30,7 @@ class TorrentsViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private val getTorrents: GetTorrentsUseCase = mockk()
     private val getTorrentInfo: GetTorrentInfoUseCase = mockk()
+    private val torrentRepository: TorrentRepository = mockk()
     private lateinit var viewModel: TorrentsViewModel
 
     private val fakeTorrent = Torrent(
@@ -51,7 +53,9 @@ class TorrentsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         every { getTorrents() } returns flowOf(PagingData.empty())
-        viewModel = TorrentsViewModel(getTorrents, getTorrentInfo)
+        coEvery { torrentRepository.getUserInfo() } returns Result.success(Triple("testuser", "test@test.com", "premium"))
+        coEvery { torrentRepository.checkDownloads() } returns Result.success(0)
+        viewModel = TorrentsViewModel(getTorrents, getTorrentInfo, torrentRepository)
     }
 
     @After

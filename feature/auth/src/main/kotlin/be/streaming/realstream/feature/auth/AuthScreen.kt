@@ -1,5 +1,6 @@
 package be.streaming.realstream.feature.auth
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -23,12 +24,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,10 +54,42 @@ fun AuthScreen(
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var showExitDialog by remember { mutableStateOf(false) }
+    val activity = LocalContext.current as? android.app.Activity
 
     LaunchedEffect(Unit) { viewModel.startAuth() }
     LaunchedEffect(uiState) {
         if (uiState is AuthUiState.Authenticated) onAuthenticated()
+    }
+
+    // Intercept back during polling to avoid silent app exit
+    BackHandler(enabled = uiState is AuthUiState.ShowCode || uiState is AuthUiState.Polling) {
+        showExitDialog = true
+    }
+
+    if (showExitDialog) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.75f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier
+                    .background(CardBg, RoundedCornerShape(16.dp))
+                    .padding(48.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("Annuler la connexion ?", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(12.dp))
+                Text("Vous serez renvoyé à l'écran d'accueil.", color = TextSecondary, fontSize = 18.sp)
+                Spacer(Modifier.height(32.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Button(onClick = { showExitDialog = false }) { Text("Continuer") }
+                    Button(onClick = { activity?.finish() }) { Text("Quitter") }
+                }
+            }
+        }
     }
 
     Box(
@@ -197,7 +233,7 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
 
             Box(
                 modifier = Modifier
-                    .size(220.dp)
+                    .size(300.dp)
                     .background(Color.White, RoundedCornerShape(12.dp))
                     .border(3.dp, Cyan, RoundedCornerShape(12.dp))
                     .padding(12.dp)
