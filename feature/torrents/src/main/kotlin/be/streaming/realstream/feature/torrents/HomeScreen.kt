@@ -127,7 +127,7 @@ fun TorrentCard(
                         Text(
                             text = "${torrent.progress}%",
                             color = Color.Gray,
-                            fontSize = 12.sp
+                            fontSize = 14.sp
                         )
                     }
                 }
@@ -135,7 +135,7 @@ fun TorrentCard(
                 Text(
                     text = torrent.filename,
                     color = Color.White,
-                    fontSize = 14.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
@@ -144,7 +144,7 @@ fun TorrentCard(
                 Text(
                     text = formatBytes(torrent.bytes),
                     color = Color.Gray,
-                    fontSize = 12.sp
+                    fontSize = 14.sp
                 )
             }
         }
@@ -165,7 +165,7 @@ private fun StatusBadge(status: TorrentStatus) {
             .background(color.copy(alpha = 0.2f))
             .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
-        Text(text = label, color = color, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = label, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
