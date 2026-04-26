@@ -24,13 +24,12 @@ interface RealDebridApiService {
         @Query("new_credentials") newCredentials: String = "yes"
     ): Response<DeviceCodeDto>
 
-    // Étape 2 du Device Flow : récupère client_id + client_secret une fois que l'utilisateur a validé
-    // client_secret est vide à cette étape (obligatoire par l'API malgré tout)
+    // Étape 2 du Device Flow : poll jusqu'à validation utilisateur → renvoie de nouveaux client_id/client_secret
+    // Le paramètre s'appelle "code" (pas "device_code") selon la doc Real-Debrid
     @GET("oauth/v2/device/credentials")
     suspend fun getDeviceCredentials(
         @Query("client_id") clientId: String,
-        @Query("client_secret") clientSecret: String,
-        @Query("device_code") deviceCode: String
+        @Query("code") deviceCode: String
     ): Response<DeviceCredentialsDto>
 
     @FormUrlEncoded

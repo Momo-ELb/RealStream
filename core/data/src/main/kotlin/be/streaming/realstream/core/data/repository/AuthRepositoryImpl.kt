@@ -17,6 +17,8 @@ private const val TAG = "AuthRepository"
 private const val KEY_ACCESS_TOKEN = "access_token"
 private const val KEY_REFRESH_TOKEN = "refresh_token"
 private const val KEY_TOKEN_EXPIRY = "token_expiry"
+private const val KEY_CLIENT_ID = "oauth_client_id"
+private const val KEY_CLIENT_SECRET = "oauth_client_secret"
 private const val CLIENT_ID = "X245A4XAIBGVM"
 
 @Singleton
@@ -26,6 +28,12 @@ class AuthRepositoryImpl @Inject constructor(
 ) : AuthRepository, AuthTokenProvider {
 
     override fun getToken(): String? = prefs.getString(KEY_ACCESS_TOKEN, null)
+
+    override fun hasToken(): Boolean = prefs.getString(KEY_ACCESS_TOKEN, null) != null
+
+    override fun clearToken() {
+        prefs.edit().remove(KEY_ACCESS_TOKEN).apply()
+    }
 
     override suspend fun getDeviceCode(): Result<DeviceCode> = runCatching {
         val response = api.getDeviceCode(clientId = CLIENT_ID)
@@ -40,21 +48,25 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun pollToken(deviceCode: String): Result<AuthToken> = runCatching {
-        // Étape 2 : poll device/credentials jusqu'à ce que l'utilisateur valide
-        // client_secret vide obligatoire : Real-Debrid exige le paramètre même sans valeur
+        // Étape 2 : poll device/credentials — paramètre "code" (pas "device_code") selon doc Real-Debrid
         val credsResponse = api.getDeviceCredentials(
             clientId = CLIENT_ID,
-            clientSecret = "",
             deviceCode = deviceCode
         )
         Log.d(TAG, "getDeviceCredentials → HTTP ${credsResponse.code()}")
         if (!credsResponse.isSuccessful) {
-            val errBody = credsResponse.errorBody()?.string() ?: "authorization_pending"
+            // Real-Debrid retourne 403 {"error":null} pendant l'attente de validation utilisateur
+            if (credsResponse.code() == 403) error("authorization_pending")
+            val errBody = credsResponse.errorBody()?.string() ?: "unknown_error"
             Log.d(TAG, "getDeviceCredentials erreur: $errBody")
             error(errBody)
         }
         val creds = credsResponse.body() ?: error("Empty credentials response")
         Log.d(TAG, "✅ Credentials obtenus — clientId=${creds.clientId}")
+        prefs.edit()
+            .putString(KEY_CLIENT_ID, creds.clientId)
+            .putString(KEY_CLIENT_SECRET, creds.clientSecret)
+            .apply()
 
         // Étape 3 : échanger deviceCode contre un access_token avec les vrais credentials
         val tokenResponse = api.getToken(
@@ -81,7 +93,9 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun refreshToken(refreshToken: String): Result<AuthToken> = runCatching {
-        val response = api.refreshToken(clientId = CLIENT_ID, clientSecret = "", refreshToken = refreshToken)
+        val clientId = prefs.getString(KEY_CLIENT_ID, null) ?: CLIENT_ID
+        val clientSecret = prefs.getString(KEY_CLIENT_SECRET, null) ?: CLIENT_ID
+        val response = api.refreshToken(clientId = clientId, clientSecret = clientSecret, refreshToken = refreshToken)
         val body = response.body() ?: error("Refresh failed: ${response.code()}")
         val token = AuthToken(
             accessToken = body.accessToken,
@@ -102,6 +116,8 @@ class AuthRepositoryImpl @Inject constructor(
             .remove(KEY_ACCESS_TOKEN)
             .remove(KEY_REFRESH_TOKEN)
             .remove(KEY_TOKEN_EXPIRY)
+            .remove(KEY_CLIENT_ID)
+            .remove(KEY_CLIENT_SECRET)
             .apply()
     }
 

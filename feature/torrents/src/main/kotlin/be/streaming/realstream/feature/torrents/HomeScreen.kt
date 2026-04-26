@@ -23,7 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.tv.foundation.lazy.list.TvLazyRow
@@ -39,6 +41,7 @@ fun HomeScreen(
     viewModel: TorrentsViewModel = hiltViewModel()
 ) {
     val torrents = viewModel.torrentsPager.collectAsLazyPagingItems()
+    val username by viewModel.username.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -54,7 +57,7 @@ fun HomeScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Mes torrents",
+            text = if (username != null) "Connecté : $username" else "Mes torrents",
             color = Color.Gray,
             fontSize = 18.sp
         )
@@ -67,8 +70,13 @@ fun HomeScreen(
                 }
             }
             torrents.loadState.refresh is LoadState.Error -> {
+                val err = (torrents.loadState.refresh as LoadState.Error).error.message
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Erreur de chargement", color = Color(0xFFE50914), fontSize = 20.sp)
+                    Text(
+                        text = "Erreur : $err",
+                        color = Color(0xFFE50914),
+                        fontSize = 16.sp
+                    )
                 }
             }
             torrents.itemCount == 0 -> {

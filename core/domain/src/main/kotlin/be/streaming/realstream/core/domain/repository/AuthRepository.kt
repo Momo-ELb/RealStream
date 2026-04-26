@@ -9,5 +9,6 @@ interface AuthRepository {
     suspend fun pollToken(deviceCode: String): Result<AuthToken>
     suspend fun refreshToken(refreshToken: String): Result<AuthToken>
     fun isAuthenticated(): Flow<Boolean>
+    fun hasToken(): Boolean
     suspend fun logout()
 }

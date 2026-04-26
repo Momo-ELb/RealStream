@@ -53,4 +53,17 @@ class TorrentRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteTorrent(id: String): Result<Unit> = Result.success(Unit)
+
+    override suspend fun getUserInfo(): Result<Triple<String, String, String>> = runCatching {
+        val response = api.getUser()
+        val body = response.body() ?: error("getUser HTTP ${response.code()}")
+        Triple(body.username, body.email, body.type)
+    }
+
+    override suspend fun checkDownloads(): Result<Int> = runCatching {
+        val response = api.getDownloads(offset = 0, limit = 50)
+        if (response.code() == 204) return@runCatching 0
+        val body = response.body() ?: error("getDownloads HTTP ${response.code()}")
+        body.size
+    }
 }

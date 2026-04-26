@@ -20,6 +20,10 @@ class TorrentPagingSource(
         val offset = params.key ?: 0
         return try {
             val response = api.getTorrents(offset = offset, limit = params.loadSize)
+            if (!response.isSuccessful) {
+                val err = response.errorBody()?.string() ?: "HTTP ${response.code()}"
+                return LoadResult.Error(Exception(err))
+            }
             val dtos = response.body() ?: emptyList()
             val torrents = dtos.map { dto ->
                 Torrent(

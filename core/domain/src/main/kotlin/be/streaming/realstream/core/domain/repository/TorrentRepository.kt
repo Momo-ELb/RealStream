@@ -8,4 +8,6 @@ interface TorrentRepository {
     fun getTorrents(): Flow<PagingData<Torrent>>
     suspend fun getTorrentInfo(id: String): Result<Torrent>
     suspend fun deleteTorrent(id: String): Result<Unit>
+    suspend fun getUserInfo(): Result<Triple<String, String, String>>
+    suspend fun checkDownloads(): Result<Int>
 }

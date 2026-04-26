@@ -6,6 +6,7 @@ import be.streaming.realstream.core.network.dto.DeviceCodeDto
 import be.streaming.realstream.core.network.dto.DeviceCredentialsDto
 import be.streaming.realstream.core.network.dto.TokenDto
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -65,9 +66,7 @@ class AuthRepositoryImplTest {
 
     @Test
     fun `pollToken saves token to prefs after full two-step flow`() = runTest {
-        // Étape 2 : credentials OK
-        coEvery { api.getDeviceCredentials(any(), any(), any()) } returns Response.success(fakeCredentials)
-        // Étape 3 : token exchange OK
+        coEvery { api.getDeviceCredentials(any(), any()) } returns Response.success(fakeCredentials)
         coEvery { api.getToken(fakeCredentials.clientId, fakeCredentials.clientSecret, any(), any()) } returns
             Response.success(fakeToken)
 
@@ -76,22 +75,36 @@ class AuthRepositoryImplTest {
         assertEquals("access_xyz", result.getOrThrow().accessToken)
         verify { prefsEditor.putString("access_token", "access_xyz") }
         verify { prefsEditor.putString("refresh_token", "refresh_xyz") }
+        verify { prefsEditor.putString("oauth_client_id", fakeCredentials.clientId) }
+        verify { prefsEditor.putString("oauth_client_secret", fakeCredentials.clientSecret) }
     }
 
     @Test
-    fun `pollToken returns failure when credentials endpoint returns 403 authorization_pending`() = runTest {
-        // L'utilisateur n'a pas encore validé sur le site
-        coEvery { api.getDeviceCredentials(any(), any(), any()) } returns
-            Response.error(403, """{"error":"authorization_pending"}""".toResponseBody())
+    fun `pollToken passes device_code as 'code' to device credentials endpoint`() = runTest {
+        val publicClientId = "X245A4XAIBGVM"
+        coEvery { api.getDeviceCredentials(publicClientId, "dev123") } returns
+            Response.success(fakeCredentials)
+        coEvery { api.getToken(any(), any(), any(), any()) } returns Response.success(fakeToken)
+
+        val result = repository.pollToken("dev123")
+        assertTrue(result.isSuccess)
+        coVerify { api.getDeviceCredentials(publicClientId, "dev123") }
+    }
+
+    @Test
+    fun `pollToken returns authorization_pending when credentials endpoint returns 403`() = runTest {
+        // Real-Debrid retourne 403 {"error":null} pendant l'attente de validation utilisateur
+        coEvery { api.getDeviceCredentials(any(), any()) } returns
+            Response.error(403, """{"error":null,"error_code":null}""".toResponseBody())
 
         val result = repository.pollToken("dev123")
         assertTrue(result.isFailure)
-        assertTrue(result.exceptionOrNull()?.message?.contains("authorization_pending") == true)
+        assertEquals("authorization_pending", result.exceptionOrNull()?.message)
     }
 
     @Test
     fun `pollToken returns failure when token exchange fails after credentials obtained`() = runTest {
-        coEvery { api.getDeviceCredentials(any(), any(), any()) } returns Response.success(fakeCredentials)
+        coEvery { api.getDeviceCredentials(any(), any()) } returns Response.success(fakeCredentials)
         coEvery { api.getToken(any(), any(), any(), any()) } returns
             Response.error(400, "bad_request".toResponseBody())
 
@@ -101,7 +114,7 @@ class AuthRepositoryImplTest {
 
     @Test
     fun `pollToken returns failure when credentials body is null`() = runTest {
-        coEvery { api.getDeviceCredentials(any(), any(), any()) } returns Response.success(null)
+        coEvery { api.getDeviceCredentials(any(), any()) } returns Response.success(null)
 
         val result = repository.pollToken("dev123")
         assertTrue(result.isFailure)
@@ -109,7 +122,7 @@ class AuthRepositoryImplTest {
 
     @Test
     fun `pollToken uses client_id and client_secret from credentials in token request`() = runTest {
-        coEvery { api.getDeviceCredentials(any(), any(), "device_abc") } returns Response.success(fakeCredentials)
+        coEvery { api.getDeviceCredentials(any(), "device_abc") } returns Response.success(fakeCredentials)
         coEvery { api.getToken("APP_CLIENT_ID", "APP_CLIENT_SECRET", "device_abc", any()) } returns
             Response.success(fakeToken)
 
@@ -120,7 +133,7 @@ class AuthRepositoryImplTest {
     // ─── autres ────────────────────────────────────────────────────────────────
 
     @Test
-    fun `logout clears all token prefs`() = runTest {
+    fun `logout clears all token and credential prefs`() = runTest {
         every { prefsEditor.remove(any()) } returns prefsEditor
 
         repository.logout()
@@ -128,6 +141,8 @@ class AuthRepositoryImplTest {
         verify { prefsEditor.remove("access_token") }
         verify { prefsEditor.remove("refresh_token") }
         verify { prefsEditor.remove("token_expiry") }
+        verify { prefsEditor.remove("oauth_client_id") }
+        verify { prefsEditor.remove("oauth_client_secret") }
     }
 
     @Test
