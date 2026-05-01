@@ -37,16 +37,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.tv.material3.Button
-import androidx.tv.material3.Text
-
-private val NavyBg = Color(0xFF0A0E1A)
-private val CardBg = Color(0xFF141824)
-private val Cyan = Color(0xFF00BCD4)
-private val TextSecondary = Color(0xFF8899AA)
-private val RedAccent = Color(0xFFE53935)
 
 @Composable
 fun AuthScreen(
@@ -76,13 +71,13 @@ fun AuthScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .background(CardBg, RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
                     .padding(48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text("Annuler la connexion ?", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
-                Text("Vous serez renvoyé à l'écran d'accueil.", color = TextSecondary, fontSize = 18.sp)
+                Text("Vous serez renvoyé à l'écran d'accueil.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 18.sp)
                 Spacer(Modifier.height(32.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     Button(onClick = { showExitDialog = false }) { Text("Continuer") }
@@ -95,7 +90,7 @@ fun AuthScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NavyBg),
+            .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center
     ) {
         when (val state = uiState) {
@@ -130,7 +125,7 @@ private fun LoadingContent() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         SpinnerCyan()
         Spacer(Modifier.height(24.dp))
-        Text("Connexion en cours…", color = TextSecondary, fontSize = 20.sp)
+        Text("Connexion en cours…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 20.sp)
     }
 }
 
@@ -155,7 +150,7 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .background(CardBg, RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
                 .padding(40.dp),
             verticalArrangement = Arrangement.Center
         ) {
@@ -167,13 +162,13 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
             )
             Text(
                 text = "Real-Debrid",
-                color = Cyan,
+                color = MaterialTheme.colorScheme.primary,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(32.dp))
 
-            Text(text = "Rendez-vous sur :", color = TextSecondary, fontSize = 16.sp)
+            Text(text = "Rendez-vous sur :", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
             Spacer(Modifier.height(6.dp))
             Text(
                 text = verificationUrl,
@@ -183,7 +178,7 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
             )
             Spacer(Modifier.height(32.dp))
 
-            Text(text = "Code d'activation", color = TextSecondary, fontSize = 16.sp)
+            Text(text = "Code d'activation", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
             Spacer(Modifier.height(20.dp))
             Text(
                 text = userCode,
@@ -201,7 +196,7 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = "En attente de confirmation…",
-                    color = TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 15.sp
                 )
             }
@@ -212,7 +207,7 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .background(CardBg, RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
                 .padding(40.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
@@ -226,7 +221,7 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "Scannez avec votre téléphone",
-                color = TextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 15.sp
             )
             Spacer(Modifier.height(32.dp))
@@ -235,7 +230,7 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
                 modifier = Modifier
                     .size(300.dp)
                     .background(Color.White, RoundedCornerShape(12.dp))
-                    .border(3.dp, Cyan, RoundedCornerShape(12.dp))
+                    .border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
                     .padding(12.dp)
             ) {
                 Image(
@@ -248,7 +243,7 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
             Spacer(Modifier.height(24.dp))
             Text(
                 text = "Le scan ouvre la page et affiche votre code",
-                color = TextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp
             )
         }
@@ -260,10 +255,10 @@ private fun ErrorContent(message: String, onRetry: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .background(CardBg, RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
             .padding(48.dp)
     ) {
-        Text(text = message, color = RedAccent, fontSize = 20.sp)
+        Text(text = message, color = MaterialTheme.colorScheme.error, fontSize = 20.sp)
         Spacer(Modifier.height(24.dp))
         Button(onClick = onRetry) { Text("Réessayer") }
     }
@@ -282,6 +277,6 @@ private fun SpinnerCyan(size: Int = 28) {
         modifier = Modifier
             .size(size.dp)
             .rotate(angle)
-            .border(3.dp, Cyan, RoundedCornerShape(50))
+            .border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
     )
 }

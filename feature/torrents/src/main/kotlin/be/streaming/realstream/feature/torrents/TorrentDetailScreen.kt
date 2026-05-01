@@ -21,16 +21,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.foundation.lazy.list.TvLazyColumn
 import androidx.tv.foundation.lazy.list.itemsIndexed
-import androidx.tv.material3.Button
-import androidx.tv.material3.Text
 import be.streaming.realstream.core.domain.model.TorrentFile
 
 @Composable
@@ -48,19 +46,27 @@ fun TorrentDetailScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(MaterialTheme.colorScheme.background)
             .padding(48.dp)
     ) {
         when (val state = detailState) {
             is TorrentDetailUiState.Loading -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Chargement…", color = Color.Gray, fontSize = 20.sp)
+                    Text(
+                        text = "Chargement…",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
                 }
             }
             is TorrentDetailUiState.Error -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(state.message, color = Color(0xFFE50914), fontSize = 18.sp)
+                        Text(
+                            text = state.message,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
                         Spacer(Modifier.height(16.dp))
                         Button(onClick = onBack) { Text("Retour") }
                     }
@@ -109,7 +115,11 @@ private fun TorrentDetailSuccessLayout(
 
         // ── Colonne gauche : métadonnées + bouton Retour ──────────────────────────
         Column(modifier = Modifier.width(320.dp)) {
-            Text(torrent.filename, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(
+                text = torrent.filename,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleLarge
+            )
             Spacer(Modifier.height(16.dp))
             InfoRow("Taille", formatBytes(torrent.bytes))
             InfoRow("Statut", torrent.status.name.lowercase().replaceFirstChar { it.uppercase() })
@@ -130,11 +140,19 @@ private fun TorrentDetailSuccessLayout(
 
         // ── Colonne droite : liste des fichiers vidéo ─────────────────────────────
         Column(modifier = Modifier.weight(1f)) {
-            Text("Fichiers disponibles", color = Color.Gray, fontSize = 18.sp)
+            Text(
+                text = "Fichiers disponibles",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleMedium
+            )
             Spacer(Modifier.height(16.dp))
 
             if (videoFiles.isEmpty()) {
-                Text("Aucun fichier vidéo disponible", color = Color.Gray)
+                Text(
+                    text = "Aucun fichier vidéo disponible",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyLarge
+                )
             } else {
                 TvLazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -183,8 +201,17 @@ private fun FileRow(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(file.name, color = Color.White, fontSize = 18.sp, maxLines = 1)
-            Text(formatBytes(file.bytes), color = Color.Gray, fontSize = 14.sp)
+            Text(
+                text = file.name,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1
+            )
+            Text(
+                text = formatBytes(file.bytes),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall
+            )
         }
         Spacer(Modifier.width(16.dp))
         Button(onClick = { onPlay(torrentLink) }) {
@@ -196,8 +223,16 @@ private fun FileRow(
 @Composable
 private fun InfoRow(label: String, value: String) {
     Row(modifier = Modifier.padding(vertical = 4.dp)) {
-        Text("$label : ", color = Color.Gray, fontSize = 18.sp)
-        Text(value, color = Color.White, fontSize = 18.sp)
+        Text(
+            text = "$label : ",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Text(
+            text = value,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyLarge
+        )
     }
 }
 
