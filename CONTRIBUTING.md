@@ -45,3 +45,56 @@ Every PR must be reviewed by:
 - **Sarah** (Project Lead): feature completeness vs PRD
 
 All reviewers must approve before merge.
+
+## Daily Workflow
+
+**Start a new task** :
+```bash
+git checkout develop
+git pull origin develop
+git checkout -b feature/<task-name>     # or fix/<bug-name>
+```
+
+**Finish a task** :
+```bash
+./gradlew lint testDebugUnitTest        # CI checks locally
+git push -u origin feature/<task-name>
+gh pr create --base develop             # PR to develop, NOT main
+```
+
+**Release sprint** (merge `develop` → `main`) :
+```bash
+git checkout main
+git pull origin main
+git merge --no-ff develop
+git tag -a v<sprint>.0 -m "Sprint <N> release"
+git push origin main --tags
+```
+
+⚠️ **Never push directly to `main` or `develop`.** All changes go through PR.
+
+## CI/CD Triggers
+
+| Workflow | Trigger | Purpose |
+|---|---|---|
+| `pr-check.yml` | PR to `main`/`develop` + push to `develop` | Lint + unit tests + build APK debug |
+| `release.yml` | Push tag `v*` | Build signed release APK + GitHub Release |
+
+## Branch Protection Rules (to apply on GitHub UI)
+
+Go to **Settings → Branches → Add rule** for both `main` and `develop` :
+
+**For `main`** (production) :
+- ✅ Require a pull request before merging
+- ✅ Require approvals : 1 minimum
+- ✅ Require status checks to pass : `lint-and-test`
+- ✅ Require branches to be up to date before merging
+- ✅ Do not allow bypassing the above settings
+- ✅ Restrict deletions
+
+**For `develop`** (integration) :
+- ✅ Require a pull request before merging
+- ✅ Require status checks to pass : `lint-and-test`
+- ✅ Restrict deletions
+
+**Default branch on GitHub** : set to `develop` (PRs target it by default).
