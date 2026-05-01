@@ -8,30 +8,29 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.tv.foundation.lazy.list.TvLazyRow
-import androidx.tv.material3.Card
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
+import be.streaming.realstream.core.designsystem.component.FocusableCard
+import be.streaming.realstream.core.designsystem.theme.Info
+import be.streaming.realstream.core.designsystem.theme.Success
+import be.streaming.realstream.core.designsystem.theme.Warning
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.TorrentStatus
 
@@ -46,27 +45,30 @@ fun HomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(MaterialTheme.colorScheme.background)
             .padding(start = 48.dp, top = 32.dp)
     ) {
         Text(
             text = "RealStream",
-            color = Color.White,
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Bold
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.displayMedium
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = if (username != null) "Connecté : $username" else "Mes torrents",
-            color = Color.Gray,
-            fontSize = 18.sp
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleMedium
         )
         Spacer(modifier = Modifier.height(32.dp))
 
         when {
             torrents.loadState.refresh is LoadState.Loading -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Chargement…", color = Color.Gray, fontSize = 20.sp)
+                    Text(
+                        text = "Chargement…",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
                 }
             }
             torrents.loadState.refresh is LoadState.Error -> {
@@ -74,14 +76,18 @@ fun HomeScreen(
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         text = "Erreur : $err",
-                        color = Color(0xFFE50914),
-                        fontSize = 16.sp
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }
             torrents.itemCount == 0 -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Aucun torrent trouvé", color = Color.Gray, fontSize = 20.sp)
+                    Text(
+                        text = "Aucun torrent trouvé",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
                 }
             }
             else -> {
@@ -109,14 +115,13 @@ fun TorrentCard(
     torrent: Torrent,
     onClick: () -> Unit
 ) {
-    Card(
+    FocusableCard(
         onClick = onClick,
         modifier = Modifier.size(width = 240.dp, height = 160.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF1A1A2E))
                 .padding(16.dp)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -126,25 +131,24 @@ fun TorrentCard(
                     if (torrent.status == TorrentStatus.DOWNLOADING) {
                         Text(
                             text = "${torrent.progress}%",
-                            color = Color.Gray,
-                            fontSize = 14.sp
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = torrent.filename,
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
                     text = formatBytes(torrent.bytes),
-                    color = Color.Gray,
-                    fontSize = 14.sp
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall
                 )
             }
         }
@@ -154,10 +158,11 @@ fun TorrentCard(
 @Composable
 private fun StatusBadge(status: TorrentStatus) {
     val (label, color) = when (status) {
-        TorrentStatus.DOWNLOADED -> "Prêt" to Color(0xFF4CAF50)
-        TorrentStatus.DOWNLOADING -> "En cours" to Color(0xFF2196F3)
-        TorrentStatus.ERROR, TorrentStatus.DEAD, TorrentStatus.VIRUS -> "Erreur" to Color(0xFFE50914)
-        else -> "En attente" to Color(0xFFFF9800)
+        TorrentStatus.DOWNLOADED -> "Prêt" to Success
+        TorrentStatus.DOWNLOADING -> "En cours" to Info
+        TorrentStatus.ERROR, TorrentStatus.DEAD, TorrentStatus.VIRUS ->
+            "Erreur" to MaterialTheme.colorScheme.error
+        else -> "En attente" to Warning
     }
     Box(
         modifier = Modifier
@@ -165,7 +170,11 @@ private fun StatusBadge(status: TorrentStatus) {
             .background(color.copy(alpha = 0.2f))
             .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
-        Text(text = label, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            text = label,
+            color = color,
+            style = MaterialTheme.typography.labelLarge
+        )
     }
 }
 
