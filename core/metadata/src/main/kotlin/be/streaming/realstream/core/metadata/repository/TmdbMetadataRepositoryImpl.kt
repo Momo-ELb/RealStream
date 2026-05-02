@@ -25,12 +25,18 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
 ) : MetadataRepository {
 
     override suspend fun resolveMetadata(filename: String): MediaMetadata? {
+        val parsed = FilenameParser.parse(filename)
+        Log.d(TAG, "resolveMetadata('$filename') → parsed=$parsed")
         return runCatching {
-            when (val parsed = FilenameParser.parse(filename)) {
+            when (parsed) {
                 is ParsedFilename.Movie -> resolveMovie(parsed)
                 is ParsedFilename.TvEpisode -> resolveTv(parsed)
             }
-        }.onFailure { Log.w(TAG, "resolveMetadata failed for '$filename'", it) }.getOrNull()
+        }.onSuccess { result ->
+            Log.d(TAG, "resolveMetadata('$filename') → result=${result?.let { "${it.title} posterUrl=${it.posterUrl}" } ?: "NULL"}")
+        }.onFailure {
+            Log.w(TAG, "resolveMetadata('$filename') FAILED", it)
+        }.getOrNull()
     }
 
     private suspend fun resolveMovie(parsed: ParsedFilename.Movie): MediaMetadata.Movie? {

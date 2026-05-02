@@ -47,9 +47,9 @@ class TorrentsViewModel @Inject constructor(
     private val inFlightFetches = mutableSetOf<String>()
 
     /**
-     * Cache progression de visionnage par fileLink. Permet d'afficher la WatchProgressBar
-     * sous le poster sans relire la DB à chaque scroll.
-     * Note : la clé est le fileLink (lien stream), pas le filename, donc on cache à part.
+     * Cache progression de visionnage par torrent.id. Pour un torrent multi-fichiers
+     * (série), on stocke la progression MAX trouvée sur tous les fichierlinks.
+     * Permet d'afficher la WatchProgressBar sous le poster sans relire la DB à chaque scroll.
      */
     private val _watchProgress = MutableStateFlow<Map<String, Int>>(emptyMap())
     val watchProgress: StateFlow<Map<String, Int>> = _watchProgress.asStateFlow()
@@ -89,7 +89,9 @@ class TorrentsViewModel @Inject constructor(
                 }
             }
             if (!shouldFetch) return@launch
+            Log.d(TAG, "Fetching TMDB metadata for: $filename")
             val result = metadataRepository.resolveMetadata(filename)
+            Log.d(TAG, "TMDB result for '$filename': posterUrl=${result?.posterUrl ?: "NULL"}")
             metadataMutex.withLock {
                 _metadataByFilename.update { it + (filename to result) }
                 inFlightFetches -= filename
@@ -98,14 +100,17 @@ class TorrentsViewModel @Inject constructor(
     }
 
     /**
-     * Charge la progression de visionnage pour un torrent (premier lien si plusieurs fichiers).
+     * Charge la progression de visionnage pour un torrent : itère sur TOUS les links
+     * (séries multi-épisodes) et stocke la progression MAX par torrent.id.
      */
-    fun requestWatchProgress(fileLink: String) {
-        if (fileLink.isEmpty()) return
+    fun requestWatchProgress(torrentId: String, links: List<String>) {
+        if (links.isEmpty()) return
         viewModelScope.launch {
-            val entry = watchHistoryRepository.get(fileLink)
-            if (entry != null) {
-                _watchProgress.update { it + (fileLink to entry.progressPercent) }
+            val maxProgress = links
+                .mapNotNull { watchHistoryRepository.get(it)?.progressPercent }
+                .maxOrNull()
+            if (maxProgress != null && maxProgress > 0) {
+                _watchProgress.update { it + (torrentId to maxProgress) }
             }
         }
     }

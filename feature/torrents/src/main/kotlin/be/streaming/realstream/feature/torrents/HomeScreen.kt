@@ -101,10 +101,10 @@ fun HomeScreen(
                             TorrentCard(
                                 torrent = torrent,
                                 metadata = metadataMap[torrent.filename],
-                                progressPercent = torrent.links.firstOrNull()?.let { watchProgress[it] } ?: 0,
+                                progressPercent = watchProgress[torrent.id] ?: 0,
                                 onRequestMetadata = { viewModel.requestMetadata(torrent.filename) },
                                 onRequestWatchProgress = {
-                                    torrent.links.firstOrNull()?.let { viewModel.requestWatchProgress(it) }
+                                    viewModel.requestWatchProgress(torrent.id, torrent.links)
                                 },
                                 onClick = { onTorrentSelected(torrent.id) }
                             )
@@ -127,7 +127,7 @@ fun TorrentCard(
 ) {
     // Lazy fetch dès que la card devient composée (donc visible/proche de l'être)
     LaunchedEffect(torrent.filename) { onRequestMetadata() }
-    LaunchedEffect(torrent.links.firstOrNull()) { onRequestWatchProgress() }
+    LaunchedEffect(torrent.id) { onRequestWatchProgress() }
 
     FocusableCard(
         onClick = onClick,

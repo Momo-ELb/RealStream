@@ -152,21 +152,25 @@ class TorrentsViewModelTest {
     }
 
     @Test
-    fun `requestWatchProgress reads from repository and exposes percent`() = runTest {
+    fun `requestWatchProgress takes max progress across all links keyed by torrentId`() = runTest {
         coEvery { watchHistoryRepository.get("https://link1") } returns WatchHistory(
             fileLink = "https://link1", torrentId = "abc", filename = "Movie",
             positionMs = 30_000L, durationMs = 100_000L, watchedAt = 0L
         )
+        coEvery { watchHistoryRepository.get("https://link2") } returns WatchHistory(
+            fileLink = "https://link2", torrentId = "abc", filename = "Movie",
+            positionMs = 70_000L, durationMs = 100_000L, watchedAt = 0L
+        )
 
-        viewModel.requestWatchProgress("https://link1")
+        viewModel.requestWatchProgress("abc", listOf("https://link1", "https://link2"))
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(30, viewModel.watchProgress.value["https://link1"])
+        assertEquals(70, viewModel.watchProgress.value["abc"])
     }
 
     @Test
-    fun `requestWatchProgress is no-op on empty link`() = runTest {
-        viewModel.requestWatchProgress("")
+    fun `requestWatchProgress is no-op on empty links`() = runTest {
+        viewModel.requestWatchProgress("abc", emptyList())
         testDispatcher.scheduler.advanceUntilIdle()
         coVerify(exactly = 0) { watchHistoryRepository.get(any()) }
     }
