@@ -5,22 +5,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,11 +24,13 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.tv.foundation.lazy.list.TvLazyRow
 import be.streaming.realstream.core.designsystem.component.FocusableCard
-import be.streaming.realstream.core.designsystem.theme.Info
-import be.streaming.realstream.core.designsystem.theme.Success
-import be.streaming.realstream.core.designsystem.theme.Warning
+import be.streaming.realstream.core.designsystem.component.PosterImage
+import be.streaming.realstream.core.designsystem.component.WatchProgressBar
+import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.Torrent
-import be.streaming.realstream.core.domain.model.TorrentStatus
+
+private val POSTER_WIDTH = 160.dp
+private val POSTER_HEIGHT = 240.dp
 
 @Composable
 fun HomeScreen(
@@ -41,6 +39,8 @@ fun HomeScreen(
 ) {
     val torrents = viewModel.torrentsPager.collectAsLazyPagingItems()
     val username by viewModel.username.collectAsStateWithLifecycle()
+    val metadataMap by viewModel.metadataByFilename.collectAsStateWithLifecycle()
+    val watchProgress by viewModel.watchProgress.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -100,6 +100,12 @@ fun HomeScreen(
                         if (torrent != null) {
                             TorrentCard(
                                 torrent = torrent,
+                                metadata = metadataMap[torrent.filename],
+                                progressPercent = torrent.links.firstOrNull()?.let { watchProgress[it] } ?: 0,
+                                onRequestMetadata = { viewModel.requestMetadata(torrent.filename) },
+                                onRequestWatchProgress = {
+                                    torrent.links.firstOrNull()?.let { viewModel.requestWatchProgress(it) }
+                                },
                                 onClick = { onTorrentSelected(torrent.id) }
                             )
                         }
@@ -113,75 +119,33 @@ fun HomeScreen(
 @Composable
 fun TorrentCard(
     torrent: Torrent,
+    metadata: MediaMetadata?,
+    progressPercent: Int,
+    onRequestMetadata: () -> Unit,
+    onRequestWatchProgress: () -> Unit,
     onClick: () -> Unit
 ) {
+    // Lazy fetch dès que la card devient composée (donc visible/proche de l'être)
+    LaunchedEffect(torrent.filename) { onRequestMetadata() }
+    LaunchedEffect(torrent.links.firstOrNull()) { onRequestWatchProgress() }
+
     FocusableCard(
         onClick = onClick,
-        modifier = Modifier.size(width = 240.dp, height = 160.dp)
+        modifier = Modifier.size(width = POSTER_WIDTH, height = POSTER_HEIGHT)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp)
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    StatusBadge(torrent.status)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    if (torrent.status == TorrentStatus.DOWNLOADING) {
-                        Text(
-                            text = "${torrent.progress}%",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = torrent.filename,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = formatBytes(torrent.bytes),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall
+        Box(modifier = Modifier.fillMaxSize()) {
+            PosterImage(
+                posterUrl = metadata?.posterUrl,
+                fallbackText = metadata?.title ?: torrent.filename,
+                modifier = Modifier.fillMaxSize()
+            )
+            // Watch progress en bas du poster (si visionnage en cours, hors fini)
+            if (progressPercent in 1..94) {
+                WatchProgressBar(
+                    progress = progressPercent / 100f,
+                    modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun StatusBadge(status: TorrentStatus) {
-    val (label, color) = when (status) {
-        TorrentStatus.DOWNLOADED -> "Prêt" to Success
-        TorrentStatus.DOWNLOADING -> "En cours" to Info
-        TorrentStatus.ERROR, TorrentStatus.DEAD, TorrentStatus.VIRUS ->
-            "Erreur" to MaterialTheme.colorScheme.error
-        else -> "En attente" to Warning
-    }
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(color.copy(alpha = 0.2f))
-            .padding(horizontal = 8.dp, vertical = 2.dp)
-    ) {
-        Text(
-            text = label,
-            color = color,
-            style = MaterialTheme.typography.labelLarge
-        )
-    }
-}
-
-private fun formatBytes(bytes: Long): String {
-    return when {
-        bytes >= 1_073_741_824 -> "%.1f Go".format(bytes / 1_073_741_824.0)
-        bytes >= 1_048_576 -> "%.0f Mo".format(bytes / 1_048_576.0)
-        else -> "%.0f Ko".format(bytes / 1024.0)
     }
 }

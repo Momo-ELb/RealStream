@@ -4,15 +4,20 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
-import be.streaming.realstream.core.domain.model.Torrent
+import be.streaming.realstream.core.domain.model.MediaMetadata
+import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
+import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 import be.streaming.realstream.core.domain.usecase.GetTorrentInfoUseCase
 import be.streaming.realstream.core.domain.usecase.GetTorrentsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 private const val TAG = "TorrentsViewModel"
@@ -21,13 +26,33 @@ private const val TAG = "TorrentsViewModel"
 class TorrentsViewModel @Inject constructor(
     getTorrents: GetTorrentsUseCase,
     private val getTorrentInfo: GetTorrentInfoUseCase,
-    private val torrentRepository: TorrentRepository
+    private val torrentRepository: TorrentRepository,
+    private val metadataRepository: MetadataRepository,
+    private val watchHistoryRepository: WatchHistoryRepository
 ) : ViewModel() {
 
     val torrentsPager = getTorrents().cachedIn(viewModelScope)
 
     private val _username = MutableStateFlow<String?>(null)
     val username: StateFlow<String?> = _username.asStateFlow()
+
+    /**
+     * Cache TMDB par filename (clé) → MediaMetadata résolue (ou null si pas de match).
+     * Survit à la rotation, ne survit pas à la mort du process (acceptable, OkHttp cache prend le relais).
+     */
+    private val _metadataByFilename = MutableStateFlow<Map<String, MediaMetadata?>>(emptyMap())
+    val metadataByFilename: StateFlow<Map<String, MediaMetadata?>> = _metadataByFilename.asStateFlow()
+
+    private val metadataMutex = Mutex()
+    private val inFlightFetches = mutableSetOf<String>()
+
+    /**
+     * Cache progression de visionnage par fileLink. Permet d'afficher la WatchProgressBar
+     * sous le poster sans relire la DB à chaque scroll.
+     * Note : la clé est le fileLink (lien stream), pas le filename, donc on cache à part.
+     */
+    private val _watchProgress = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val watchProgress: StateFlow<Map<String, Int>> = _watchProgress.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -44,6 +69,44 @@ class TorrentsViewModel @Inject constructor(
                 onSuccess = { count -> Log.d(TAG, "Downloads disponibles : $count éléments") },
                 onFailure = { Log.e(TAG, "checkDownloads erreur: ${it.message}") }
             )
+        }
+    }
+
+    /**
+     * Déclenche le fetch TMDB pour [filename]. Idempotent : ne refetch pas si déjà
+     * en cache ou en cours. Appelé par chaque TorrentCard via LaunchedEffect.
+     */
+    fun requestMetadata(filename: String) {
+        viewModelScope.launch {
+            val shouldFetch = metadataMutex.withLock {
+                when {
+                    _metadataByFilename.value.containsKey(filename) -> false
+                    filename in inFlightFetches -> false
+                    else -> {
+                        inFlightFetches += filename
+                        true
+                    }
+                }
+            }
+            if (!shouldFetch) return@launch
+            val result = metadataRepository.resolveMetadata(filename)
+            metadataMutex.withLock {
+                _metadataByFilename.update { it + (filename to result) }
+                inFlightFetches -= filename
+            }
+        }
+    }
+
+    /**
+     * Charge la progression de visionnage pour un torrent (premier lien si plusieurs fichiers).
+     */
+    fun requestWatchProgress(fileLink: String) {
+        if (fileLink.isEmpty()) return
+        viewModelScope.launch {
+            val entry = watchHistoryRepository.get(fileLink)
+            if (entry != null) {
+                _watchProgress.update { it + (fileLink to entry.progressPercent) }
+            }
         }
     }
 

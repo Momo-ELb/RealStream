@@ -5,10 +5,15 @@ import app.cash.turbine.test
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.TorrentStatus
+import be.streaming.realstream.core.domain.model.MediaMetadata
+import be.streaming.realstream.core.domain.model.WatchHistory
+import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
+import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 import be.streaming.realstream.core.domain.usecase.GetTorrentInfoUseCase
 import be.streaming.realstream.core.domain.usecase.GetTorrentsUseCase
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +36,8 @@ class TorrentsViewModelTest {
     private val getTorrents: GetTorrentsUseCase = mockk()
     private val getTorrentInfo: GetTorrentInfoUseCase = mockk()
     private val torrentRepository: TorrentRepository = mockk()
+    private val metadataRepository: MetadataRepository = mockk(relaxed = true)
+    private val watchHistoryRepository: WatchHistoryRepository = mockk(relaxed = true)
     private lateinit var viewModel: TorrentsViewModel
 
     private val fakeTorrent = Torrent(
@@ -55,7 +62,13 @@ class TorrentsViewModelTest {
         every { getTorrents() } returns flowOf(PagingData.empty())
         coEvery { torrentRepository.getUserInfo() } returns Result.success(Triple("testuser", "test@test.com", "premium"))
         coEvery { torrentRepository.checkDownloads() } returns Result.success(0)
-        viewModel = TorrentsViewModel(getTorrents, getTorrentInfo, torrentRepository)
+        viewModel = TorrentsViewModel(
+            getTorrents = getTorrents,
+            getTorrentInfo = getTorrentInfo,
+            torrentRepository = torrentRepository,
+            metadataRepository = metadataRepository,
+            watchHistoryRepository = watchHistoryRepository
+        )
     }
 
     @After
@@ -108,5 +121,53 @@ class TorrentsViewModelTest {
         assertEquals(true, TorrentStatus.DOWNLOADED.isPlayable)
         assertEquals(false, TorrentStatus.DOWNLOADING.isPlayable)
         assertEquals(false, TorrentStatus.ERROR.isPlayable)
+    }
+
+    @Test
+    fun `requestMetadata fetches and caches result`() = runTest {
+        val fakeMeta = MediaMetadata.Movie(
+            title = "The Matrix", overview = null, posterUrl = "https://img/m.jpg",
+            backdropUrl = null, releaseYear = 1999, rating = 8.7, genres = emptyList(),
+            runtimeMinutes = 136
+        )
+        coEvery { metadataRepository.resolveMetadata("The.Matrix.1999.mkv") } returns fakeMeta
+
+        viewModel.requestMetadata("The.Matrix.1999.mkv")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(fakeMeta, viewModel.metadataByFilename.value["The.Matrix.1999.mkv"])
+        coVerify(exactly = 1) { metadataRepository.resolveMetadata("The.Matrix.1999.mkv") }
+    }
+
+    @Test
+    fun `requestMetadata is idempotent — second call hits cache`() = runTest {
+        coEvery { metadataRepository.resolveMetadata("The.Matrix.1999.mkv") } returns null
+
+        viewModel.requestMetadata("The.Matrix.1999.mkv")
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.requestMetadata("The.Matrix.1999.mkv")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { metadataRepository.resolveMetadata("The.Matrix.1999.mkv") }
+    }
+
+    @Test
+    fun `requestWatchProgress reads from repository and exposes percent`() = runTest {
+        coEvery { watchHistoryRepository.get("https://link1") } returns WatchHistory(
+            fileLink = "https://link1", torrentId = "abc", filename = "Movie",
+            positionMs = 30_000L, durationMs = 100_000L, watchedAt = 0L
+        )
+
+        viewModel.requestWatchProgress("https://link1")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(30, viewModel.watchProgress.value["https://link1"])
+    }
+
+    @Test
+    fun `requestWatchProgress is no-op on empty link`() = runTest {
+        viewModel.requestWatchProgress("")
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 0) { watchHistoryRepository.get(any()) }
     }
 }
