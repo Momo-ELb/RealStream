@@ -10,20 +10,23 @@ import be.streaming.realstream.core.domain.model.TorrentStatus
 import be.streaming.realstream.core.network.api.RealDebridApiService
 
 private const val TAG = "TorrentPagingSource"
+private const val FIRST_PAGE = 1
 
 class TorrentPagingSource(
     private val api: RealDebridApiService,
     private val dao: TorrentDao
 ) : PagingSource<Int, Torrent>() {
 
+    // Real-Debrid utilise une pagination par `page` (1-indexed). offset=0 déclenche un bug
+    // côté API qui renvoie 204 No Content même si la liste contient des torrents.
     override fun getRefreshKey(state: PagingState<Int, Torrent>): Int? =
         state.anchorPosition?.let { state.closestPageToPosition(it)?.prevKey?.plus(1) }
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Torrent> {
-        val offset = params.key ?: 0
-        Log.d(TAG, "load(offset=$offset, limit=${params.loadSize})")
+        val page = params.key ?: FIRST_PAGE
+        Log.d(TAG, "load(page=$page, limit=${params.loadSize})")
         return try {
-            val response = api.getTorrents(offset = offset, limit = params.loadSize)
+            val response = api.getTorrents(page = page, limit = params.loadSize)
             Log.d(TAG, "/torrents → HTTP ${response.code()}")
 
             if (!response.isSuccessful) {
@@ -32,17 +35,14 @@ class TorrentPagingSource(
                 return LoadResult.Error(Exception(err))
             }
 
-            // Real-Debrid renvoie 204 No Content quand la liste est vide → fin de pagination
+            // 204 = vraiment 0 torrent sur ce compte (à ne plus confondre avec le bug offset=0)
             if (response.code() == 204) {
-                Log.d(TAG, "204 No Content — aucun torrent sur ce compte")
+                Log.d(TAG, "204 No Content — fin de pagination (page=$page)")
                 return LoadResult.Page(emptyList(), prevKey = null, nextKey = null)
             }
 
             val dtos = response.body() ?: emptyList()
-            Log.d(TAG, "Reçu ${dtos.size} torrents depuis l'API")
-            if (dtos.isEmpty() && offset == 0) {
-                Log.w(TAG, "Body vide alors que HTTP 200 — cas inhabituel, vérifier le compte RD")
-            }
+            Log.d(TAG, "Reçu ${dtos.size} torrents (page=$page)")
 
             val torrents = dtos.map { dto ->
                 Torrent(
@@ -61,11 +61,11 @@ class TorrentPagingSource(
             }
             dao.insertAll(torrents.map { it.toEntity() })
 
-            // Si la page reçue est partielle (< loadSize), c'est la dernière → pas de nextKey
-            val nextKey = if (torrents.size < params.loadSize) null else offset + torrents.size
+            // Si la page est partielle (< loadSize), c'est la dernière → pas de nextKey
+            val nextKey = if (torrents.size < params.loadSize) null else page + 1
             LoadResult.Page(
                 data = torrents,
-                prevKey = if (offset == 0) null else (offset - params.loadSize).coerceAtLeast(0),
+                prevKey = if (page == FIRST_PAGE) null else page - 1,
                 nextKey = nextKey
             )
         } catch (e: Exception) {

@@ -53,9 +53,11 @@ interface RealDebridApiService {
     @GET("rest/1.0/user")
     suspend fun getUser(): Response<UserDto>
 
+    // Real-Debrid : utiliser `page` (1-indexed) et NON `offset`. Avec offset=0 l'API
+    // renvoie systématiquement HTTP 204 (bug ou comportement non documenté). page=1 marche.
     @GET("rest/1.0/torrents")
     suspend fun getTorrents(
-        @Query("offset") offset: Int = 0,
+        @Query("page") page: Int = 1,
         @Query("limit") limit: Int = 50,
         @Query("filter") filter: String? = null
     ): Response<List<TorrentDto>>

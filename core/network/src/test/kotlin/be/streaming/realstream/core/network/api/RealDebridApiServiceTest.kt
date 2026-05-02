@@ -53,7 +53,7 @@ class RealDebridApiServiceTest {
         assertEquals(1, body!!.size)
         assertEquals("abc", body[0].id)
         assertEquals("movie.mkv", body[0].filename)
-        assertEquals("/rest/1.0/torrents?offset=0&limit=50", mockWebServer.takeRequest().path)
+        assertEquals("/rest/1.0/torrents?page=1&limit=50", mockWebServer.takeRequest().path)
     }
 
     @Test
@@ -61,6 +61,30 @@ class RealDebridApiServiceTest {
         mockWebServer.enqueue(MockResponse().setResponseCode(401))
         val response = api.getTorrents()
         assertEquals(401, response.code())
+    }
+
+    /**
+     * Régression : Real-Debrid renvoie HTTP 204 No Content quand on envoie offset=0,
+     * même quand le compte contient des torrents. Le paramètre `page` (1-indexed) doit
+     * être utilisé à la place. Ce test garantit qu'on n'envoie JAMAIS offset à l'API.
+     */
+    @Test
+    fun `getTorrents never sends offset query param`() = runTest {
+        mockWebServer.enqueue(MockResponse().setResponseCode(204))
+        api.getTorrents()
+        val path = mockWebServer.takeRequest().path ?: ""
+        assertTrue(
+            "Path must use 'page' not 'offset' (RD API bug avec offset=0). Path actuel: $path",
+            path.contains("page=") && !path.contains("offset=")
+        )
+    }
+
+    @Test
+    fun `getTorrents page param is 1-indexed by default`() = runTest {
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody("[]"))
+        api.getTorrents()
+        val path = mockWebServer.takeRequest().path ?: ""
+        assertTrue("Path must contain page=1, got: $path", path.contains("page=1"))
     }
 
     @Test
