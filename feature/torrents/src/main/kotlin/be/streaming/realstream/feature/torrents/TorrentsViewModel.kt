@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
 import be.streaming.realstream.core.domain.model.MediaMetadata
+import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
@@ -12,8 +13,11 @@ import be.streaming.realstream.core.domain.usecase.GetTorrentInfoUseCase
 import be.streaming.realstream.core.domain.usecase.GetTorrentsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -118,11 +122,32 @@ class TorrentsViewModel @Inject constructor(
     private val _detailState = MutableStateFlow<TorrentDetailUiState>(TorrentDetailUiState.Loading)
     val detailState: StateFlow<TorrentDetailUiState> = _detailState.asStateFlow()
 
+    val detailMetadata: StateFlow<MediaMetadata?> = combine(
+        _detailState,
+        _metadataByFilename
+    ) { state, map ->
+        (state as? TorrentDetailUiState.Success)?.let { map[it.torrent.filename] }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val _detailWatchHistory = MutableStateFlow<Map<String, WatchHistory?>>(emptyMap())
+    val detailWatchHistory: StateFlow<Map<String, WatchHistory?>> = _detailWatchHistory.asStateFlow()
+
     fun loadTorrentDetail(id: String) {
         viewModelScope.launch {
             _detailState.value = TorrentDetailUiState.Loading
+            _detailWatchHistory.value = emptyMap()
             getTorrentInfo(id).fold(
-                onSuccess = { _detailState.value = TorrentDetailUiState.Success(it) },
+                onSuccess = { torrent ->
+                    _detailState.value = TorrentDetailUiState.Success(torrent)
+                    requestMetadata(torrent.filename)
+                    val historyMap = torrent.files
+                        .filter { it.isVideo && it.selected }
+                        .associate { file ->
+                            val link = torrent.links.getOrNull(file.id - 1) ?: ""
+                            link to watchHistoryRepository.get(link)
+                        }
+                    _detailWatchHistory.value = historyMap
+                },
                 onFailure = { _detailState.value = TorrentDetailUiState.Error(it.message ?: "Erreur") }
             )
         }
