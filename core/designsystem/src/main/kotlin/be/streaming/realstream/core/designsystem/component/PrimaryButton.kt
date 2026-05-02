@@ -25,11 +25,13 @@ fun PrimaryButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
+    val shape = ButtonDefaults.shape
     Button(
         onClick = onClick,
-        modifier = modifier.tvFocus(interactionSource),
+        modifier = modifier.tvFocus(interactionSource, shape = shape),
         enabled = enabled,
         interactionSource = interactionSource,
+        shape = shape,
         contentPadding = PaddingValues(horizontal = 32.dp, vertical = 16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (isFocused) PrimaryFocused else MaterialTheme.colorScheme.primary,
@@ -49,11 +51,13 @@ fun SecondaryButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
+    val shape = ButtonDefaults.shape
     Button(
         onClick = onClick,
-        modifier = modifier.tvFocus(interactionSource),
+        modifier = modifier.tvFocus(interactionSource, shape = shape),
         enabled = enabled,
         interactionSource = interactionSource,
+        shape = shape,
         contentPadding = PaddingValues(horizontal = 32.dp, vertical = 16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (isFocused) SecondaryFocused else MaterialTheme.colorScheme.secondary,

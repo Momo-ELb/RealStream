@@ -24,17 +24,18 @@ fun FocusableCard(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(12.dp)
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .tvFocus(interactionSource)
+            .tvFocus(interactionSource, shape = shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
                 onClick = onClick
             ),
-        shape = RoundedCornerShape(12.dp),
+        shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (isFocused) MaterialTheme.colorScheme.surfaceVariant
             else MaterialTheme.colorScheme.surface
