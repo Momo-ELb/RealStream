@@ -70,6 +70,9 @@ dependencies {
     // EncryptedSharedPreferences pour AppModule
     implementation(libs.security.crypto)
 
+    // Conscrypt standalone : CA store embarqué à jour pour Android TV anciens firmwares
+    implementation("org.conscrypt:conscrypt-android:2.5.2")
+
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)

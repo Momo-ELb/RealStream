@@ -40,7 +40,6 @@ object MetadataModule {
             .cache(cache)
             .addInterceptor(TmdbApiKeyInterceptor(BuildConfig.TMDB_API_KEY))
             .addInterceptor(HttpLoggingInterceptor().apply {
-                // BODY pour debug — montre URL + headers + JSON réponse complet
                 level = HttpLoggingInterceptor.Level.BODY
             })
             .build()
