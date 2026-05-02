@@ -8,9 +8,11 @@ import be.streaming.realstream.core.data.local.dao.WatchHistoryDao
 import be.streaming.realstream.core.data.repository.AuthRepositoryImpl
 import be.streaming.realstream.core.data.repository.StreamRepositoryImpl
 import be.streaming.realstream.core.data.repository.TorrentRepositoryImpl
+import be.streaming.realstream.core.data.repository.WatchHistoryRepositoryImpl
 import be.streaming.realstream.core.domain.repository.AuthRepository
 import be.streaming.realstream.core.domain.repository.StreamRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
+import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 import be.streaming.realstream.core.network.di.AuthTokenProvider
 import dagger.Binds
 import dagger.Module
@@ -50,6 +52,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindStreamRepository(impl: StreamRepositoryImpl): StreamRepository
+
+    @Binds
+    abstract fun bindWatchHistoryRepository(impl: WatchHistoryRepositoryImpl): WatchHistoryRepository
 
     @Binds
     abstract fun bindAuthTokenProvider(impl: AuthRepositoryImpl): AuthTokenProvider

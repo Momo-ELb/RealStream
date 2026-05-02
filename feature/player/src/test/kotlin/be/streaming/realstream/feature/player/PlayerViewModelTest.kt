@@ -2,8 +2,13 @@ package be.streaming.realstream.feature.player
 
 import app.cash.turbine.test
 import be.streaming.realstream.core.domain.model.StreamLink
+import be.streaming.realstream.core.domain.model.WatchHistory
+import be.streaming.realstream.core.domain.usecase.DeleteWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.GetStreamUrlUseCase
+import be.streaming.realstream.core.domain.usecase.GetWatchProgressUseCase
+import be.streaming.realstream.core.domain.usecase.SaveWatchProgressUseCase
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +29,9 @@ class PlayerViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val getStreamUrl: GetStreamUrlUseCase = mockk()
+    private val getWatchProgress: GetWatchProgressUseCase = mockk()
+    private val saveWatchProgress: SaveWatchProgressUseCase = mockk(relaxed = true)
+    private val deleteWatchProgress: DeleteWatchProgressUseCase = mockk(relaxed = true)
     private lateinit var viewModel: PlayerViewModel
 
     private val fakeStreamLink = StreamLink(
@@ -39,7 +47,13 @@ class PlayerViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = PlayerViewModel(getStreamUrl)
+        coEvery { getWatchProgress(any()) } returns null
+        viewModel = PlayerViewModel(
+            getStreamUrl = getStreamUrl,
+            getWatchProgress = getWatchProgress,
+            saveWatchProgress = saveWatchProgress,
+            deleteWatchProgress = deleteWatchProgress
+        )
     }
 
     @After
@@ -60,11 +74,36 @@ class PlayerViewModelTest {
             testDispatcher.scheduler.advanceUntilIdle()
             val ready = awaitItem()
             assertTrue(ready is PlayerUiState.Ready)
+            assertEquals(0L, (ready as PlayerUiState.Ready).resumePositionMs)
             cancelAndIgnoreRemainingEvents()
         }
 
         assertNotNull(viewModel.streamUrl.value)
         assertEquals("https://cdn.real-debrid.com/dl/stream.mp4", viewModel.streamUrl.value)
+    }
+
+    @Test
+    fun `loadStream restores resumePositionMs when watch history exists`() = runTest {
+        coEvery { getStreamUrl("https://original.link") } returns Result.success(fakeStreamLink)
+        coEvery { getWatchProgress("https://original.link") } returns WatchHistory(
+            fileLink = "https://original.link",
+            torrentId = "t1",
+            filename = "The.Matrix.1999.mp4",
+            positionMs = 1_800_000L,
+            durationMs = 7_200_000L,
+            watchedAt = 0L
+        )
+
+        viewModel.uiState.test {
+            awaitItem() // Idle
+            viewModel.loadStream("https://original.link", "The Matrix")
+            awaitItem() // Loading
+            advanceUntilIdle()
+            val ready = awaitItem() as PlayerUiState.Ready
+            assertEquals(1_800_000L, ready.resumePositionMs)
+            assertEquals(1_800_000L, ready.positionMs)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test
@@ -85,13 +124,16 @@ class PlayerViewModelTest {
     }
 
     @Test
-    fun `onPlaybackEnded sets state to Ended`() = runTest {
-        viewModel.uiState.test {
-            awaitItem() // Idle
-            viewModel.onPlaybackEnded()
-            assertEquals(PlayerUiState.Ended, awaitItem())
-            cancelAndIgnoreRemainingEvents()
-        }
+    fun `onPlaybackEnded purges watch history and sets state to Ended`() = runTest {
+        coEvery { getStreamUrl("link") } returns Result.success(fakeStreamLink)
+        viewModel.loadStream("link", "title")
+        advanceUntilIdle()
+
+        viewModel.onPlaybackEnded()
+        advanceUntilIdle()
+
+        assertEquals(PlayerUiState.Ended, viewModel.uiState.value)
+        coVerify { deleteWatchProgress("link") }
     }
 
     @Test
@@ -104,5 +146,53 @@ class PlayerViewModelTest {
             assertEquals("Erreur de buffer", (error as PlayerUiState.Error).message)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `onProgressTick saves WatchHistory with correct fields`() = runTest {
+        coEvery { getStreamUrl("link") } returns Result.success(fakeStreamLink)
+        viewModel.loadStream("link", "Movie.mkv")
+        advanceUntilIdle()
+
+        viewModel.onProgressTick(positionMs = 5_000L, durationMs = 100_000L, filename = "Movie.mkv", torrentId = "t1")
+        advanceUntilIdle()
+
+        coVerify {
+            saveWatchProgress(match { entry ->
+                entry.fileLink == "link" &&
+                    entry.positionMs == 5_000L &&
+                    entry.durationMs == 100_000L &&
+                    entry.filename == "Movie.mkv"
+            })
+        }
+    }
+
+    @Test
+    fun `onProgressTick is no-op when positionMs is zero`() = runTest {
+        coEvery { getStreamUrl("link") } returns Result.success(fakeStreamLink)
+        viewModel.loadStream("link", "Movie.mkv")
+        advanceUntilIdle()
+
+        viewModel.onProgressTick(positionMs = 0L, durationMs = 100_000L, filename = "Movie.mkv", torrentId = "t1")
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { saveWatchProgress(any()) }
+    }
+
+    @Test
+    fun `restartFromBeginning deletes history and resets resumePositionMs`() = runTest {
+        coEvery { getStreamUrl("link") } returns Result.success(fakeStreamLink)
+        coEvery { getWatchProgress("link") } returns WatchHistory(
+            fileLink = "link", torrentId = "", filename = "", positionMs = 50_000L, durationMs = 100_000L, watchedAt = 0L
+        )
+        viewModel.loadStream("link", "Movie.mkv")
+        advanceUntilIdle()
+        assertEquals(50_000L, (viewModel.uiState.value as PlayerUiState.Ready).resumePositionMs)
+
+        viewModel.restartFromBeginning()
+        advanceUntilIdle()
+
+        assertEquals(0L, (viewModel.uiState.value as PlayerUiState.Ready).resumePositionMs)
+        coVerify { deleteWatchProgress("link") }
     }
 }

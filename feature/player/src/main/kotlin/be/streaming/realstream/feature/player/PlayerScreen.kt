@@ -2,9 +2,19 @@ package be.streaming.realstream.feature.player
 
 import android.view.ViewGroup
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -15,15 +25,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.delay
+
+private const val PROGRESS_TICK_MS = 10_000L
 
 @Composable
 fun PlayerScreen(
@@ -56,6 +66,9 @@ fun PlayerScreen(
         streamUrl?.let { url ->
             exoPlayer.setMediaItem(MediaItem.fromUri(url))
             exoPlayer.prepare()
+            // Reprend à la position sauvegardée si Ready en a fourni une
+            val resumeMs = (uiState as? PlayerUiState.Ready)?.resumePositionMs ?: 0L
+            if (resumeMs > 0L) exoPlayer.seekTo(resumeMs)
             exoPlayer.play()
         }
     }
@@ -64,8 +77,32 @@ fun PlayerScreen(
         if (uiState is PlayerUiState.Ended) onBack()
     }
 
+    // Sauvegarde périodique de la position pour reprise ultérieure
+    LaunchedEffect(streamUrl) {
+        if (streamUrl == null) return@LaunchedEffect
+        while (true) {
+            delay(PROGRESS_TICK_MS)
+            val pos = exoPlayer.currentPosition
+            val dur = exoPlayer.duration.takeIf { it > 0 } ?: continue
+            viewModel.onProgressTick(
+                positionMs = pos,
+                durationMs = dur,
+                filename = title,
+                torrentId = ""
+            )
+        }
+    }
+
     DisposableEffect(Unit) {
-        onDispose { exoPlayer.release() }
+        onDispose {
+            // Sauvegarde finale au unmount (quitte avant la fin de la vidéo)
+            val pos = exoPlayer.currentPosition
+            val dur = exoPlayer.duration
+            if (pos > 0 && dur > 0) {
+                viewModel.onProgressTick(pos, dur, title, "")
+            }
+            exoPlayer.release()
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -92,21 +129,28 @@ fun PlayerScreen(
                     },
                     modifier = Modifier.fillMaxSize()
                 )
+                // Banner discret en haut si reprise possible — bouton Recommencer
+                val resumeMs = (state as? PlayerUiState.Ready)?.resumePositionMs ?: 0L
+                if (resumeMs > 0L) {
+                    ResumeBanner(
+                        resumeMs = resumeMs,
+                        onRestart = {
+                            viewModel.restartFromBeginning()
+                            exoPlayer.seekTo(0L)
+                        }
+                    )
+                }
             }
             is PlayerUiState.Error -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    androidx.compose.foundation.layout.Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = state.message,
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyLarge
                         )
                         if (state.canRetry) {
-                            androidx.compose.foundation.layout.Spacer(
-                                modifier = Modifier.padding(16.dp)
-                            )
+                            Spacer(modifier = Modifier.padding(16.dp))
                             Button(onClick = { viewModel.retry(torrentLink, title) }) {
                                 Text("Réessayer")
                             }
@@ -116,5 +160,31 @@ fun PlayerScreen(
             }
             else -> Unit
         }
+    }
+}
+
+@Composable
+private fun ResumeBanner(resumeMs: Long, onRestart: () -> Unit) {
+    val mins = resumeMs / 60_000
+    val secs = (resumeMs % 60_000) / 1000
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(24.dp)
+            .background(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                shape = RoundedCornerShape(8.dp)
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = "Reprise à %d:%02d".format(mins, secs),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f)
+        )
+        Button(onClick = onRestart) { Text("Recommencer") }
     }
 }
