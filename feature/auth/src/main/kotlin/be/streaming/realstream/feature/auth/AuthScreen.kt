@@ -37,11 +37,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import be.streaming.realstream.core.designsystem.component.PrimaryButton
 
 @Composable
 fun AuthScreen(
@@ -80,8 +80,8 @@ fun AuthScreen(
                 Text("Vous serez renvoyé à l'écran d'accueil.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 18.sp)
                 Spacer(Modifier.height(32.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Button(onClick = { showExitDialog = false }) { Text("Continuer") }
-                    Button(onClick = { activity?.finish() }) { Text("Quitter") }
+                    PrimaryButton(text = "Continuer", onClick = { showExitDialog = false })
+                    PrimaryButton(text = "Quitter", onClick = { activity?.finish() })
                 }
             }
         }
@@ -260,7 +260,7 @@ private fun ErrorContent(message: String, onRetry: () -> Unit) {
     ) {
         Text(text = message, color = MaterialTheme.colorScheme.error, fontSize = 20.sp)
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onRetry) { Text("Réessayer") }
+        PrimaryButton(text = "Réessayer", onClick = onRetry)
     }
 }
 

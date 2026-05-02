@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import be.streaming.realstream.core.designsystem.component.PrimaryButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -151,9 +151,10 @@ fun PlayerScreen(
                         )
                         if (state.canRetry) {
                             Spacer(modifier = Modifier.padding(16.dp))
-                            Button(onClick = { viewModel.retry(torrentLink, title) }) {
-                                Text("Réessayer")
-                            }
+                            PrimaryButton(
+                                text = "Réessayer",
+                                onClick = { viewModel.retry(torrentLink, title) }
+                            )
                         }
                     }
                 }
@@ -185,6 +186,6 @@ private fun ResumeBanner(resumeMs: Long, onRestart: () -> Unit) {
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f)
         )
-        Button(onClick = onRestart) { Text("Recommencer") }
+        PrimaryButton(text = "Recommencer", onClick = onRestart)
     }
 }

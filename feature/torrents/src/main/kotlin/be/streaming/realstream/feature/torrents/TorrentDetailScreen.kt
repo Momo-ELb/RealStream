@@ -22,9 +22,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import be.streaming.realstream.core.designsystem.component.PrimaryButton
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.foundation.lazy.list.TvLazyColumn
@@ -68,7 +68,7 @@ fun TorrentDetailScreen(
                             style = MaterialTheme.typography.bodyLarge
                         )
                         Spacer(Modifier.height(16.dp))
-                        Button(onClick = onBack) { Text("Retour") }
+                        PrimaryButton(text = "Retour", onClick = onBack)
                     }
                 }
             }
@@ -128,14 +128,13 @@ private fun TorrentDetailSuccessLayout(
             Spacer(Modifier.weight(1f))
 
             // ADR-005 : focusRequester + navigation D-pad droite vers colonne fichiers
-            Button(
+            PrimaryButton(
+                text = "Retour",
                 onClick = onBack,
                 modifier = Modifier
                     .focusRequester(backButtonFocus)
                     .focusProperties { right = firstFileFocus }
-            ) {
-                Text("Retour")
-            }
+            )
         }
 
         // ── Colonne droite : liste des fichiers vidéo ─────────────────────────────
@@ -214,9 +213,7 @@ private fun FileRow(
             )
         }
         Spacer(Modifier.width(16.dp))
-        Button(onClick = { onPlay(torrentLink) }) {
-            Text("▶ Lire")
-        }
+        PrimaryButton(text = "▶ Lire", onClick = { onPlay(torrentLink) })
     }
 }
 
