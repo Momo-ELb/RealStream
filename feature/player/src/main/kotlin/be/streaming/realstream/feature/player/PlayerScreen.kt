@@ -1,6 +1,9 @@
 package be.streaming.realstream.feature.player
 
+import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -145,6 +148,7 @@ fun PlayerScreen(
     var audioTracks by remember { mutableStateOf<List<TrackInfo>>(emptyList()) }
     var subtitleTracks by remember { mutableStateOf<List<TrackInfo>>(emptyList()) }
     var subtitlesActive by remember { mutableStateOf(false) }
+    var controllerVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(showExitHint) {
         if (showExitHint) {
@@ -223,40 +227,41 @@ fun PlayerScreen(
                 }
             }
             is PlayerUiState.Ready, is PlayerUiState.Idle -> {
+                val resumeMs = (state as? PlayerUiState.Ready)?.resumePositionMs ?: 0L
+                val hasTracks = audioTracks.size > 1 || subtitleTracks.isNotEmpty()
+
                 AndroidView(
                     factory = { ctx ->
-                        PlayerView(ctx).apply {
+                        (LayoutInflater.from(ctx).inflate(R.layout.player_view, null) as PlayerView).apply {
                             player = exoPlayer
                             layoutParams = ViewGroup.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 ViewGroup.LayoutParams.MATCH_PARENT
                             )
+                            setControllerVisibilityListener(
+                                PlayerView.ControllerVisibilityListener { visibility ->
+                                    controllerVisible = (visibility == View.VISIBLE)
+                                }
+                            )
+                        }
+                    },
+                    update = { playerView ->
+                        playerView.findViewById<Button>(R.id.btn_tracks)?.let { btn ->
+                            btn.visibility = if (hasTracks) View.VISIBLE else View.GONE
+                            btn.text = if (subtitlesActive) "ST ✓" else "Audio / ST"
+                            btn.setOnClickListener { showTrackPanel = true }
                         }
                     },
                     modifier = Modifier.fillMaxSize()
                 )
 
-                val resumeMs = (state as? PlayerUiState.Ready)?.resumePositionMs ?: 0L
-                if (resumeMs > 0L) {
+                if (resumeMs > 0L && controllerVisible) {
                     ResumeBanner(
                         resumeMs = resumeMs,
                         onRestart = {
                             viewModel.restartFromBeginning()
                             exoPlayer.seekTo(0L)
                         }
-                    )
-                }
-
-                // Bouton pistes — visible si au moins 2 pistes audio OU des sous-titres disponibles
-                val hasMultipleAudio = audioTracks.size > 1
-                val hasSubtitles = subtitleTracks.isNotEmpty()
-                if (hasMultipleAudio || hasSubtitles) {
-                    TrackButton(
-                        subtitlesActive = subtitlesActive,
-                        onClick = { showTrackPanel = !showTrackPanel },
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 16.dp, end = 16.dp)
                     )
                 }
             }
@@ -316,25 +321,6 @@ fun PlayerScreen(
         ) {
             ExitHintBanner("Appuyez à nouveau sur Retour pour quitter la lecture")
         }
-    }
-}
-
-@Composable
-private fun TrackButton(
-    subtitlesActive: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FocusableCard(
-        onClick = onClick,
-        modifier = modifier
-    ) {
-        Text(
-            text = if (subtitlesActive) "ST ✓" else "Audio / ST",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-        )
     }
 }
 
