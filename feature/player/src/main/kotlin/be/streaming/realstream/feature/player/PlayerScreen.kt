@@ -53,17 +53,19 @@ private const val PROGRESS_TICK_MS = 10_000L
  */
 private fun buildHdrAwareCodecSelector(): MediaCodecSelector =
     MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
-        val decoders = try {
-            MediaCodecUtil.getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
-        } catch (_: MediaCodecUtil.DecoderQueryException) { emptyList() }
-
-        if (decoders.isEmpty() && mimeType == MimeTypes.VIDEO_DOLBY_VISION) {
-            // Fallback : tente les décodeurs HEVC pour lire la base layer du DV Profile 8
+        // DV Profile 8 (hev1.08.xx) : base layer HEVC décodable sans hardware DV.
+        // On substitue TOUJOURS HEVC pour DV — couvre les cas où le décodeur DV
+        // existe mais renvoie NO_EXCEEDS_CAPABILITIES (émulateur, hardware limité).
+        // Si le device a un vrai décodeur DV hardware, setEnableDecoderFallback
+        // tentera HEVC en second recours de toute façon.
+        if (mimeType == MimeTypes.VIDEO_DOLBY_VISION) {
             try {
                 MediaCodecUtil.getDecoderInfos(MimeTypes.VIDEO_H265, requiresSecureDecoder, requiresTunnelingDecoder)
             } catch (_: MediaCodecUtil.DecoderQueryException) { emptyList() }
         } else {
-            decoders
+            try {
+                MediaCodecUtil.getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
+            } catch (_: MediaCodecUtil.DecoderQueryException) { emptyList() }
         }
     }
 
