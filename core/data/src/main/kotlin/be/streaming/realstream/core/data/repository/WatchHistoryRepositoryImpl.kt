@@ -20,6 +20,9 @@ class WatchHistoryRepositoryImpl @Inject constructor(
 
     override suspend fun delete(fileLink: String) =
         dao.deleteByLink(fileLink)
+
+    override suspend fun getRecentInProgress(): List<WatchHistory> =
+        dao.getRecentInProgress().map { it.toDomain() }
 }
 
 private fun WatchHistoryEntity.toDomain() = WatchHistory(

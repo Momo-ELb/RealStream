@@ -61,6 +61,9 @@ fun AppNavigation(
                 onTorrentSelected = { id ->
                     navController.navigate(Screen.TorrentDetail.createRoute(id))
                 },
+                onContinueWatching = { link, title ->
+                    navController.navigate(Screen.Player.createRoute(link, title))
+                },
                 onOpenSettings = { navController.navigate(Screen.Settings.route) }
             )
         }

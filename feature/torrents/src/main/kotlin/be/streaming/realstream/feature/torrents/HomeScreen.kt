@@ -42,6 +42,7 @@ import be.streaming.realstream.core.designsystem.component.SecondaryButton
 import be.streaming.realstream.core.designsystem.component.WatchProgressBar
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.Torrent
+import be.streaming.realstream.core.domain.model.WatchHistory
 
 private val POSTER_WIDTH = 160.dp
 private val POSTER_HEIGHT = 240.dp
@@ -49,6 +50,7 @@ private val POSTER_HEIGHT = 240.dp
 @Composable
 fun HomeScreen(
     onTorrentSelected: (String) -> Unit,
+    onContinueWatching: (link: String, title: String) -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: TorrentsViewModel = hiltViewModel()
 ) {
@@ -56,6 +58,7 @@ fun HomeScreen(
     val username by viewModel.username.collectAsStateWithLifecycle()
     val metadataMap by viewModel.metadataByFilename.collectAsStateWithLifecycle()
     val watchProgress by viewModel.watchProgress.collectAsStateWithLifecycle()
+    val continueWatching by viewModel.continueWatching.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     var showExitHint by remember { mutableStateOf(false) }
@@ -102,6 +105,22 @@ fun HomeScreen(
             SecondaryButton(text = "Parametres", onClick = onOpenSettings)
         }
         Spacer(modifier = Modifier.height(32.dp))
+
+        if (continueWatching.isNotEmpty()) {
+            ContinueWatchingSection(
+                items = continueWatching,
+                metadataMap = metadataMap,
+                onContinueWatching = onContinueWatching
+            )
+            Spacer(modifier = Modifier.height(40.dp))
+        }
+
+        Text(
+            text = "Mes torrents",
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
 
         when {
             torrents.loadState.refresh is LoadState.Loading -> {
@@ -186,6 +205,57 @@ fun HomeScreen(
 }
 
 @Composable
+private fun ContinueWatchingSection(
+    items: List<WatchHistory>,
+    metadataMap: Map<String, MediaMetadata?>,
+    onContinueWatching: (link: String, title: String) -> Unit
+) {
+    Text(
+        text = "Continuer à regarder",
+        color = MaterialTheme.colorScheme.onBackground,
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(bottom = 16.dp)
+    )
+    TvLazyRow(
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(end = 48.dp)
+    ) {
+        items(items.size) { index ->
+            val item = items[index]
+            ContinueWatchingCard(
+                watchHistory = item,
+                metadata = metadataMap[item.filename],
+                onClick = { onContinueWatching(item.fileLink, item.filename) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContinueWatchingCard(
+    watchHistory: WatchHistory,
+    metadata: MediaMetadata?,
+    onClick: () -> Unit
+) {
+    FocusableCard(
+        onClick = onClick,
+        modifier = Modifier.size(width = POSTER_WIDTH, height = POSTER_HEIGHT)
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            PosterImage(
+                posterUrl = metadata?.posterUrl,
+                fallbackText = metadata?.title ?: watchHistory.filename,
+                modifier = Modifier.fillMaxSize()
+            )
+            WatchProgressBar(
+                progress = watchHistory.progressPercent / 100f,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+    }
+}
+
+@Composable
 fun TorrentCard(
     torrent: Torrent,
     metadata: MediaMetadata?,
@@ -194,7 +264,6 @@ fun TorrentCard(
     onRequestWatchProgress: () -> Unit,
     onClick: () -> Unit
 ) {
-    // Lazy fetch dès que la card devient composée (donc visible/proche de l'être)
     LaunchedEffect(torrent.filename) { onRequestMetadata() }
     LaunchedEffect(torrent.id) { onRequestWatchProgress() }
 
@@ -208,7 +277,6 @@ fun TorrentCard(
                 fallbackText = metadata?.title ?: torrent.filename,
                 modifier = Modifier.fillMaxSize()
             )
-            // Watch progress en bas du poster (si visionnage en cours, hors fini)
             if (progressPercent in 1..94) {
                 WatchProgressBar(
                     progress = progressPercent / 100f,

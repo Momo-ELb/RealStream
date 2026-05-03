@@ -58,6 +58,9 @@ class TorrentsViewModel @Inject constructor(
     private val _watchProgress = MutableStateFlow<Map<String, Int>>(emptyMap())
     val watchProgress: StateFlow<Map<String, Int>> = _watchProgress.asStateFlow()
 
+    private val _continueWatching = MutableStateFlow<List<WatchHistory>>(emptyList())
+    val continueWatching: StateFlow<List<WatchHistory>> = _continueWatching.asStateFlow()
+
     init {
         viewModelScope.launch {
             torrentRepository.getUserInfo().fold(
@@ -73,6 +76,11 @@ class TorrentsViewModel @Inject constructor(
                 onSuccess = { count -> Log.d(TAG, "Downloads disponibles : $count éléments") },
                 onFailure = { Log.e(TAG, "checkDownloads erreur: ${it.message}") }
             )
+        }
+        viewModelScope.launch {
+            val items = watchHistoryRepository.getRecentInProgress()
+            _continueWatching.value = items
+            items.forEach { requestMetadata(it.filename) }
         }
     }
 
