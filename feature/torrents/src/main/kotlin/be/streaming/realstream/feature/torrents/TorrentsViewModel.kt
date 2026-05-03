@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.WatchHistory
+import be.streaming.realstream.core.domain.model.toUserMessage
 import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
@@ -156,7 +157,7 @@ class TorrentsViewModel @Inject constructor(
                         }
                     _detailWatchHistory.value = historyMap
                 },
-                onFailure = { _detailState.value = TorrentDetailUiState.Error(it.message ?: "Erreur") }
+                onFailure = { _detailState.value = TorrentDetailUiState.Error(it.toUserMessage()) }
             )
         }
     }

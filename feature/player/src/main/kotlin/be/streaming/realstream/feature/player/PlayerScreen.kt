@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import be.streaming.realstream.core.designsystem.component.ErrorScreen
 import be.streaming.realstream.core.designsystem.component.PrimaryButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -212,22 +213,15 @@ fun PlayerScreen(
                 }
             }
             is PlayerUiState.Error -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = state.message,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        if (state.canRetry) {
-                            Spacer(modifier = Modifier.padding(16.dp))
-                            PrimaryButton(
-                                text = "Réessayer",
-                                onClick = { viewModel.retry(torrentLink, title) }
-                            )
-                        }
-                    }
-                }
+                ErrorScreen(
+                    message = state.message,
+                    onPrimaryAction = if (state.canRetry) {
+                        { viewModel.retry(torrentLink, title) }
+                    } else null,
+                    primaryActionLabel = "Réessayer",
+                    onSecondaryAction = onBack,
+                    secondaryActionLabel = "Retour"
+                )
             }
             else -> Unit
         }
