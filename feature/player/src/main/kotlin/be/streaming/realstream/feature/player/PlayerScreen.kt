@@ -34,13 +34,58 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
 
 private const val PROGRESS_TICK_MS = 10_000L
+
+/**
+ * MediaCodecSelector qui mappe Dolby Vision → HEVC quand aucun décodeur DV n'est disponible.
+ * Couvre DV Profile 8 (hev1.08.06), dont la base layer HEVC est décodable sur tout hardware HEVC.
+ * Profile 5 (pur DV, pas de base layer) reste non lisible sans hardware DV — rien à faire.
+ */
+private fun buildHdrAwareCodecSelector(): MediaCodecSelector =
+    MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
+        val decoders = try {
+            MediaCodecUtil.getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
+        } catch (_: MediaCodecUtil.DecoderQueryException) { emptyList() }
+
+        if (decoders.isEmpty() && mimeType == MimeTypes.VIDEO_DOLBY_VISION) {
+            // Fallback : tente les décodeurs HEVC pour lire la base layer du DV Profile 8
+            try {
+                MediaCodecUtil.getDecoderInfos(MimeTypes.VIDEO_H265, requiresSecureDecoder, requiresTunnelingDecoder)
+            } catch (_: MediaCodecUtil.DecoderQueryException) { emptyList() }
+        } else {
+            decoders
+        }
+    }
+
+private fun buildExoPlayer(context: android.content.Context): ExoPlayer {
+    val trackSelector = DefaultTrackSelector(context).apply {
+        setParameters(
+            buildUponParameters()
+                // Accepte des pistes de MIME types différents (utile si la source propose
+                // plusieurs représentations HDR10/DV du même contenu)
+                .setAllowVideoMixedMimeTypeAdaptiveness(true)
+                .setAllowVideoNonSeamlessAdaptiveness(true)
+        )
+    }
+    return ExoPlayer.Builder(context)
+        .setRenderersFactory(
+            DefaultRenderersFactory(context)
+                .setEnableDecoderFallback(true)
+                .setMediaCodecSelector(buildHdrAwareCodecSelector())
+        )
+        .setTrackSelector(trackSelector)
+        .build()
+}
 
 @Composable
 fun PlayerScreen(
@@ -69,11 +114,7 @@ fun PlayerScreen(
     }
 
     val exoPlayer = remember {
-        ExoPlayer.Builder(context)
-            .setRenderersFactory(
-                DefaultRenderersFactory(context).setEnableDecoderFallback(true)
-            )
-            .build().apply {
+        buildExoPlayer(context).apply {
             addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     if (playbackState == Player.STATE_ENDED) viewModel.onPlaybackEnded()
