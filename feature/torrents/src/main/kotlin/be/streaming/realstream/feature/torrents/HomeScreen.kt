@@ -35,6 +35,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.tv.foundation.lazy.list.TvLazyColumn
 import androidx.tv.foundation.lazy.list.TvLazyRow
 import be.streaming.realstream.core.designsystem.component.FocusableCard
 import be.streaming.realstream.core.designsystem.component.PosterImage
@@ -76,159 +77,161 @@ fun HomeScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(start = 48.dp, top = 32.dp)
-    ) {
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = 48.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(start = 48.dp, top = 32.dp)
         ) {
-            Column {
-                Text(
-                    text = "RealStream",
-                    color = MaterialTheme.colorScheme.onBackground,
-                    style = MaterialTheme.typography.displayMedium
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = if (username != null) "Connecte : $username" else "Mes torrents",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
-            SecondaryButton(text = "Parametres", onClick = onOpenSettings)
-        }
-        Spacer(modifier = Modifier.height(32.dp))
-
-        if (continueWatching.isNotEmpty()) {
-            ContinueWatchingSection(
-                items = continueWatching,
-                metadataMap = metadataMap,
-                onContinueWatching = onContinueWatching
-            )
-            Spacer(modifier = Modifier.height(40.dp))
-        }
-
-        Text(
-            text = "Mes torrents",
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
-
-        when {
-            torrents.loadState.refresh is LoadState.Loading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            // En-tête fixe (hors scroll)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 48.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
                     Text(
-                        text = "Chargement…",
+                        text = "RealStream",
+                        color = MaterialTheme.colorScheme.onBackground,
+                        style = MaterialTheme.typography.displayMedium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = if (username != null) "Connecte : $username" else "Mes torrents",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.titleMedium
                     )
                 }
+                SecondaryButton(text = "Parametres", onClick = onOpenSettings)
             }
-            torrents.loadState.refresh is LoadState.Error -> {
-                val err = (torrents.loadState.refresh as LoadState.Error).error.message
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "Erreur : $err",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Contenu scrollable verticalement — chaque section = une TvLazyRow
+            TvLazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(32.dp),
+                contentPadding = PaddingValues(bottom = 48.dp)
+            ) {
+                if (continueWatching.isNotEmpty()) {
+                    item(key = "continue_watching") {
+                        SectionBlock(label = "Continuer à regarder") {
+                            TvLazyRow(
+                                modifier = Modifier.height(POSTER_HEIGHT),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                contentPadding = PaddingValues(end = 48.dp)
+                            ) {
+                                items(continueWatching.size) { index ->
+                                    val item = continueWatching[index]
+                                    ContinueWatchingCard(
+                                        watchHistory = item,
+                                        metadata = metadataMap[item.filename],
+                                        onClick = { onContinueWatching(item.fileLink, item.filename) }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-            }
-            torrents.itemCount == 0 -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "Aucun torrent trouvé",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                }
-            }
-            else -> {
-                TvLazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(end = 48.dp)
-                ) {
-                    items(torrents.itemCount) { index ->
-                        val torrent = torrents[index]
-                        if (torrent != null) {
-                            TorrentCard(
-                                torrent = torrent,
-                                metadata = metadataMap[torrent.filename],
-                                progressPercent = watchProgress[torrent.id] ?: 0,
-                                onRequestMetadata = { viewModel.requestMetadata(torrent.filename) },
-                                onRequestWatchProgress = {
-                                    viewModel.requestWatchProgress(torrent.id, torrent.links)
-                                },
-                                onClick = { onTorrentSelected(torrent.id) }
-                            )
+
+                item(key = "mes_torrents") {
+                    SectionBlock(label = "Mes torrents") {
+                        when {
+                            torrents.loadState.refresh is LoadState.Loading -> {
+                                Box(modifier = Modifier.height(POSTER_HEIGHT), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "Chargement…",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                }
+                            }
+                            torrents.loadState.refresh is LoadState.Error -> {
+                                val err = (torrents.loadState.refresh as LoadState.Error).error.message
+                                Box(modifier = Modifier.height(POSTER_HEIGHT), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "Erreur : $err",
+                                        color = MaterialTheme.colorScheme.error,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
+                            torrents.itemCount == 0 -> {
+                                Box(modifier = Modifier.height(POSTER_HEIGHT), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "Aucun torrent trouvé",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                }
+                            }
+                            else -> {
+                                TvLazyRow(
+                                    modifier = Modifier.height(POSTER_HEIGHT),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                    contentPadding = PaddingValues(end = 48.dp)
+                                ) {
+                                    items(torrents.itemCount) { index ->
+                                        val torrent = torrents[index]
+                                        if (torrent != null) {
+                                            TorrentCard(
+                                                torrent = torrent,
+                                                metadata = metadataMap[torrent.filename],
+                                                progressPercent = watchProgress[torrent.id] ?: 0,
+                                                onRequestMetadata = { viewModel.requestMetadata(torrent.filename) },
+                                                onRequestWatchProgress = {
+                                                    viewModel.requestWatchProgress(torrent.id, torrent.links)
+                                                },
+                                                onClick = { onTorrentSelected(torrent.id) }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-    } // end Column
 
-    AnimatedVisibility(
-        visible = showExitHint,
-        enter = fadeIn(),
-        exit = fadeOut(),
-        modifier = Modifier.align(Alignment.BottomCenter)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 48.dp, vertical = 32.dp),
-            contentAlignment = Alignment.Center
+        AnimatedVisibility(
+            visible = showExitHint,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            Text(
-                text = "Appuyez à nouveau sur Retour pour quitter RealStream",
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleMedium,
+            Box(
                 modifier = Modifier
-                    .background(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
-                        shape = RoundedCornerShape(8.dp)
-                    )
-                    .padding(horizontal = 24.dp, vertical = 12.dp)
-            )
+                    .fillMaxWidth()
+                    .padding(horizontal = 48.dp, vertical = 32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Appuyez à nouveau sur Retour pour quitter RealStream",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier
+                        .background(
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .padding(horizontal = 24.dp, vertical = 12.dp)
+                )
+            }
         }
     }
-    } // end Box
 }
 
 @Composable
-private fun ContinueWatchingSection(
-    items: List<WatchHistory>,
-    metadataMap: Map<String, MediaMetadata?>,
-    onContinueWatching: (link: String, title: String) -> Unit
-) {
+private fun SectionBlock(label: String, content: @Composable () -> Unit) {
     Text(
-        text = "Continuer à regarder",
+        text = label,
         color = MaterialTheme.colorScheme.onBackground,
         style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(bottom = 16.dp)
+        modifier = Modifier.padding(bottom = 12.dp)
     )
-    TvLazyRow(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(end = 48.dp)
-    ) {
-        items(items.size) { index ->
-            val item = items[index]
-            ContinueWatchingCard(
-                watchHistory = item,
-                metadata = metadataMap[item.filename],
-                onClick = { onContinueWatching(item.fileLink, item.filename) }
-            )
-        }
-    }
+    content()
 }
 
 @Composable
