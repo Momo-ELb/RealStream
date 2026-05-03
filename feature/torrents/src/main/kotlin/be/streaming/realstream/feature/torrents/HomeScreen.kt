@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +38,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.tv.foundation.lazy.list.TvLazyRow
 import be.streaming.realstream.core.designsystem.component.FocusableCard
 import be.streaming.realstream.core.designsystem.component.PosterImage
+import be.streaming.realstream.core.designsystem.component.SecondaryButton
 import be.streaming.realstream.core.designsystem.component.WatchProgressBar
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.Torrent
@@ -47,6 +49,7 @@ private val POSTER_HEIGHT = 240.dp
 @Composable
 fun HomeScreen(
     onTorrentSelected: (String) -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: TorrentsViewModel = hiltViewModel()
 ) {
     val torrents = viewModel.torrentsPager.collectAsLazyPagingItems()
@@ -76,17 +79,28 @@ fun HomeScreen(
             .background(MaterialTheme.colorScheme.background)
             .padding(start = 48.dp, top = 32.dp)
     ) {
-        Text(
-            text = "RealStream",
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.displayMedium
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = if (username != null) "Connecté : $username" else "Mes torrents",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.titleMedium
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = 48.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = "RealStream",
+                    color = MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.displayMedium
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = if (username != null) "Connecte : $username" else "Mes torrents",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            SecondaryButton(text = "Parametres", onClick = onOpenSettings)
+        }
         Spacer(modifier = Modifier.height(32.dp))
 
         when {

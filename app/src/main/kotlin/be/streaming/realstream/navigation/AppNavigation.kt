@@ -14,6 +14,7 @@ import be.streaming.realstream.MainViewModel
 import be.streaming.realstream.feature.auth.AuthScreen
 import be.streaming.realstream.feature.player.PlayerScreen
 import be.streaming.realstream.feature.torrents.HomeScreen
+import be.streaming.realstream.feature.torrents.SettingsScreen
 import be.streaming.realstream.feature.torrents.TorrentDetailScreen
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -24,6 +25,7 @@ sealed class Screen(val route: String) {
     object TorrentDetail : Screen("torrent/{torrentId}") {
         fun createRoute(id: String) = "torrent/$id"
     }
+    object Settings : Screen("settings")
     object Player : Screen("player?link={link}&title={title}") {
         fun createRoute(link: String, title: String) =
             "player?link=${URLEncoder.encode(link, "UTF-8")}&title=${URLEncoder.encode(title, "UTF-8")}"
@@ -58,6 +60,18 @@ fun AppNavigation(
             HomeScreen(
                 onTorrentSelected = { id ->
                     navController.navigate(Screen.TorrentDetail.createRoute(id))
+                },
+                onOpenSettings = { navController.navigate(Screen.Settings.route) }
+            )
+        }
+
+        composable(Screen.Settings.route) {
+            SettingsScreen(
+                onBack = { navController.popBackStack() },
+                onLogout = {
+                    navController.navigate(Screen.Auth.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
                 }
             )
         }
