@@ -1,95 +1,128 @@
 <?xml version="1.0" encoding="utf-8"?>
-<merge xmlns:android="http://schemas.android.com/apk/res/android">
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
-  <!-- Full-screen scrim behind the controls -->
+  <!-- Full-screen dark scrim -->
   <View android:id="@id/exo_controls_background"
       android:layout_width="0dp"
       android:layout_height="0dp"
       android:background="@color/exo_black_opacity_60"/>
 
-  <!-- Bottom bar: position / duration on the left, Track button on the right -->
-  <FrameLayout android:id="@id/exo_bottom_bar"
+  <!-- Bottom gradient for readability behind the controls -->
+  <View
       android:layout_width="match_parent"
-      android:layout_height="@dimen/exo_styled_bottom_bar_height"
-      android:layout_marginTop="@dimen/exo_styled_bottom_bar_margin_top"
+      android:layout_height="200dp"
       android:layout_gravity="bottom"
-      android:background="@color/exo_bottom_bar_background"
+      android:background="@drawable/player_bottom_gradient"/>
+
+  <!-- Bottom area: title + progress + pill controls -->
+  <LinearLayout android:id="@id/exo_bottom_bar"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_gravity="bottom"
+      android:orientation="vertical"
+      android:paddingLeft="32dp"
+      android:paddingRight="32dp"
+      android:paddingBottom="24dp"
       android:layoutDirection="ltr">
 
-    <LinearLayout android:id="@id/exo_time"
-        android:layout_width="wrap_content"
+    <!-- Media title -->
+    <TextView android:id="@+id/tv_title"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="@dimen/exo_styled_bottom_bar_time_padding"
-        android:paddingEnd="@dimen/exo_styled_bottom_bar_time_padding"
-        android:paddingLeft="@dimen/exo_styled_bottom_bar_time_padding"
-        android:paddingRight="@dimen/exo_styled_bottom_bar_time_padding"
-        android:layout_gravity="center_vertical|start"
+        android:gravity="center"
+        android:textColor="#FFFFFFFF"
+        android:textSize="15sp"
+        android:layout_marginBottom="12dp"/>
+
+    <!-- Time display + progress bar -->
+    <LinearLayout android:id="@id/exo_time"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="20dp"
         android:layoutDirection="ltr">
 
       <TextView android:id="@id/exo_position"
-          style="@style/ExoStyledControls.TimeText.Position"/>
+          style="@style/ExoStyledControls.TimeText.Position"
+          android:layout_marginRight="10dp"/>
 
-      <TextView style="@style/ExoStyledControls.TimeText.Separator"/>
+      <!-- DefaultTimeBar styled with green accent -->
+      <androidx.media3.ui.DefaultTimeBar
+          android:id="@id/exo_progress"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          app:played_color="#1DB954"
+          app:scrubber_color="#1DB954"
+          app:buffered_color="#66FFFFFF"
+          app:unplayed_color="#33FFFFFF"
+          app:bar_height="3dp"
+          app:scrubber_enabled_size="12dp"
+          app:scrubber_dragged_size="18dp"
+          app:scrubber_disabled_size="0dp"/>
 
       <TextView android:id="@id/exo_duration"
-          style="@style/ExoStyledControls.TimeText.Duration"/>
+          style="@style/ExoStyledControls.TimeText.Duration"
+          android:layout_marginLeft="10dp"/>
 
     </LinearLayout>
 
-    <!-- Audio / subtitle track selector — visibility managed from Compose via update lambda -->
-    <LinearLayout android:id="@id/exo_basic_controls"
+    <!-- Controls pill (centered) -->
+    <LinearLayout android:id="@id/exo_center_controls"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_vertical|end"
+        android:layout_height="64dp"
+        android:layout_gravity="center_horizontal"
+        android:background="@drawable/player_controls_pill"
+        android:gravity="center_vertical"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:orientation="horizontal"
+        android:clipToPadding="false"
         android:layoutDirection="ltr">
 
+      <!-- Rewind -->
+      <ImageButton android:id="@id/exo_rew"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:src="@drawable/exo_icon_rewind"
+          android:background="@android:color/transparent"
+          android:padding="10dp"/>
+
+      <!-- Audio / Subtitle selector — visibility driven from Compose update lambda -->
       <Button android:id="@+id/btn_tracks"
           style="?android:attr/borderlessButtonStyle"
           android:layout_width="wrap_content"
-          android:layout_height="@dimen/exo_small_icon_height"
-          android:paddingLeft="@dimen/exo_small_icon_padding_horizontal"
-          android:paddingRight="@dimen/exo_small_icon_padding_horizontal"
-          android:text="Audio / ST"
-          android:textColor="@color/exo_white"
+          android:layout_height="40dp"
+          android:paddingLeft="14dp"
+          android:paddingRight="14dp"
+          android:text="ST"
+          android:textColor="#FFFFFFFF"
           android:textSize="12sp"
           android:stateListAnimator="@null"
           android:focusable="true"
           android:visibility="gone"/>
 
+      <!-- Play / Pause (larger, centre pill) -->
+      <ImageButton android:id="@id/exo_play_pause"
+          android:layout_width="56dp"
+          android:layout_height="56dp"
+          android:src="@drawable/exo_icon_play"
+          android:background="@android:color/transparent"
+          android:padding="12dp"
+          android:layout_marginLeft="4dp"
+          android:layout_marginRight="4dp"/>
+
+      <!-- Fast-forward -->
+      <ImageButton android:id="@id/exo_ffwd"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:src="@drawable/exo_icon_fastforward"
+          android:background="@android:color/transparent"
+          android:padding="10dp"/>
+
     </LinearLayout>
-
-  </FrameLayout>
-
-  <!-- Placeholder replaced at runtime with the DefaultTimeBar -->
-  <View android:id="@id/exo_progress_placeholder"
-      android:layout_width="match_parent"
-      android:layout_height="@dimen/exo_styled_progress_layout_height"
-      android:layout_gravity="bottom"
-      android:layout_marginBottom="@dimen/exo_styled_progress_margin_bottom"/>
-
-  <!-- Center controls: Prev | Rewind | Play/Pause | FastForward | Next -->
-  <LinearLayout android:id="@id/exo_center_controls"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_gravity="center"
-      android:background="@android:color/transparent"
-      android:gravity="center"
-      android:padding="@dimen/exo_styled_controls_padding"
-      android:clipToPadding="false"
-      android:layoutDirection="ltr">
-
-    <ImageButton android:id="@id/exo_prev"
-        style="@style/ExoStyledControls.Button.Center.Previous"/>
-
-    <include layout="@layout/exo_player_control_rewind_button"/>
-
-    <ImageButton android:id="@id/exo_play_pause"
-        style="@style/ExoStyledControls.Button.Center.PlayPause"/>
-
-    <include layout="@layout/exo_player_control_ffwd_button"/>
-
-    <ImageButton android:id="@id/exo_next"
-        style="@style/ExoStyledControls.Button.Center.Next"/>
 
   </LinearLayout>
 

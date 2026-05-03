@@ -4,6 +4,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.TextView
+import java.text.SimpleDateFormat
+import java.util.Date
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -40,7 +43,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -149,6 +154,14 @@ fun PlayerScreen(
     var subtitleTracks by remember { mutableStateOf<List<TrackInfo>>(emptyList()) }
     var subtitlesActive by remember { mutableStateOf(false) }
     var controllerVisible by remember { mutableStateOf(false) }
+    var clockTime by remember { mutableStateOf(formatClock()) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000L)
+            clockTime = formatClock()
+        }
+    }
 
     LaunchedEffect(showExitHint) {
         if (showExitHint) {
@@ -216,6 +229,17 @@ fun PlayerScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+
+        // System clock — always visible, top-right corner
+        Text(
+            text = clockTime,
+            color = Color.White,
+            fontSize = 18.sp,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 16.dp, end = 24.dp)
+        )
+
         when (val state = uiState) {
             is PlayerUiState.Loading -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -246,9 +270,10 @@ fun PlayerScreen(
                         }
                     },
                     update = { playerView ->
+                        playerView.findViewById<TextView>(R.id.tv_title)?.text = title
                         playerView.findViewById<Button>(R.id.btn_tracks)?.let { btn ->
                             btn.visibility = if (hasTracks) View.VISIBLE else View.GONE
-                            btn.text = if (subtitlesActive) "ST ✓" else "Audio / ST"
+                            btn.text = if (subtitlesActive) "ST ✓" else "ST"
                             btn.setOnClickListener { showTrackPanel = true }
                         }
                     },
@@ -479,3 +504,6 @@ private fun ResumeBanner(resumeMs: Long, onRestart: () -> Unit) {
         PrimaryButton(text = "Recommencer", onClick = onRestart)
     }
 }
+
+private fun formatClock(): String =
+    SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
