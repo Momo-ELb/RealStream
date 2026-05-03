@@ -1,5 +1,6 @@
 package be.streaming.realstream.feature.torrents
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,8 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import be.streaming.realstream.core.designsystem.component.FocusableCard
 import be.streaming.realstream.core.designsystem.component.PrimaryButton
 import be.streaming.realstream.core.designsystem.component.SecondaryButton
+import be.streaming.realstream.core.domain.model.PreferredPlayer
 
 @Composable
 fun SettingsScreen(
@@ -38,6 +41,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val preferredPlayer by viewModel.preferredPlayer.collectAsStateWithLifecycle()
     var showLogoutDialog by remember { mutableStateOf(false) }
 
     if (uiState is SettingsViewModel.UiState.LoggedOut) {
@@ -138,16 +142,36 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 SectionCard(title = "Lecteur") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        SecondaryButton(
-                            text = "Qualite : Auto",
-                            onClick = {},
-                            enabled = false
+                    Text(
+                        text = "Lecteur par defaut",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        PlayerOption(
+                            modifier = Modifier.weight(1f),
+                            label = "ExoPlayer",
+                            subtitle = "Intégré",
+                            selected = preferredPlayer == PreferredPlayer.EXOPLAYER,
+                            onClick = { viewModel.setPreferredPlayer(PreferredPlayer.EXOPLAYER) }
                         )
-                        SecondaryButton(
-                            text = "Sous-titres : Desactives",
-                            onClick = {},
-                            enabled = false
+                        PlayerOption(
+                            modifier = Modifier.weight(1f),
+                            label = "VLC",
+                            subtitle = "org.videolan.vlc",
+                            selected = preferredPlayer == PreferredPlayer.VLC,
+                            onClick = { viewModel.setPreferredPlayer(PreferredPlayer.VLC) }
+                        )
+                        PlayerOption(
+                            modifier = Modifier.weight(1f),
+                            label = "MX Player",
+                            subtitle = "com.mxtech.videoplayer",
+                            selected = preferredPlayer == PreferredPlayer.MX_PLAYER,
+                            onClick = { viewModel.setPreferredPlayer(PreferredPlayer.MX_PLAYER) }
                         )
                     }
                 }
@@ -162,14 +186,8 @@ fun SettingsScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        SecondaryButton(
-                            text = "Mentions legales",
-                            onClick = {}
-                        )
-                        SecondaryButton(
-                            text = "Conditions d'utilisation",
-                            onClick = {}
-                        )
+                        SecondaryButton(text = "Mentions legales", onClick = {})
+                        SecondaryButton(text = "Conditions d'utilisation", onClick = {})
                     }
                 }
 
@@ -182,15 +200,51 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun PlayerOption(
+    label: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(8.dp)
+    FocusableCard(
+        onClick = onClick,
+        modifier = modifier
+            .then(
+                if (selected) Modifier.border(
+                    width = 2.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = shape
+                ) else Modifier
+            )
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = if (selected) "✓ Sélectionné" else subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
 private fun SectionCard(
     title: String,
     content: @Composable () -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(24.dp)) {

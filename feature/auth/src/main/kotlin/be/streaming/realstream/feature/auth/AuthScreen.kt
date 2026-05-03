@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import be.streaming.realstream.core.designsystem.component.ErrorScreen
 import be.streaming.realstream.core.designsystem.component.PrimaryButton
 
 @Composable
@@ -110,9 +111,10 @@ fun AuthScreen(
                 PollingContent(userCode = userCode, verificationUrl = verificationUrl)
             }
 
-            is AuthUiState.Error -> ErrorContent(
+            is AuthUiState.Error -> ErrorScreen(
                 message = state.message,
-                onRetry = { viewModel.retry() }
+                onPrimaryAction = { viewModel.retry() },
+                primaryActionLabel = "Réessayer"
             )
 
             else -> Unit
@@ -250,19 +252,6 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
     }
 }
 
-@Composable
-private fun ErrorContent(message: String, onRetry: () -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
-            .padding(48.dp)
-    ) {
-        Text(text = message, color = MaterialTheme.colorScheme.error, fontSize = 20.sp)
-        Spacer(Modifier.height(24.dp))
-        PrimaryButton(text = "Réessayer", onClick = onRetry)
-    }
-}
 
 @Composable
 private fun SpinnerCyan(size: Int = 28) {

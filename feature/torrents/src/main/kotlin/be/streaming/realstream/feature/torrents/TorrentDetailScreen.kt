@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import be.streaming.realstream.core.designsystem.component.ErrorScreen
 import androidx.tv.foundation.lazy.list.TvLazyColumn
 import androidx.tv.foundation.lazy.list.itemsIndexed
 import be.streaming.realstream.core.designsystem.component.BackdropImage
@@ -71,22 +72,11 @@ fun TorrentDetailScreen(
                 }
             }
             is TorrentDetailUiState.Error -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = state.message,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        PrimaryButton(text = "Retour", onClick = onBack)
-                    }
-                }
+                ErrorScreen(
+                    message = state.message,
+                    onSecondaryAction = onBack,
+                    secondaryActionLabel = "Retour"
+                )
             }
             is TorrentDetailUiState.Success -> {
                 BackdropImage(

@@ -101,7 +101,8 @@ class TorrentsViewModelTest {
             testDispatcher.scheduler.advanceUntilIdle()
             val state = awaitItem()
             assertTrue(state is TorrentDetailUiState.Error)
-            assertEquals("Not found", (state as TorrentDetailUiState.Error).message)
+            // toUserMessage() maps unknown exceptions to a user-friendly message
+            assertEquals("Une erreur inattendue s'est produite.", (state as TorrentDetailUiState.Error).message)
             cancelAndIgnoreRemainingEvents()
         }
     }

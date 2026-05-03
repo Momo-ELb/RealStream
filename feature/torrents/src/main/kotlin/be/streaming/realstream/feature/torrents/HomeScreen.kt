@@ -37,10 +37,12 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.tv.foundation.lazy.list.TvLazyColumn
 import androidx.tv.foundation.lazy.list.TvLazyRow
+import be.streaming.realstream.core.designsystem.component.ErrorScreen
 import be.streaming.realstream.core.designsystem.component.FocusableCard
 import be.streaming.realstream.core.designsystem.component.PosterImage
 import be.streaming.realstream.core.designsystem.component.SecondaryButton
 import be.streaming.realstream.core.designsystem.component.WatchProgressBar
+import be.streaming.realstream.core.domain.model.toUserMessage
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.WatchHistory
@@ -148,14 +150,13 @@ fun HomeScreen(
                                 }
                             }
                             torrents.loadState.refresh is LoadState.Error -> {
-                                val err = (torrents.loadState.refresh as LoadState.Error).error.message
-                                Box(modifier = Modifier.height(POSTER_HEIGHT), contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = "Erreur : $err",
-                                        color = MaterialTheme.colorScheme.error,
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                }
+                                val error = (torrents.loadState.refresh as LoadState.Error).error
+                                ErrorScreen(
+                                    message = error.toUserMessage(),
+                                    modifier = Modifier.height(POSTER_HEIGHT),
+                                    onPrimaryAction = { torrents.retry() },
+                                    primaryActionLabel = "Réessayer"
+                                )
                             }
                             torrents.itemCount == 0 -> {
                                 Box(modifier = Modifier.height(POSTER_HEIGHT), contentAlignment = Alignment.Center) {

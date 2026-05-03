@@ -1,23 +1,37 @@
 package be.streaming.realstream.feature.player
 
+import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
+import android.widget.TextView
+import java.text.SimpleDateFormat
+import java.util.Date
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import be.streaming.realstream.core.designsystem.component.ErrorScreen
 import be.streaming.realstream.core.designsystem.component.PrimaryButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -29,35 +43,70 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.PlayerView
+import be.streaming.realstream.core.designsystem.component.FocusableCard
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 private const val PROGRESS_TICK_MS = 10_000L
 
-/**
- * MediaCodecSelector qui mappe Dolby Vision → HEVC quand aucun décodeur DV n'est disponible.
- * Couvre DV Profile 8 (hev1.08.06), dont la base layer HEVC est décodable sur tout hardware HEVC.
- * Profile 5 (pur DV, pas de base layer) reste non lisible sans hardware DV — rien à faire.
- */
+data class TrackInfo(
+    val mediaTrackGroup: TrackGroup,
+    val trackIndex: Int,
+    val label: String,
+    val isSelected: Boolean
+)
+
+private fun Tracks.audioTracks(): List<TrackInfo> =
+    groups.flatMap { group ->
+        if (group.type != C.TRACK_TYPE_AUDIO) return@flatMap emptyList()
+        (0 until group.length)
+            .filter { group.isTrackSupported(it) }
+            .map { i ->
+                val fmt = group.getTrackFormat(i)
+                val lang = fmt.language?.let {
+                    runCatching { Locale.forLanguageTag(it).getDisplayLanguage(Locale.FRENCH) }.getOrDefault(it)
+                }
+                val label = lang?.takeIf { it.isNotBlank() } ?: fmt.label ?: "Audio ${i + 1}"
+                TrackInfo(group.mediaTrackGroup, i, label, group.isTrackSelected(i))
+            }
+    }
+
+private fun Tracks.subtitleTracks(): List<TrackInfo> =
+    groups.flatMap { group ->
+        if (group.type != C.TRACK_TYPE_TEXT) return@flatMap emptyList()
+        (0 until group.length)
+            .filter { group.isTrackSupported(it) }
+            .map { i ->
+                val fmt = group.getTrackFormat(i)
+                val lang = fmt.language?.let {
+                    runCatching { Locale.forLanguageTag(it).getDisplayLanguage(Locale.FRENCH) }.getOrDefault(it)
+                }
+                val label = lang?.takeIf { it.isNotBlank() } ?: fmt.label ?: "Sous-titres ${i + 1}"
+                TrackInfo(group.mediaTrackGroup, i, label, group.isTrackSelected(i))
+            }
+    }
+
 private fun buildHdrAwareCodecSelector(): MediaCodecSelector =
     MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
-        // DV Profile 8 (hev1.08.xx) : base layer HEVC décodable sans hardware DV.
-        // On substitue TOUJOURS HEVC pour DV — couvre les cas où le décodeur DV
-        // existe mais renvoie NO_EXCEEDS_CAPABILITIES (émulateur, hardware limité).
-        // Si le device a un vrai décodeur DV hardware, setEnableDecoderFallback
-        // tentera HEVC en second recours de toute façon.
         if (mimeType == MimeTypes.VIDEO_DOLBY_VISION) {
             try {
                 MediaCodecUtil.getDecoderInfos(MimeTypes.VIDEO_H265, requiresSecureDecoder, requiresTunnelingDecoder)
@@ -73,8 +122,6 @@ private fun buildExoPlayer(context: android.content.Context): ExoPlayer {
     val trackSelector = DefaultTrackSelector(context).apply {
         setParameters(
             buildUponParameters()
-                // Accepte des pistes de MIME types différents (utile si la source propose
-                // plusieurs représentations HDR10/DV du même contenu)
                 .setAllowVideoMixedMimeTypeAdaptiveness(true)
                 .setAllowVideoNonSeamlessAdaptiveness(true)
         )
@@ -100,9 +147,21 @@ fun PlayerScreen(
     val streamUrl by viewModel.streamUrl.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    // Double-back pour quitter — actif uniquement pendant la lecture
     val isPlaying = uiState is PlayerUiState.Ready || uiState is PlayerUiState.Idle
     var showExitHint by remember { mutableStateOf(false) }
+    var showTrackPanel by remember { mutableStateOf(false) }
+    var audioTracks by remember { mutableStateOf<List<TrackInfo>>(emptyList()) }
+    var subtitleTracks by remember { mutableStateOf<List<TrackInfo>>(emptyList()) }
+    var subtitlesActive by remember { mutableStateOf(false) }
+    var controllerVisible by remember { mutableStateOf(false) }
+    var clockTime by remember { mutableStateOf(formatClock()) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000L)
+            clockTime = formatClock()
+        }
+    }
 
     LaunchedEffect(showExitHint) {
         if (showExitHint) {
@@ -112,6 +171,7 @@ fun PlayerScreen(
     }
 
     BackHandler(enabled = isPlaying) {
+        if (showTrackPanel) { showTrackPanel = false; return@BackHandler }
         if (showExitHint) onBack() else showExitHint = true
     }
 
@@ -121,9 +181,13 @@ fun PlayerScreen(
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     if (playbackState == Player.STATE_ENDED) viewModel.onPlaybackEnded()
                 }
-
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                     viewModel.onPlaybackError(error.message ?: "Erreur de lecture")
+                }
+                override fun onTracksChanged(tracks: Tracks) {
+                    audioTracks = tracks.audioTracks()
+                    subtitleTracks = tracks.subtitleTracks()
+                    subtitlesActive = tracks.subtitleTracks().any { it.isSelected }
                 }
             })
         }
@@ -135,7 +199,6 @@ fun PlayerScreen(
         streamUrl?.let { url ->
             exoPlayer.setMediaItem(MediaItem.fromUri(url))
             exoPlayer.prepare()
-            // Reprend à la position sauvegardée si Ready en a fourni une
             val resumeMs = (uiState as? PlayerUiState.Ready)?.resumePositionMs ?: 0L
             if (resumeMs > 0L) exoPlayer.seekTo(resumeMs)
             exoPlayer.play()
@@ -146,37 +209,38 @@ fun PlayerScreen(
         if (uiState is PlayerUiState.Ended) onBack()
     }
 
-    // Sauvegarde périodique de la position pour reprise ultérieure
     LaunchedEffect(streamUrl) {
         if (streamUrl == null) return@LaunchedEffect
         while (true) {
             delay(PROGRESS_TICK_MS)
             val pos = exoPlayer.currentPosition
             val dur = exoPlayer.duration.takeIf { it > 0 } ?: continue
-            viewModel.onProgressTick(
-                positionMs = pos,
-                durationMs = dur,
-                filename = title,
-                torrentId = ""
-            )
+            viewModel.onProgressTick(positionMs = pos, durationMs = dur, filename = title, torrentId = "")
         }
     }
 
     DisposableEffect(Unit) {
         onDispose {
-            // Sauvegarde finale au unmount (quitte avant la fin de la vidéo)
             val pos = exoPlayer.currentPosition
             val dur = exoPlayer.duration
-            if (pos > 0 && dur > 0) {
-                viewModel.onProgressTick(pos, dur, title, "")
-            }
+            if (pos > 0 && dur > 0) viewModel.onProgressTick(pos, dur, title, "")
             exoPlayer.release()
         }
     }
 
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        when (val state = uiState) {
 
+        // System clock — always visible, top-right corner
+        Text(
+            text = clockTime,
+            color = Color.White,
+            fontSize = 18.sp,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 16.dp, end = 24.dp)
+        )
+
+        when (val state = uiState) {
             is PlayerUiState.Loading -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
@@ -187,21 +251,36 @@ fun PlayerScreen(
                 }
             }
             is PlayerUiState.Ready, is PlayerUiState.Idle -> {
+                val resumeMs = (state as? PlayerUiState.Ready)?.resumePositionMs ?: 0L
+                val hasTracks = audioTracks.size > 1 || subtitleTracks.isNotEmpty()
+
                 AndroidView(
                     factory = { ctx ->
-                        PlayerView(ctx).apply {
+                        (LayoutInflater.from(ctx).inflate(R.layout.player_view, null) as PlayerView).apply {
                             player = exoPlayer
                             layoutParams = ViewGroup.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 ViewGroup.LayoutParams.MATCH_PARENT
                             )
+                            setControllerVisibilityListener(
+                                PlayerView.ControllerVisibilityListener { visibility ->
+                                    controllerVisible = (visibility == View.VISIBLE)
+                                }
+                            )
+                        }
+                    },
+                    update = { playerView ->
+                        playerView.findViewById<TextView>(R.id.tv_title)?.text = title
+                        playerView.findViewById<Button>(R.id.btn_tracks)?.let { btn ->
+                            btn.visibility = if (hasTracks) View.VISIBLE else View.GONE
+                            btn.text = if (subtitlesActive) "ST ✓" else "ST"
+                            btn.setOnClickListener { showTrackPanel = true }
                         }
                     },
                     modifier = Modifier.fillMaxSize()
                 )
-                // Banner discret en haut si reprise possible — bouton Recommencer
-                val resumeMs = (state as? PlayerUiState.Ready)?.resumePositionMs ?: 0L
-                if (resumeMs > 0L) {
+
+                if (resumeMs > 0L && controllerVisible) {
                     ResumeBanner(
                         resumeMs = resumeMs,
                         onRestart = {
@@ -212,27 +291,53 @@ fun PlayerScreen(
                 }
             }
             is PlayerUiState.Error -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = state.message,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        if (state.canRetry) {
-                            Spacer(modifier = Modifier.padding(16.dp))
-                            PrimaryButton(
-                                text = "Réessayer",
-                                onClick = { viewModel.retry(torrentLink, title) }
-                            )
-                        }
-                    }
-                }
+                ErrorScreen(
+                    message = state.message,
+                    onPrimaryAction = if (state.canRetry) {
+                        { viewModel.retry(torrentLink, title) }
+                    } else null,
+                    primaryActionLabel = "Réessayer",
+                    onSecondaryAction = onBack,
+                    secondaryActionLabel = "Retour"
+                )
             }
             else -> Unit
         }
 
-        // Bannière double-back (par-dessus le player)
+        // Panel de sélection des pistes
+        AnimatedVisibility(
+            visible = showTrackPanel,
+            enter = slideInHorizontally { it } + fadeIn(),
+            exit = slideOutHorizontally { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.TopEnd)
+        ) {
+            TrackSelectorPanel(
+                audioTracks = audioTracks,
+                subtitleTracks = subtitleTracks,
+                subtitlesActive = subtitlesActive,
+                onSelectAudio = { track ->
+                    exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
+                        .buildUpon()
+                        .setOverrideForType(TrackSelectionOverride(track.mediaTrackGroup, listOf(track.trackIndex)))
+                        .build()
+                    showTrackPanel = false
+                },
+                onSelectSubtitle = { track ->
+                    val builder = exoPlayer.trackSelectionParameters.buildUpon()
+                    if (track == null) {
+                        builder.clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                        subtitlesActive = false
+                    } else {
+                        builder.setOverrideForType(TrackSelectionOverride(track.mediaTrackGroup, listOf(track.trackIndex)))
+                        subtitlesActive = true
+                    }
+                    exoPlayer.trackSelectionParameters = builder.build()
+                    showTrackPanel = false
+                },
+                onDismiss = { showTrackPanel = false }
+            )
+        }
+
         AnimatedVisibility(
             visible = showExitHint,
             enter = fadeIn(),
@@ -242,6 +347,114 @@ fun PlayerScreen(
             ExitHintBanner("Appuyez à nouveau sur Retour pour quitter la lecture")
         }
     }
+}
+
+@Composable
+private fun TrackSelectorPanel(
+    audioTracks: List<TrackInfo>,
+    subtitleTracks: List<TrackInfo>,
+    subtitlesActive: Boolean,
+    onSelectAudio: (TrackInfo) -> Unit,
+    onSelectSubtitle: (TrackInfo?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            .widthIn(min = 240.dp, max = 320.dp)
+            .background(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp)
+            )
+            .padding(24.dp)
+    ) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            Text(
+                text = "Pistes",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.height(16.dp))
+
+            if (audioTracks.size > 1) {
+                TrackSection(title = "Audio") {
+                    audioTracks.forEach { track ->
+                        TrackOptionItem(
+                            label = track.label,
+                            selected = track.isSelected,
+                            onClick = { onSelectAudio(track) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+
+            if (subtitleTracks.isNotEmpty()) {
+                TrackSection(title = "Sous-titres") {
+                    TrackOptionItem(
+                        label = "Désactivés",
+                        selected = !subtitlesActive,
+                        onClick = { onSelectSubtitle(null) }
+                    )
+                    subtitleTracks.forEach { track ->
+                        TrackOptionItem(
+                            label = track.label,
+                            selected = subtitlesActive && track.isSelected,
+                            onClick = { onSelectSubtitle(track) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+
+            FocusableCard(onClick = onDismiss) {
+                Text(
+                    text = "Fermer",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrackSection(title: String, content: @Composable () -> Unit) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Spacer(Modifier.height(8.dp))
+    content()
+}
+
+@Composable
+private fun TrackOptionItem(label: String, selected: Boolean, onClick: () -> Unit) {
+    FocusableCard(onClick = onClick) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = if (selected) "●" else "○",
+                color = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+    Spacer(Modifier.height(4.dp))
 }
 
 @Composable
@@ -291,3 +504,6 @@ private fun ResumeBanner(resumeMs: Long, onRestart: () -> Unit) {
         PrimaryButton(text = "Recommencer", onClick = onRestart)
     }
 }
+
+private fun formatClock(): String =
+    SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())

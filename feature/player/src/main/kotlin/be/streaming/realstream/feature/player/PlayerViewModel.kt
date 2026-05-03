@@ -3,6 +3,8 @@ package be.streaming.realstream.feature.player
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import be.streaming.realstream.core.domain.model.WatchHistory
+import be.streaming.realstream.core.domain.model.toPlaybackUserMessage
+import be.streaming.realstream.core.domain.model.toUserMessage
 import be.streaming.realstream.core.domain.usecase.DeleteWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.GetStreamUrlUseCase
 import be.streaming.realstream.core.domain.usecase.GetWatchProgressUseCase
@@ -49,7 +51,7 @@ class PlayerViewModel @Inject constructor(
                 },
                 onFailure = {
                     _uiState.value = PlayerUiState.Error(
-                        message = it.message ?: "Impossible de charger le stream",
+                        message = it.toUserMessage(),
                         canRetry = true
                     )
                 }
@@ -90,7 +92,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun onPlaybackError(message: String) {
-        _uiState.value = PlayerUiState.Error(message, canRetry = true)
+        _uiState.value = PlayerUiState.Error(message.toPlaybackUserMessage(), canRetry = true)
     }
 
     fun retry(torrentLink: String, title: String) {
