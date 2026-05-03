@@ -118,7 +118,7 @@ class PlayerViewModelTest {
             val error = awaitItem()
             assertTrue(error is PlayerUiState.Error)
             assertTrue((error as PlayerUiState.Error).canRetry)
-            assertEquals("Lien invalide", error.message)
+            assertEquals("Une erreur inattendue s'est produite.", error.message)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -143,7 +143,7 @@ class PlayerViewModelTest {
             viewModel.onPlaybackError("Erreur de buffer")
             val error = awaitItem()
             assertTrue(error is PlayerUiState.Error)
-            assertEquals("Erreur de buffer", (error as PlayerUiState.Error).message)
+            assertEquals("La lecture a rencontré une erreur.", (error as PlayerUiState.Error).message)
             cancelAndIgnoreRemainingEvents()
         }
     }
