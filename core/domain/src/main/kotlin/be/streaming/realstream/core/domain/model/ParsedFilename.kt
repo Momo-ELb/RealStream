@@ -19,4 +19,10 @@ sealed class ParsedFilename {
         val seasonNumber: Int,
         val episodeNumber: Int
     ) : ParsedFilename()
+
+    data class TvSeason(
+        override val title: String,
+        override val year: Int?,
+        val seasonNumber: Int
+    ) : ParsedFilename()
 }

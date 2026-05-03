@@ -66,6 +66,7 @@ data class TmdbEpisodeDto(
 data class TmdbSeasonDetailsDto(
     @SerializedName("id") val id: Int,
     @SerializedName("season_number") val seasonNumber: Int,
+    @SerializedName("poster_path") val posterPath: String?,
     @SerializedName("episodes") val episodes: List<TmdbEpisodeDto>
 )
 

@@ -108,6 +108,43 @@ class FilenameParserTest {
         assertTrue("Title should contain '2049', got: ${r.title}", r.title.contains("2049"))
     }
 
+    // === SAISONS COMPLÈTES ===
+
+    @Test
+    fun `parses complete season SXX without episode`() {
+        val r = FilenameParser.parse("Breaking.Bad.S01.COMPLETE.1080p.BluRay.x264.mkv")
+        assertTrue("Expected TvSeason, got: ${r::class.simpleName}", r is ParsedFilename.TvSeason)
+        r as ParsedFilename.TvSeason
+        assertEquals("Breaking Bad", r.title)
+        assertEquals(1, r.seasonNumber)
+    }
+
+    @Test
+    fun `parses complete season pack no explicit COMPLETE tag`() {
+        val r = FilenameParser.parse("Game.of.Thrones.S03.1080p.BluRay.x264-GROUP")
+        assertTrue(r is ParsedFilename.TvSeason)
+        r as ParsedFilename.TvSeason
+        assertEquals("Game of Thrones", r.title)
+        assertEquals(3, r.seasonNumber)
+    }
+
+    @Test
+    fun `parses Season N word pattern`() {
+        val r = FilenameParser.parse("Stranger.Things.Season.2.1080p.WEB-DL")
+        assertTrue(r is ParsedFilename.TvSeason)
+        r as ParsedFilename.TvSeason
+        assertEquals(2, r.seasonNumber)
+    }
+
+    @Test
+    fun `SxxEyy still takes priority over season-only`() {
+        val r = FilenameParser.parse("Breaking.Bad.S05E14.1080p.mkv")
+        assertTrue(r is ParsedFilename.TvEpisode)
+        r as ParsedFilename.TvEpisode
+        assertEquals(5, r.seasonNumber)
+        assertEquals(14, r.episodeNumber)
+    }
+
     // === EDGE CASES ===
 
     @Test

@@ -31,6 +31,7 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
             when (parsed) {
                 is ParsedFilename.Movie -> resolveMovie(parsed)
                 is ParsedFilename.TvEpisode -> resolveTv(parsed)
+                is ParsedFilename.TvSeason -> resolveTvSeason(parsed)
             }
         }.onSuccess { result ->
             Log.d(TAG, "resolveMetadata('$filename') → result=${result?.let { "${it.title} posterUrl=${it.posterUrl}" } ?: "NULL"}")
@@ -89,6 +90,34 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
         genres = emptyList(),
         runtimeMinutes = null
     )
+
+    private suspend fun resolveTvSeason(parsed: ParsedFilename.TvSeason): MediaMetadata.TvShow? {
+        val searchResp = api.searchTv(query = parsed.title, year = parsed.year)
+        val first = searchResp.body()?.results?.firstOrNull() ?: return null
+        val details = api.getTvDetails(first.id).body()
+        val seasonDetails = runCatching {
+            api.getSeasonDetails(first.id, parsed.seasonNumber).body()
+        }.getOrNull()
+
+        // Préférer le poster spécifique à la saison, sinon celui de la série
+        val posterPath = seasonDetails?.posterPath
+            ?: details?.posterPath
+            ?: first.posterPath
+
+        return MediaMetadata.TvShow(
+            title = details?.name ?: first.name,
+            overview = details?.overview ?: first.overview,
+            posterUrl = posterPath?.let { imageUrl(POSTER_SIZE, it) },
+            backdropUrl = (details?.backdropPath ?: first.backdropPath)?.let { imageUrl(BACKDROP_SIZE, it) },
+            releaseYear = (details?.firstAirDate ?: first.firstAirDate)?.take(4)?.toIntOrNull(),
+            rating = details?.voteAverage ?: first.voteAverage,
+            genres = details?.genres?.map { it.name }.orEmpty(),
+            seasonNumber = parsed.seasonNumber,
+            episodeNumber = null,
+            episodeTitle = null,
+            episodeOverview = null
+        )
+    }
 
     private fun imageUrl(size: String, path: String): String =
         BuildConfig.TMDB_IMAGE_BASE_URL + size + path

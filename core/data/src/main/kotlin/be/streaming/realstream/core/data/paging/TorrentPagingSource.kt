@@ -12,6 +12,22 @@ import be.streaming.realstream.core.network.api.RealDebridApiService
 private const val TAG = "TorrentPagingSource"
 private const val FIRST_PAGE = 1
 
+private val NON_VIDEO_EXTENSIONS = setOf(
+    "pdf", "epub", "mobi", "azw", "djvu",
+    "doc", "docx", "xls", "xlsx", "ppt", "pptx",
+    "zip", "rar", "7z", "tar", "gz", "bz2",
+    "exe", "msi", "dmg", "deb", "rpm", "apk",
+    "mp3", "flac", "wav", "ogg", "aac", "m4a", "wma",
+    "jpg", "jpeg", "png", "gif", "bmp", "webp",
+    "nfo", "txt", "srt", "sub", "idx", "ssa", "ass",
+    "iso", "img", "bin", "cue"
+)
+
+internal fun isLikelyVideoTorrent(filename: String): Boolean {
+    val ext = filename.substringAfterLast(".", "").lowercase().trim()
+    return ext.isEmpty() || ext !in NON_VIDEO_EXTENSIONS
+}
+
 class TorrentPagingSource(
     private val api: RealDebridApiService,
     private val dao: TorrentDao
@@ -44,21 +60,23 @@ class TorrentPagingSource(
             val dtos = response.body() ?: emptyList()
             Log.d(TAG, "Reçu ${dtos.size} torrents (page=$page)")
 
-            val torrents = dtos.map { dto ->
-                Torrent(
-                    id = dto.id,
-                    hash = dto.hash,
-                    filename = dto.filename,
-                    bytes = dto.bytes,
-                    status = runCatching { TorrentStatus.valueOf(dto.status.uppercase()) }
-                        .getOrDefault(TorrentStatus.ERROR),
-                    progress = dto.progress,
-                    seeders = dto.seeders,
-                    speed = dto.speed,
-                    added = dto.added,
-                    links = dto.links
-                )
-            }
+            val torrents = dtos
+                .filter { isLikelyVideoTorrent(it.filename) }
+                .map { dto ->
+                    Torrent(
+                        id = dto.id,
+                        hash = dto.hash,
+                        filename = dto.filename,
+                        bytes = dto.bytes,
+                        status = runCatching { TorrentStatus.valueOf(dto.status.uppercase()) }
+                            .getOrDefault(TorrentStatus.ERROR),
+                        progress = dto.progress,
+                        seeders = dto.seeders,
+                        speed = dto.speed,
+                        added = dto.added,
+                        links = dto.links
+                    )
+                }
             dao.insertAll(torrents.map { it.toEntity() })
 
             // Si la page est partielle (< loadSize), c'est la dernière → pas de nextKey

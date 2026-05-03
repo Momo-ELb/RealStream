@@ -20,6 +20,12 @@ object FilenameParser {
         RegexOption.IGNORE_CASE
     )
 
+    // Saison complète : S01, S1, Season.1, Saison 1 — sans numéro d'épisode
+    private val SEASON_ONLY_REGEX = Regex(
+        """\b(?:S(\d{1,2})|[Ss]eason[\s._\-]+(\d{1,2})|[Ss]aison[\s._\-]+(\d{1,2}))\b""",
+        RegexOption.IGNORE_CASE
+    )
+
     private val ANIME_REGEX = Regex(
         """^\[(?<group>[^\]]+)\]\s*(?<title>.+?)\s*[\-_ ]+\s*(?<ep>\d{1,3})(?:\s*[\(\[v])?"""
     )
@@ -87,7 +93,22 @@ object FilenameParser {
             )
         }
 
-        // 4. Sinon : film. L'année (si présente) délimite le titre.
+        // 4. Saison complète : SXX ou Season N sans épisode
+        SEASON_ONLY_REGEX.find(noExt)?.let { match ->
+            val seasonNumber = (match.groupValues[1].toIntOrNull()
+                ?: match.groupValues[2].toIntOrNull()
+                ?: match.groupValues[3].toIntOrNull()) ?: return@let
+            val before = noExt.substring(0, match.range.first)
+            val year = extractYear(before)
+            val titleSource = if (year != null) before.substringBefore(year.toString()) else before
+            return ParsedFilename.TvSeason(
+                title = clean(titleSource),
+                year = year,
+                seasonNumber = seasonNumber
+            )
+        }
+
+        // 5. Sinon : film. L'année (si présente) délimite le titre.
         val year = extractYear(noExt)
         val title = if (year != null) {
             val cut = noExt.indexOf(year.toString())
