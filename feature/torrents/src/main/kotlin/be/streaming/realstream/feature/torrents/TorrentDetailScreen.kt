@@ -116,6 +116,31 @@ private fun DetailSuccessLayout(
     val videoFiles = remember(torrent.files) {
         torrent.files.filter { it.isVideo && it.selected }.sortedBy { it.name }
     }
+
+    if (videoFiles.isEmpty() && torrent.files.isNotEmpty()) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = torrent.filename,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "Ce torrent ne contient aucun fichier vidéo",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(24.dp))
+                SecondaryButton(text = "Retour", onClick = onBack)
+            }
+        }
+        return
+    }
+
     val hasEpisodeList = videoFiles.size > 1
 
     val primaryButtonFocus = remember { FocusRequester() }

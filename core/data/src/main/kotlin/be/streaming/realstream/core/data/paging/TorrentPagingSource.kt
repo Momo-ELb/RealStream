@@ -61,6 +61,7 @@ class TorrentPagingSource(
             Log.d(TAG, "Reçu ${dtos.size} torrents (page=$page)")
 
             val torrents = dtos
+                .filter { it.status.uppercase() == "DOWNLOADED" }
                 .filter { isLikelyVideoTorrent(it.filename) }
                 .map { dto ->
                     Torrent(

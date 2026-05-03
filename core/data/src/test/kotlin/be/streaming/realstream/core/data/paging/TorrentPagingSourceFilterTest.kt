@@ -76,4 +76,20 @@ class TorrentPagingSourceFilterTest {
         assertFalse(isLikelyVideoTorrent("Software.EXE"))
         assertTrue(isLikelyVideoTorrent("Movie.MKV"))
     }
+
+    // === Cas ambigus (noms de dossier sans extension) ===
+
+    @Test
+    fun `software folder name without extension passes extension filter`() {
+        // Limitation connue : sans extension on ne peut pas distinguer vidéo de logiciel
+        // Le filtre status=DOWNLOADED est la première ligne de défense pour ces cas
+        assertTrue(isLikelyVideoTorrent("Adobe.Photoshop.2023"))
+        assertTrue(isLikelyVideoTorrent("Blender.4.1.Portable"))
+    }
+
+    @Test
+    fun `video season pack folder passes filter`() {
+        assertTrue(isLikelyVideoTorrent("Breaking.Bad.S01.Complete.1080p"))
+        assertTrue(isLikelyVideoTorrent("Game.of.Thrones.Season.3"))
+    }
 }
