@@ -9,6 +9,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -111,5 +112,80 @@ class WatchHistoryDaoTest {
 
         val result = dao.getByLink(zeroEntry.fileLink)!!
         assertEquals(0, result.progressPercent)
+    }
+
+    // === getRecentInProgress ===
+
+    @Test
+    fun `getRecentInProgress returns entries with progress between 1 and 94 percent`() = runTest {
+        // 50% → inclus
+        dao.upsert(entry1)
+        // 0% → exclu (positionMs = 0)
+        dao.upsert(entry2)
+
+        val result = dao.getRecentInProgress()
+        assertEquals(1, result.size)
+        assertEquals(entry1.fileLink, result[0].fileLink)
+    }
+
+    @Test
+    fun `getRecentInProgress excludes finished entries at 95 percent or more`() = runTest {
+        val finished = WatchHistoryEntity(
+            fileLink = "https://rd.com/finished.mkv",
+            torrentId = "t3",
+            filename = "Finished.mkv",
+            positionMs = 9_600_000L,
+            durationMs = 10_000_000L // 96%
+        )
+        dao.upsert(finished)
+
+        val result = dao.getRecentInProgress()
+        assertTrue(result.none { it.fileLink == finished.fileLink })
+    }
+
+    @Test
+    fun `getRecentInProgress orders by watchedAt descending`() = runTest {
+        val older = entry1.copy(watchedAt = 1_000L)
+        val newer = WatchHistoryEntity(
+            fileLink = "https://rd.com/newer.mkv",
+            torrentId = "t4",
+            filename = "Newer.mkv",
+            positionMs = 1_000_000L,
+            durationMs = 5_000_000L,
+            watchedAt = 2_000L
+        )
+        dao.upsert(older)
+        dao.upsert(newer)
+
+        val result = dao.getRecentInProgress()
+        assertEquals(newer.fileLink, result[0].fileLink)
+        assertEquals(older.fileLink, result[1].fileLink)
+    }
+
+    @Test
+    fun `getRecentInProgress returns at most 10 entries`() = runTest {
+        repeat(15) { i ->
+            dao.upsert(
+                WatchHistoryEntity(
+                    fileLink = "https://rd.com/file$i.mkv",
+                    torrentId = "t$i",
+                    filename = "File$i.mkv",
+                    positionMs = 1_000_000L,
+                    durationMs = 5_000_000L,
+                    watchedAt = i.toLong()
+                )
+            )
+        }
+
+        val result = dao.getRecentInProgress()
+        assertEquals(10, result.size)
+    }
+
+    @Test
+    fun `getRecentInProgress returns empty list when no in-progress entries`() = runTest {
+        dao.upsert(entry2) // 0% — exclu
+
+        val result = dao.getRecentInProgress()
+        assertTrue(result.isEmpty())
     }
 }
