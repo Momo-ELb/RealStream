@@ -2,20 +2,25 @@ package be.streaming.realstream.feature.torrents
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import be.streaming.realstream.core.domain.model.PreferredPlayer
 import be.streaming.realstream.core.domain.model.User
 import be.streaming.realstream.core.domain.repository.AuthRepository
+import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.repository.StreamRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val authRepository: AuthRepository,
-    private val streamRepository: StreamRepository
+    private val streamRepository: StreamRepository,
+    private val playerPreferenceRepository: PlayerPreferenceRepository
 ) : ViewModel() {
 
     sealed class UiState {
@@ -28,6 +33,10 @@ class SettingsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<UiState>(UiState.Loading)
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
+    val preferredPlayer: StateFlow<PreferredPlayer> = playerPreferenceRepository
+        .getPreferredPlayer()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PreferredPlayer.EXOPLAYER)
+
     init {
         viewModelScope.launch {
             streamRepository.getUser().fold(
@@ -35,6 +44,10 @@ class SettingsViewModel @Inject constructor(
                 onFailure = { _uiState.value = UiState.Loaded(null) }
             )
         }
+    }
+
+    fun setPreferredPlayer(player: PreferredPlayer) {
+        viewModelScope.launch { playerPreferenceRepository.setPreferredPlayer(player) }
     }
 
     fun logout() {

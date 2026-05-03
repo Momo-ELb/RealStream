@@ -1,8 +1,13 @@
 package be.streaming.realstream.navigation
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
@@ -11,6 +16,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import be.streaming.realstream.MainViewModel
+import be.streaming.realstream.core.domain.model.PreferredPlayer
 import be.streaming.realstream.feature.auth.AuthScreen
 import be.streaming.realstream.feature.player.PlayerScreen
 import be.streaming.realstream.feature.torrents.HomeScreen
@@ -32,14 +38,38 @@ sealed class Screen(val route: String) {
     }
 }
 
+private val VLC_PACKAGES = listOf("org.videolan.vlc")
+private val MX_PACKAGES = listOf("com.mxtech.videoplayer.pro", "com.mxtech.videoplayer.ad")
+
 @Composable
 fun AppNavigation(
     modifier: Modifier = Modifier,
     mainViewModel: MainViewModel = hiltViewModel()
 ) {
     val isAuthenticated by mainViewModel.isAuthenticated.collectAsStateWithLifecycle()
+    val preferredPlayer by mainViewModel.preferredPlayer.collectAsStateWithLifecycle()
     val navController = rememberNavController()
+    val context = LocalContext.current
     val startDestination = if (isAuthenticated) Screen.Home.route else Screen.Auth.route
+
+    fun playVideo(link: String, title: String) {
+        when (preferredPlayer) {
+            PreferredPlayer.EXOPLAYER ->
+                navController.navigate(Screen.Player.createRoute(link, title))
+
+            PreferredPlayer.VLC ->
+                launchExternalPlayer(context, link, VLC_PACKAGES) {
+                    Toast.makeText(context, "VLC n'est pas installé", Toast.LENGTH_SHORT).show()
+                    navController.navigate(Screen.Player.createRoute(link, title))
+                }
+
+            PreferredPlayer.MX_PLAYER ->
+                launchExternalPlayer(context, link, MX_PACKAGES) {
+                    Toast.makeText(context, "MX Player n'est pas installé", Toast.LENGTH_SHORT).show()
+                    navController.navigate(Screen.Player.createRoute(link, title))
+                }
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -61,9 +91,7 @@ fun AppNavigation(
                 onTorrentSelected = { id ->
                     navController.navigate(Screen.TorrentDetail.createRoute(id))
                 },
-                onContinueWatching = { link, title ->
-                    navController.navigate(Screen.Player.createRoute(link, title))
-                },
+                onContinueWatching = { link, title -> playVideo(link, title) },
                 onOpenSettings = { navController.navigate(Screen.Settings.route) }
             )
         }
@@ -86,9 +114,7 @@ fun AppNavigation(
             val torrentId = backStackEntry.arguments?.getString("torrentId") ?: return@composable
             TorrentDetailScreen(
                 torrentId = torrentId,
-                onPlayFile = { link, title ->
-                    navController.navigate(Screen.Player.createRoute(link, title))
-                },
+                onPlayFile = { link, title -> playVideo(link, title) },
                 onBack = { navController.popBackStack() }
             )
         }
@@ -112,5 +138,29 @@ fun AppNavigation(
                 onBack = { navController.popBackStack() }
             )
         }
+    }
+}
+
+private fun launchExternalPlayer(
+    context: android.content.Context,
+    url: String,
+    packages: List<String>,
+    onNotInstalled: () -> Unit
+) {
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(Uri.parse(url), "video/*")
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    val pm = context.packageManager
+    val pkg = packages.firstOrNull { pm.getLaunchIntentForPackage(it) != null }
+    if (pkg == null) {
+        onNotInstalled()
+        return
+    }
+    intent.setPackage(pkg)
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        onNotInstalled()
     }
 }
