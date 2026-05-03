@@ -148,20 +148,26 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         PlayerOption(
+                            modifier = Modifier.weight(1f),
                             label = "ExoPlayer",
                             subtitle = "Intégré",
                             selected = preferredPlayer == PreferredPlayer.EXOPLAYER,
                             onClick = { viewModel.setPreferredPlayer(PreferredPlayer.EXOPLAYER) }
                         )
                         PlayerOption(
+                            modifier = Modifier.weight(1f),
                             label = "VLC",
                             subtitle = "org.videolan.vlc",
                             selected = preferredPlayer == PreferredPlayer.VLC,
                             onClick = { viewModel.setPreferredPlayer(PreferredPlayer.VLC) }
                         )
                         PlayerOption(
+                            modifier = Modifier.weight(1f),
                             label = "MX Player",
                             subtitle = "com.mxtech.videoplayer",
                             selected = preferredPlayer == PreferredPlayer.MX_PLAYER,
@@ -198,12 +204,13 @@ private fun PlayerOption(
     label: String,
     subtitle: String,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(8.dp)
     FocusableCard(
         onClick = onClick,
-        modifier = Modifier
+        modifier = modifier
             .then(
                 if (selected) Modifier.border(
                     width = 2.dp,
