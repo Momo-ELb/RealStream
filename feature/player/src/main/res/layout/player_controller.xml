@@ -90,19 +90,24 @@
           android:background="@android:color/transparent"
           android:padding="10dp"/>
 
-      <!-- Audio / Subtitle selector — visibility driven from Compose update lambda -->
-      <Button android:id="@+id/btn_tracks"
-          style="?android:attr/borderlessButtonStyle"
-          android:layout_width="wrap_content"
-          android:layout_height="40dp"
-          android:paddingLeft="14dp"
-          android:paddingRight="14dp"
-          android:text="ST"
-          android:textColor="#FFFFFFFF"
-          android:textSize="12sp"
-          android:stateListAnimator="@null"
+      <!-- Sous-titres — visible uniquement si des pistes existent -->
+      <ImageButton android:id="@+id/btn_subtitle"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:src="@drawable/exo_ic_subtitle_off"
+          android:background="@android:color/transparent"
+          android:padding="10dp"
           android:focusable="true"
           android:visibility="gone"/>
+
+      <!-- Audio — toujours visible (permet aussi de désactiver le son) -->
+      <ImageButton android:id="@+id/btn_audio"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:src="@drawable/exo_ic_audiotrack"
+          android:background="@android:color/transparent"
+          android:padding="10dp"
+          android:focusable="true"/>
 
       <!-- Play / Pause (larger, centre pill) -->
       <ImageButton android:id="@id/exo_play_pause"

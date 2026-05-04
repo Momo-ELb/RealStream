@@ -3,7 +3,9 @@ package be.streaming.realstream.feature.player
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.content.res.ColorStateList
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.TextView
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -153,6 +155,7 @@ fun PlayerScreen(
     var audioTracks by remember { mutableStateOf<List<TrackInfo>>(emptyList()) }
     var subtitleTracks by remember { mutableStateOf<List<TrackInfo>>(emptyList()) }
     var subtitlesActive by remember { mutableStateOf(false) }
+    var audioDisabled by remember { mutableStateOf(false) }
     var controllerVisible by remember { mutableStateOf(false) }
     var clockTime by remember { mutableStateOf(formatClock()) }
 
@@ -271,9 +274,23 @@ fun PlayerScreen(
                     },
                     update = { playerView ->
                         playerView.findViewById<TextView>(R.id.tv_title)?.text = title
-                        playerView.findViewById<Button>(R.id.btn_tracks)?.let { btn ->
-                            btn.visibility = if (hasTracks) View.VISIBLE else View.GONE
-                            btn.text = if (subtitlesActive) "ST ✓" else "ST"
+
+                        // Bouton audio — toujours visible, teinté gris si son désactivé
+                        playerView.findViewById<ImageButton>(R.id.btn_audio)?.let { btn ->
+                            val tint = if (audioDisabled) android.graphics.Color.GRAY
+                                       else android.graphics.Color.WHITE
+                            btn.imageTintList = ColorStateList.valueOf(tint)
+                            btn.setOnClickListener { showTrackPanel = true }
+                        }
+
+                        // Bouton sous-titres — visible uniquement si des pistes existent
+                        playerView.findViewById<ImageButton>(R.id.btn_subtitle)?.let { btn ->
+                            btn.visibility = if (subtitleTracks.isNotEmpty()) View.VISIBLE else View.GONE
+                            btn.setImageResource(
+                                if (subtitlesActive) androidx.media3.ui.R.drawable.exo_ic_subtitle_on
+                                else androidx.media3.ui.R.drawable.exo_ic_subtitle_off
+                            )
+                            btn.imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
                             btn.setOnClickListener { showTrackPanel = true }
                         }
                     },
@@ -315,11 +332,22 @@ fun PlayerScreen(
                 audioTracks = audioTracks,
                 subtitleTracks = subtitleTracks,
                 subtitlesActive = subtitlesActive,
+                audioDisabled = audioDisabled,
                 onSelectAudio = { track ->
                     exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
                         .buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
                         .setOverrideForType(TrackSelectionOverride(track.mediaTrackGroup, listOf(track.trackIndex)))
                         .build()
+                    audioDisabled = false
+                    showTrackPanel = false
+                },
+                onDisableAudio = {
+                    exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
+                        .buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+                        .build()
+                    audioDisabled = true
                     showTrackPanel = false
                 },
                 onSelectSubtitle = { track ->
@@ -354,7 +382,9 @@ private fun TrackSelectorPanel(
     audioTracks: List<TrackInfo>,
     subtitleTracks: List<TrackInfo>,
     subtitlesActive: Boolean,
+    audioDisabled: Boolean,
     onSelectAudio: (TrackInfo) -> Unit,
+    onDisableAudio: () -> Unit,
     onSelectSubtitle: (TrackInfo?) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -376,20 +406,24 @@ private fun TrackSelectorPanel(
             )
             Spacer(Modifier.height(16.dp))
 
-            if (audioTracks.size > 1) {
-                TrackSection(title = "Audio") {
-                    audioTracks.forEach { track ->
-                        TrackOptionItem(
-                            label = track.label,
-                            selected = track.isSelected,
-                            onClick = { onSelectAudio(track) }
-                        )
-                    }
+            // Section audio — toujours affichée (même piste unique) pour pouvoir couper le son
+            TrackSection(title = "Audio") {
+                TrackOptionItem(
+                    label = "Désactiver le son",
+                    selected = audioDisabled,
+                    onClick = onDisableAudio
+                )
+                audioTracks.forEach { track ->
+                    TrackOptionItem(
+                        label = track.label,
+                        selected = !audioDisabled && track.isSelected,
+                        onClick = { onSelectAudio(track) }
+                    )
                 }
-                Spacer(Modifier.height(16.dp))
             }
 
             if (subtitleTracks.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
                 TrackSection(title = "Sous-titres") {
                     TrackOptionItem(
                         label = "Désactivés",
@@ -404,9 +438,9 @@ private fun TrackSelectorPanel(
                         )
                     }
                 }
-                Spacer(Modifier.height(16.dp))
             }
 
+            Spacer(Modifier.height(16.dp))
             FocusableCard(onClick = onDismiss) {
                 Text(
                     text = "Fermer",
