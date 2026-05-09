@@ -1,5 +1,6 @@
 package be.streaming.realstream.feature.torrents
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -27,20 +31,37 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
+private const val SCROLL_STEP = 320f
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LegalConsentScreen(onAccepted: () -> Unit) {
     val scrollState = rememberScrollState()
+    val coroutineScope = rememberCoroutineScope()
     var isChecked by remember { mutableStateOf(false) }
     var timerSeconds by remember { mutableIntStateOf(5) }
+
+    val scrollFocus = remember { FocusRequester() }
+    val checkboxFocus = remember { FocusRequester() }
+    val scrollInteractionSource = remember { MutableInteractionSource() }
 
     val reachedBottom by remember {
         derivedStateOf {
@@ -48,7 +69,10 @@ fun LegalConsentScreen(onAccepted: () -> Unit) {
         }
     }
 
-    // Start countdown only once the user has scrolled to the bottom
+    // Initial focus goes to the scroll area, not the checkbox
+    LaunchedEffect(Unit) { scrollFocus.requestFocus() }
+
+    // Countdown starts only once user has scrolled to the bottom
     LaunchedEffect(reachedBottom) {
         if (reachedBottom && timerSeconds > 0) {
             while (timerSeconds > 0) {
@@ -84,11 +108,36 @@ fun LegalConsentScreen(onAccepted: () -> Unit) {
                 )
                 Spacer(Modifier.height(16.dp))
 
-                // Scrollable legal content
+                // Scrollable zone — captures D-pad to scroll manually
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
+                        .weight(1f)
+                        .focusRequester(scrollFocus)
+                        .clickable(
+                            interactionSource = scrollInteractionSource,
+                            indication = null,
+                            onClick = {}
+                        )
+                        .onKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                            when (event.key) {
+                                Key.DirectionDown -> {
+                                    if (reachedBottom) {
+                                        // Bottom reached: hand focus to checkbox
+                                        checkboxFocus.requestFocus()
+                                    } else {
+                                        coroutineScope.launch { scrollState.scrollBy(SCROLL_STEP) }
+                                    }
+                                    true
+                                }
+                                Key.DirectionUp -> {
+                                    coroutineScope.launch { scrollState.scrollBy(-SCROLL_STEP) }
+                                    true
+                                }
+                                else -> false
+                            }
+                        },
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     shape = MaterialTheme.shapes.medium
                 ) {
@@ -127,7 +176,7 @@ fun LegalConsentScreen(onAccepted: () -> Unit) {
 
                 Spacer(Modifier.height(16.dp))
 
-                // Scroll hint (disappears once reached bottom)
+                // Scroll hint — disappears once the bottom is reached
                 if (!reachedBottom) {
                     Text(
                         text = stringResource(R.string.consent_scroll_hint),
@@ -138,11 +187,19 @@ fun LegalConsentScreen(onAccepted: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                 }
 
-                // Checkbox
+                // Checkbox row — D-pad up sends focus back to the scroll area
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(checkboxFocus)
+                        .onKeyEvent { event ->
+                            if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
+                                scrollFocus.requestFocus()
+                                true
+                            } else false
+                        }
                 ) {
                     Checkbox(
                         checked = isChecked,
@@ -157,7 +214,6 @@ fun LegalConsentScreen(onAccepted: () -> Unit) {
 
                 Spacer(Modifier.height(16.dp))
 
-                // Accept button with countdown
                 val buttonLabel = when {
                     !reachedBottom -> stringResource(R.string.consent_scroll_hint)
                     timerSeconds > 0 -> stringResource(R.string.consent_button_countdown, timerSeconds)
