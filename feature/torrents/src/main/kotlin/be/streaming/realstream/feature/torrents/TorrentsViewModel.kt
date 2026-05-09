@@ -4,9 +4,11 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
+import be.streaming.realstream.core.domain.model.Favorite
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.model.toUserMessage
+import be.streaming.realstream.core.domain.repository.FavoriteRepository
 import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
@@ -33,7 +35,8 @@ class TorrentsViewModel @Inject constructor(
     private val getTorrentInfo: GetTorrentInfoUseCase,
     private val torrentRepository: TorrentRepository,
     private val metadataRepository: MetadataRepository,
-    private val watchHistoryRepository: WatchHistoryRepository
+    private val watchHistoryRepository: WatchHistoryRepository,
+    private val favoriteRepository: FavoriteRepository
 ) : ViewModel() {
 
     val torrentsPager = getTorrents().cachedIn(viewModelScope)
@@ -61,6 +64,16 @@ class TorrentsViewModel @Inject constructor(
 
     private val _continueWatching = MutableStateFlow<List<WatchHistory>>(emptyList())
     val continueWatching: StateFlow<List<WatchHistory>> = _continueWatching.asStateFlow()
+
+    val favorites: StateFlow<List<Favorite>> = favoriteRepository.observeFavorites()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val favoriteIds: StateFlow<Set<String>> = favoriteRepository.observeFavoriteIds()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    fun toggleFavorite(torrentId: String, filename: String) {
+        viewModelScope.launch { favoriteRepository.toggle(torrentId, filename) }
+    }
 
     init {
         viewModelScope.launch {

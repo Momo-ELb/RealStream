@@ -6,15 +6,18 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import be.streaming.realstream.core.data.local.RealStreamDatabase
+import be.streaming.realstream.core.data.local.dao.FavoriteDao
 import be.streaming.realstream.core.data.local.dao.MetadataCacheDao
 import be.streaming.realstream.core.data.local.dao.TorrentDao
 import be.streaming.realstream.core.data.local.dao.WatchHistoryDao
 import be.streaming.realstream.core.data.repository.AuthRepositoryImpl
+import be.streaming.realstream.core.data.repository.FavoriteRepositoryImpl
 import be.streaming.realstream.core.data.repository.PlayerPreferenceRepositoryImpl
 import be.streaming.realstream.core.data.repository.StreamRepositoryImpl
 import be.streaming.realstream.core.data.repository.TorrentRepositoryImpl
 import be.streaming.realstream.core.data.repository.WatchHistoryRepositoryImpl
 import be.streaming.realstream.core.domain.repository.AuthRepository
+import be.streaming.realstream.core.domain.repository.FavoriteRepository
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.repository.StreamRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
@@ -51,6 +54,9 @@ object DataModule {
     fun provideMetadataCacheDao(db: RealStreamDatabase): MetadataCacheDao = db.metadataCacheDao()
 
     @Provides
+    fun provideFavoriteDao(db: RealStreamDatabase): FavoriteDao = db.favoriteDao()
+
+    @Provides
     @Singleton
     fun provideDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
         context.dataStore
@@ -77,4 +83,7 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindPlayerPreferenceRepository(impl: PlayerPreferenceRepositoryImpl): PlayerPreferenceRepository
+
+    @Binds
+    abstract fun bindFavoriteRepository(impl: FavoriteRepositoryImpl): FavoriteRepository
 }
