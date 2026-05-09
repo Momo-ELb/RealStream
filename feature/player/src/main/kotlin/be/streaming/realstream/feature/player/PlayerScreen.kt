@@ -78,7 +78,8 @@ data class TrackInfo(
     val mediaTrackGroup: TrackGroup,
     val trackIndex: Int,
     val label: String,
-    val isSelected: Boolean
+    val isSelected: Boolean,
+    val language: String?
 )
 
 private fun Tracks.audioTracks(): List<TrackInfo> =
@@ -92,7 +93,7 @@ private fun Tracks.audioTracks(): List<TrackInfo> =
                     runCatching { Locale.forLanguageTag(it).getDisplayLanguage(Locale.FRENCH) }.getOrDefault(it)
                 }
                 val label = lang?.takeIf { it.isNotBlank() } ?: fmt.label ?: "Audio ${i + 1}"
-                TrackInfo(group.mediaTrackGroup, i, label, group.isTrackSelected(i))
+                TrackInfo(group.mediaTrackGroup, i, label, group.isTrackSelected(i), fmt.language)
             }
     }
 
@@ -107,7 +108,7 @@ private fun Tracks.subtitleTracks(): List<TrackInfo> =
                     runCatching { Locale.forLanguageTag(it).getDisplayLanguage(Locale.FRENCH) }.getOrDefault(it)
                 }
                 val label = lang?.takeIf { it.isNotBlank() } ?: fmt.label ?: "Sous-titres ${i + 1}"
-                TrackInfo(group.mediaTrackGroup, i, label, group.isTrackSelected(i))
+                TrackInfo(group.mediaTrackGroup, i, label, group.isTrackSelected(i), fmt.language)
             }
     }
 
@@ -155,6 +156,7 @@ fun PlayerScreen(
     val hasPreviousEpisode by viewModel.hasPreviousEpisode.collectAsStateWithLifecycle()
     val hasNextEpisode by viewModel.hasNextEpisode.collectAsStateWithLifecycle()
     val currentTitle by viewModel.currentTitle.collectAsStateWithLifecycle()
+    val preferredSubtitleLanguage by viewModel.preferredSubtitleLanguage.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     val isPlaying = uiState is PlayerUiState.Ready || uiState is PlayerUiState.Idle
@@ -204,6 +206,16 @@ fun PlayerScreen(
                 }
             })
         }
+    }
+
+    // Auto-apply saved subtitle language when a new stream is ready
+    LaunchedEffect(streamUrl, preferredSubtitleLanguage) {
+        val lang = preferredSubtitleLanguage ?: return@LaunchedEffect
+        if (streamUrl == null) return@LaunchedEffect
+        exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
+            .buildUpon()
+            .setPreferredTextLanguage(lang)
+            .build()
     }
 
     LaunchedEffect(Unit) { viewModel.loadStream(torrentLink, title) }
@@ -395,10 +407,14 @@ fun PlayerScreen(
                     val builder = exoPlayer.trackSelectionParameters.buildUpon()
                     if (track == null) {
                         builder.clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                            .setPreferredTextLanguage(null)
                         subtitlesActive = false
+                        viewModel.saveSubtitleLanguage(null)
                     } else {
                         builder.setOverrideForType(TrackSelectionOverride(track.mediaTrackGroup, listOf(track.trackIndex)))
+                            .setPreferredTextLanguage(track.language)
                         subtitlesActive = true
+                        viewModel.saveSubtitleLanguage(track.language)
                     }
                     exoPlayer.trackSelectionParameters = builder.build()
                     showTrackPanel = false

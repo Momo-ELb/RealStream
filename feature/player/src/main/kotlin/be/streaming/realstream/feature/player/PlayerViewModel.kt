@@ -6,6 +6,7 @@ import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.model.toPlaybackUserMessage
 import be.streaming.realstream.core.domain.model.toUserMessage
+import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.usecase.DeleteWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.GetStreamUrlUseCase
 import be.streaming.realstream.core.domain.usecase.GetTorrentInfoUseCase
@@ -28,8 +29,16 @@ class PlayerViewModel @Inject constructor(
     private val getWatchProgress: GetWatchProgressUseCase,
     private val saveWatchProgress: SaveWatchProgressUseCase,
     private val deleteWatchProgress: DeleteWatchProgressUseCase,
-    private val getTorrentInfo: GetTorrentInfoUseCase
+    private val getTorrentInfo: GetTorrentInfoUseCase,
+    private val playerPrefs: PlayerPreferenceRepository
 ) : ViewModel() {
+
+    val preferredSubtitleLanguage: StateFlow<String?> = playerPrefs.getSubtitleLanguage()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun saveSubtitleLanguage(lang: String?) {
+        viewModelScope.launch { playerPrefs.setSubtitleLanguage(lang) }
+    }
 
     private val _uiState = MutableStateFlow<PlayerUiState>(PlayerUiState.Idle)
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
