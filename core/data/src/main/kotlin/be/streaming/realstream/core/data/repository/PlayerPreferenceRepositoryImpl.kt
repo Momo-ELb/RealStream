@@ -15,6 +15,7 @@ import javax.inject.Singleton
 
 private val KEY_PLAYER   = stringPreferencesKey("preferred_player")
 private val KEY_LANGUAGE = stringPreferencesKey("app_language")
+private val KEY_SUBTITLE = stringPreferencesKey("subtitle_language")
 
 // Keep in sync with MainActivity.LOCALE_PREFS / LOCALE_KEY
 private const val LOCALE_PREFS = "realstream_locale"
@@ -44,5 +45,14 @@ class PlayerPreferenceRepositoryImpl @Inject constructor(
         // Dual-write to SharedPreferences so attachBaseContext can read synchronously
         context.getSharedPreferences(LOCALE_PREFS, Context.MODE_PRIVATE)
             .edit().putString(LOCALE_KEY, code).apply()
+    }
+
+    override fun getSubtitleLanguage(): Flow<String?> =
+        dataStore.data.map { it[KEY_SUBTITLE] }
+
+    override suspend fun setSubtitleLanguage(lang: String?) {
+        dataStore.edit { prefs ->
+            if (lang == null) prefs.remove(KEY_SUBTITLE) else prefs[KEY_SUBTITLE] = lang
+        }
     }
 }

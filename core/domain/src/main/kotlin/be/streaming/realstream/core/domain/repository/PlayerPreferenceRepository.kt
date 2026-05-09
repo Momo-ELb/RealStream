@@ -8,4 +8,6 @@ interface PlayerPreferenceRepository {
     suspend fun setPreferredPlayer(player: PreferredPlayer)
     fun getLanguage(): Flow<String>
     suspend fun setLanguage(code: String)
+    fun getSubtitleLanguage(): Flow<String?>
+    suspend fun setSubtitleLanguage(lang: String?)
 }
