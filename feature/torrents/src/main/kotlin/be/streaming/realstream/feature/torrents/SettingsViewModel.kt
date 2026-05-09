@@ -8,10 +8,12 @@ import be.streaming.realstream.core.domain.repository.AuthRepository
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.repository.StreamRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -30,8 +32,15 @@ class SettingsViewModel @Inject constructor(
         object LoggedOut : UiState()
     }
 
+    sealed class Event {
+        object RestartRequired : Event()
+    }
+
     private val _uiState = MutableStateFlow<UiState>(UiState.Loading)
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
+
+    private val _events = Channel<Event>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
 
     val preferredPlayer: StateFlow<PreferredPlayer> = playerPreferenceRepository
         .getPreferredPlayer()
@@ -55,7 +64,10 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setLanguage(code: String) {
-        viewModelScope.launch { playerPreferenceRepository.setLanguage(code) }
+        viewModelScope.launch {
+            playerPreferenceRepository.setLanguage(code)
+            _events.send(Event.RestartRequired)
+        }
     }
 
     fun logout() {
