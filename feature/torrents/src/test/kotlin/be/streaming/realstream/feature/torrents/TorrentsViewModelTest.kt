@@ -6,6 +6,7 @@ import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.TorrentStatus
 import be.streaming.realstream.core.domain.model.MediaMetadata
+import be.streaming.realstream.core.domain.model.TorrentSort
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.repository.FavoriteRepository
 import be.streaming.realstream.core.domain.repository.MetadataRepository
@@ -179,5 +180,29 @@ class TorrentsViewModelTest {
         viewModel.requestWatchProgress("abc", emptyList())
         testDispatcher.scheduler.advanceUntilIdle()
         coVerify(exactly = 0) { watchHistoryRepository.get(any()) }
+    }
+
+    // ── Sort and search tests ─────────────────────────────────────────────────
+
+    @Test
+    fun `given sort NAME_ASC when setSortOrder called then sortOrder emits NAME_ASC`() = runTest {
+        viewModel.sortOrder.test {
+            // valeur initiale définie dans le ViewModel
+            assertEquals(TorrentSort.DATE_DESC, awaitItem())
+            viewModel.setSortOrder(TorrentSort.NAME_ASC)
+            assertEquals(TorrentSort.NAME_ASC, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `given search query when setSearchQuery called then searchQuery emits it`() = runTest {
+        viewModel.searchQuery.test {
+            // valeur initiale : chaîne vide
+            assertEquals("", awaitItem())
+            viewModel.setSearchQuery("batman")
+            assertEquals("batman", awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }
