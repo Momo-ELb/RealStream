@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -161,6 +162,7 @@ fun PlayerScreen(
     var audioDisabled by remember { mutableStateOf(false) }
     var controllerVisible by remember { mutableStateOf(false) }
     var clockTime by remember { mutableStateOf(formatClock()) }
+    var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -234,7 +236,14 @@ fun PlayerScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .onKeyEvent { keyEvent ->
+                playerViewRef?.dispatchKeyEvent(keyEvent.nativeKeyEvent) ?: false
+            }
+    ) {
 
         // System clock — always visible, top-right corner
         Text(
@@ -273,6 +282,8 @@ fun PlayerScreen(
                                     controllerVisible = (visibility == View.VISIBLE)
                                 }
                             )
+                            playerViewRef = this
+                            requestFocus()
                         }
                     },
                     update = { playerView ->
