@@ -131,6 +131,8 @@ private fun buildExoPlayer(context: android.content.Context): ExoPlayer {
             buildUponParameters()
                 .setAllowVideoMixedMimeTypeAdaptiveness(true)
                 .setAllowVideoNonSeamlessAdaptiveness(true)
+                .setMaxAudioChannelCount(8)
+                .setTunnelingEnabled(true)
         )
     }
     return ExoPlayer.Builder(context)
