@@ -42,6 +42,24 @@ class AccessibilityContrastTest {
         assertTrue("OnPrimary/Primary contrast = $ratio, must be >= 4.5", ratio >= 4.5)
     }
 
+    @Test
+    fun `Success contrast on Background meets WCAG AA (3_0 for large UI)`() {
+        val ratio = contrastRatio(Success, Background)
+        assertTrue("Success/Background contrast = $ratio, must be >= 3.0", ratio >= 3.0)
+    }
+
+    @Test
+    fun `Warning contrast on Background meets WCAG AA (3_0 for large UI)`() {
+        val ratio = contrastRatio(Warning, Background)
+        assertTrue("Warning/Background contrast = $ratio, must be >= 3.0", ratio >= 3.0)
+    }
+
+    @Test
+    fun `OnSurface contrast on Surface meets WCAG AA (4_5)`() {
+        val ratio = contrastRatio(OnSurface, Surface)
+        assertTrue("OnSurface/Surface contrast = $ratio, must be >= 4.5", ratio >= 4.5)
+    }
+
     private fun contrastRatio(fg: Color, bg: Color): Double {
         val l1 = relativeLuminance(fg)
         val l2 = relativeLuminance(bg)

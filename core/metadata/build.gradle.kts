@@ -45,6 +45,7 @@ android {
 
 dependencies {
     implementation(project(":core:domain"))
+    implementation(project(":core:data"))
 
     api(libs.retrofit)
     api(libs.retrofit.converter.gson)

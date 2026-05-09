@@ -3,7 +3,9 @@ package be.streaming.realstream.feature.player
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.content.res.ColorStateList
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.TextView
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -32,7 +34,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import be.streaming.realstream.core.designsystem.component.ErrorScreen
-import be.streaming.realstream.core.designsystem.component.PrimaryButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -67,6 +69,8 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 
 private const val PROGRESS_TICK_MS = 10_000L
+
+enum class TrackPanelTarget { AUDIO, SUBTITLE }
 
 data class TrackInfo(
     val mediaTrackGroup: TrackGroup,
@@ -150,11 +154,14 @@ fun PlayerScreen(
     val isPlaying = uiState is PlayerUiState.Ready || uiState is PlayerUiState.Idle
     var showExitHint by remember { mutableStateOf(false) }
     var showTrackPanel by remember { mutableStateOf(false) }
+    var trackPanelTarget by remember { mutableStateOf(TrackPanelTarget.AUDIO) }
     var audioTracks by remember { mutableStateOf<List<TrackInfo>>(emptyList()) }
     var subtitleTracks by remember { mutableStateOf<List<TrackInfo>>(emptyList()) }
     var subtitlesActive by remember { mutableStateOf(false) }
+    var audioDisabled by remember { mutableStateOf(false) }
     var controllerVisible by remember { mutableStateOf(false) }
     var clockTime by remember { mutableStateOf(formatClock()) }
+    var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -228,7 +235,14 @@ fun PlayerScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .onKeyEvent { keyEvent ->
+                playerViewRef?.dispatchKeyEvent(keyEvent.nativeKeyEvent) ?: false
+            }
+    ) {
 
         // System clock — always visible, top-right corner
         Text(
@@ -251,9 +265,6 @@ fun PlayerScreen(
                 }
             }
             is PlayerUiState.Ready, is PlayerUiState.Idle -> {
-                val resumeMs = (state as? PlayerUiState.Ready)?.resumePositionMs ?: 0L
-                val hasTracks = audioTracks.size > 1 || subtitleTracks.isNotEmpty()
-
                 AndroidView(
                     factory = { ctx ->
                         (LayoutInflater.from(ctx).inflate(R.layout.player_view, null) as PlayerView).apply {
@@ -267,28 +278,50 @@ fun PlayerScreen(
                                     controllerVisible = (visibility == View.VISIBLE)
                                 }
                             )
+                            playerViewRef = this
+                            requestFocus()
                         }
                     },
                     update = { playerView ->
                         playerView.findViewById<TextView>(R.id.tv_title)?.text = title
-                        playerView.findViewById<Button>(R.id.btn_tracks)?.let { btn ->
-                            btn.visibility = if (hasTracks) View.VISIBLE else View.GONE
-                            btn.text = if (subtitlesActive) "ST ✓" else "ST"
-                            btn.setOnClickListener { showTrackPanel = true }
+
+                        // Bouton restart — recommence la lecture depuis le début
+                        playerView.findViewById<ImageButton>(R.id.btn_restart)?.let { btn ->
+                            btn.imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
+                            btn.setOnClickListener {
+                                viewModel.restartFromBeginning()
+                                exoPlayer.seekTo(0L)
+                            }
+                        }
+
+                        // Bouton audio — toujours visible, teinté gris si son désactivé
+                        playerView.findViewById<ImageButton>(R.id.btn_audio)?.let { btn ->
+                            val tint = if (audioDisabled) android.graphics.Color.GRAY
+                                       else android.graphics.Color.WHITE
+                            btn.imageTintList = ColorStateList.valueOf(tint)
+                            btn.setOnClickListener {
+                                trackPanelTarget = TrackPanelTarget.AUDIO
+                                showTrackPanel = true
+                            }
+                        }
+
+                        // Bouton sous-titres — visible uniquement si des pistes existent
+                        playerView.findViewById<ImageButton>(R.id.btn_subtitle)?.let { btn ->
+                            btn.visibility = if (subtitleTracks.isNotEmpty()) View.VISIBLE else View.GONE
+                            btn.setImageResource(
+                                if (subtitlesActive) androidx.media3.ui.R.drawable.exo_ic_subtitle_on
+                                else androidx.media3.ui.R.drawable.exo_ic_subtitle_off
+                            )
+                            btn.imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
+                            btn.setOnClickListener {
+                                trackPanelTarget = TrackPanelTarget.SUBTITLE
+                                showTrackPanel = true
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxSize()
                 )
 
-                if (resumeMs > 0L && controllerVisible) {
-                    ResumeBanner(
-                        resumeMs = resumeMs,
-                        onRestart = {
-                            viewModel.restartFromBeginning()
-                            exoPlayer.seekTo(0L)
-                        }
-                    )
-                }
             }
             is PlayerUiState.Error -> {
                 ErrorScreen(
@@ -312,14 +345,26 @@ fun PlayerScreen(
             modifier = Modifier.align(Alignment.TopEnd)
         ) {
             TrackSelectorPanel(
+                target = trackPanelTarget,
                 audioTracks = audioTracks,
                 subtitleTracks = subtitleTracks,
                 subtitlesActive = subtitlesActive,
+                audioDisabled = audioDisabled,
                 onSelectAudio = { track ->
                     exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
                         .buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
                         .setOverrideForType(TrackSelectionOverride(track.mediaTrackGroup, listOf(track.trackIndex)))
                         .build()
+                    audioDisabled = false
+                    showTrackPanel = false
+                },
+                onDisableAudio = {
+                    exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
+                        .buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+                        .build()
+                    audioDisabled = true
                     showTrackPanel = false
                 },
                 onSelectSubtitle = { track ->
@@ -351,13 +396,17 @@ fun PlayerScreen(
 
 @Composable
 private fun TrackSelectorPanel(
+    target: TrackPanelTarget,
     audioTracks: List<TrackInfo>,
     subtitleTracks: List<TrackInfo>,
     subtitlesActive: Boolean,
+    audioDisabled: Boolean,
     onSelectAudio: (TrackInfo) -> Unit,
+    onDisableAudio: () -> Unit,
     onSelectSubtitle: (TrackInfo?) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val panelTitle = if (target == TrackPanelTarget.AUDIO) "Audio" else "Sous-titres"
     Box(
         modifier = Modifier
             .fillMaxHeight()
@@ -370,27 +419,28 @@ private fun TrackSelectorPanel(
     ) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             Text(
-                text = "Pistes",
+                text = panelTitle,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
             )
             Spacer(Modifier.height(16.dp))
 
-            if (audioTracks.size > 1) {
-                TrackSection(title = "Audio") {
+            when (target) {
+                TrackPanelTarget.AUDIO -> {
+                    TrackOptionItem(
+                        label = "Désactiver le son",
+                        selected = audioDisabled,
+                        onClick = onDisableAudio
+                    )
                     audioTracks.forEach { track ->
                         TrackOptionItem(
                             label = track.label,
-                            selected = track.isSelected,
+                            selected = !audioDisabled && track.isSelected,
                             onClick = { onSelectAudio(track) }
                         )
                     }
                 }
-                Spacer(Modifier.height(16.dp))
-            }
-
-            if (subtitleTracks.isNotEmpty()) {
-                TrackSection(title = "Sous-titres") {
+                TrackPanelTarget.SUBTITLE -> {
                     TrackOptionItem(
                         label = "Désactivés",
                         selected = !subtitlesActive,
@@ -404,9 +454,9 @@ private fun TrackSelectorPanel(
                         )
                     }
                 }
-                Spacer(Modifier.height(16.dp))
             }
 
+            Spacer(Modifier.height(16.dp))
             FocusableCard(onClick = onDismiss) {
                 Text(
                     text = "Fermer",
@@ -476,32 +526,6 @@ private fun ExitHintBanner(message: String) {
                 )
                 .padding(horizontal = 24.dp, vertical = 12.dp)
         )
-    }
-}
-
-@Composable
-private fun ResumeBanner(resumeMs: Long, onRestart: () -> Unit) {
-    val mins = resumeMs / 60_000
-    val secs = (resumeMs % 60_000) / 1000
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(24.dp)
-            .background(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                shape = RoundedCornerShape(8.dp)
-            )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text(
-            text = "Reprise à %d:%02d".format(mins, secs),
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f)
-        )
-        PrimaryButton(text = "Recommencer", onClick = onRestart)
     }
 }
 
