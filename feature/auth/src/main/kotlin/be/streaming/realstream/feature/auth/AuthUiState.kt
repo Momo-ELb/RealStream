@@ -13,6 +13,8 @@ sealed class AuthUiState {
         val userCode: String,
         val verificationUrl: String
     ) : AuthUiState()
+    data class Error(val errorType: AuthErrorType) : AuthUiState()
     object Authenticated : AuthUiState()
-    data class Error(val message: String) : AuthUiState()
 }
+
+enum class AuthErrorType { UNKNOWN, CODE_EXPIRED }

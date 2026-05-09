@@ -26,7 +26,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import be.streaming.realstream.feature.torrents.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import be.streaming.realstream.core.designsystem.component.FocusableCard
@@ -51,11 +53,11 @@ fun SettingsScreen(
     if (showLogoutDialog) {
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
-            title = { Text("Se deconnecter ?") },
-            text = { Text("Votre compte sera oublie.") },
+            title = { Text(stringResource(R.string.settings_logout_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_logout_confirm_body)) },
             confirmButton = {
                 PrimaryButton(
-                    text = "Confirmer",
+                    text = stringResource(R.string.settings_confirm),
                     onClick = {
                         showLogoutDialog = false
                         viewModel.logout()
@@ -64,7 +66,7 @@ fun SettingsScreen(
             },
             dismissButton = {
                 SecondaryButton(
-                    text = "Annuler",
+                    text = stringResource(R.string.settings_cancel),
                     onClick = { showLogoutDialog = false }
                 )
             }
@@ -75,7 +77,7 @@ fun SettingsScreen(
         is SettingsViewModel.UiState.Loading -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = "Chargement…",
+                    text = stringResource(R.string.detail_loading),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -97,23 +99,23 @@ fun SettingsScreen(
                     .padding(start = 48.dp, end = 48.dp, top = 32.dp)
             ) {
                 Text(
-                    text = "Parametres",
+                    text = stringResource(R.string.settings_title),
                     style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
 
                 Spacer(modifier = Modifier.height(32.dp))
 
-                SectionCard(title = "Compte") {
+                SectionCard(title = stringResource(R.string.settings_section_account)) {
                     if (user == null) {
                         Text(
-                            text = "Informations indisponibles",
+                            text = stringResource(R.string.settings_no_info),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
                         Text(
-                            text = "Compte connecte",
+                            text = stringResource(R.string.settings_account_connected),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -125,15 +127,15 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = if (user.isPremium) "Premium — expire le ${user.expiration.take(10)}"
-                                   else "Compte standard",
+                            text = if (user.isPremium) stringResource(R.string.settings_premium_expires, user.expiration.take(10))
+                                   else stringResource(R.string.settings_standard_account),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Spacer(modifier = Modifier.height(20.dp))
                     PrimaryButton(
-                        text = if (isLoggingOut) "Deconnexion…" else "Se deconnecter",
+                        text = if (isLoggingOut) stringResource(R.string.settings_logging_out) else stringResource(R.string.settings_logout),
                         onClick = { if (!isLoggingOut) showLogoutDialog = true },
                         enabled = !isLoggingOut
                     )
@@ -141,9 +143,9 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                SectionCard(title = "Lecteur") {
+                SectionCard(title = stringResource(R.string.settings_section_player)) {
                     Text(
-                        text = "Lecteur par defaut",
+                        text = stringResource(R.string.settings_player_default),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -155,7 +157,7 @@ fun SettingsScreen(
                         PlayerOption(
                             modifier = Modifier.weight(1f),
                             label = "ExoPlayer",
-                            subtitle = "Intégré",
+                            subtitle = stringResource(R.string.settings_player_built_in),
                             selected = preferredPlayer == PreferredPlayer.EXOPLAYER,
                             onClick = { viewModel.setPreferredPlayer(PreferredPlayer.EXOPLAYER) }
                         )
@@ -178,16 +180,16 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                SectionCard(title = "A propos") {
+                SectionCard(title = stringResource(R.string.settings_section_about)) {
                     Text(
-                        text = "RealStream v1.0",
+                        text = stringResource(R.string.settings_version),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        SecondaryButton(text = "Mentions legales", onClick = {})
-                        SecondaryButton(text = "Conditions d'utilisation", onClick = {})
+                        SecondaryButton(text = stringResource(R.string.settings_legal), onClick = {})
+                        SecondaryButton(text = stringResource(R.string.settings_terms), onClick = {})
                     }
                 }
 
@@ -228,7 +230,7 @@ private fun PlayerOption(
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = if (selected) "✓ Sélectionné" else subtitle,
+                text = if (selected) stringResource(R.string.settings_player_selected) else subtitle,
                 style = MaterialTheme.typography.labelSmall,
                 color = if (selected) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant

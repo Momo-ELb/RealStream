@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -76,13 +77,13 @@ fun AuthScreen(
                     .padding(48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Annuler la connexion ?", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.auth_cancel_title), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
-                Text("Vous serez renvoyé à l'écran d'accueil.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 18.sp)
+                Text(stringResource(R.string.auth_cancel_body), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 18.sp)
                 Spacer(Modifier.height(32.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    PrimaryButton(text = "Continuer", onClick = { showExitDialog = false })
-                    PrimaryButton(text = "Quitter", onClick = { activity?.finish() })
+                    PrimaryButton(text = stringResource(R.string.auth_cancel_continue), onClick = { showExitDialog = false })
+                    PrimaryButton(text = stringResource(R.string.auth_cancel_quit), onClick = { activity?.finish() })
                 }
             }
         }
@@ -111,11 +112,17 @@ fun AuthScreen(
                 PollingContent(userCode = userCode, verificationUrl = verificationUrl)
             }
 
-            is AuthUiState.Error -> ErrorScreen(
-                message = state.message,
-                onPrimaryAction = { viewModel.retry() },
-                primaryActionLabel = "Réessayer"
-            )
+            is AuthUiState.Error -> {
+                val message = when (state.errorType) {
+                    AuthErrorType.UNKNOWN -> stringResource(R.string.auth_error_unknown)
+                    AuthErrorType.CODE_EXPIRED -> stringResource(R.string.auth_error_expired)
+                }
+                ErrorScreen(
+                    message = message,
+                    onPrimaryAction = { viewModel.retry() },
+                    primaryActionLabel = stringResource(R.string.auth_retry)
+                )
+            }
 
             else -> Unit
         }
@@ -127,7 +134,7 @@ private fun LoadingContent() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         SpinnerCyan()
         Spacer(Modifier.height(24.dp))
-        Text("Connexion en cours…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 20.sp)
+        Text(stringResource(R.string.auth_loading), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 20.sp)
     }
 }
 
@@ -157,7 +164,7 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "Connectez votre compte",
+                text = stringResource(R.string.auth_connect_account),
                 color = Color.White,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold
@@ -170,7 +177,7 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
             )
             Spacer(Modifier.height(32.dp))
 
-            Text(text = "Rendez-vous sur :", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
+            Text(text = stringResource(R.string.auth_go_to), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
             Spacer(Modifier.height(6.dp))
             Text(
                 text = verificationUrl,
@@ -180,7 +187,7 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
             )
             Spacer(Modifier.height(32.dp))
 
-            Text(text = "Code d'activation", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
+            Text(text = stringResource(R.string.auth_activation_code), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
             Spacer(Modifier.height(20.dp))
             Text(
                 text = userCode,
@@ -197,7 +204,7 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
                 SpinnerCyan(size = 20)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    text = "En attente de confirmation…",
+                    text = stringResource(R.string.auth_waiting),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 15.sp
                 )
@@ -215,14 +222,14 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "Connexion rapide",
+                text = stringResource(R.string.auth_quick_login),
                 color = Color.White,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Scannez avec votre téléphone",
+                text = stringResource(R.string.auth_scan_phone),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 15.sp
             )
@@ -237,14 +244,14 @@ private fun PollingContent(userCode: String, verificationUrl: String) {
             ) {
                 Image(
                     bitmap = qrBitmap.asImageBitmap(),
-                    contentDescription = "QR Code Real-Debrid",
+                    contentDescription = stringResource(R.string.auth_qr_description),
                     modifier = Modifier.fillMaxSize()
                 )
             }
 
             Spacer(Modifier.height(24.dp))
             Text(
-                text = "Le scan ouvre la page et affiche votre code",
+                text = stringResource(R.string.auth_scan_opens_page),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp
             )

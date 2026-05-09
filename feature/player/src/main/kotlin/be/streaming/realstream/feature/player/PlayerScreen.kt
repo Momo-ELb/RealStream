@@ -46,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import be.streaming.realstream.feature.player.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -266,7 +268,7 @@ fun PlayerScreen(
             is PlayerUiState.Loading -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "Chargement de « ${state.title} »…",
+                        text = stringResource(R.string.player_loading, state.title),
                         color = MaterialTheme.colorScheme.onBackground,
                         style = MaterialTheme.typography.titleLarge
                     )
@@ -353,9 +355,7 @@ fun PlayerScreen(
                     onPrimaryAction = if (state.canRetry) {
                         { viewModel.retry(torrentLink, title) }
                     } else null,
-                    primaryActionLabel = "Réessayer",
-                    onSecondaryAction = onBack,
-                    secondaryActionLabel = "Retour"
+                    onSecondaryAction = onBack
                 )
             }
             else -> Unit
@@ -413,7 +413,7 @@ fun PlayerScreen(
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            ExitHintBanner("Appuyez à nouveau sur Retour pour quitter la lecture")
+            ExitHintBanner(stringResource(R.string.player_back_to_exit))
         }
     }
 }
@@ -430,7 +430,7 @@ private fun TrackSelectorPanel(
     onSelectSubtitle: (TrackInfo?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val panelTitle = if (target == TrackPanelTarget.AUDIO) "Audio" else "Sous-titres"
+    val panelTitle = if (target == TrackPanelTarget.AUDIO) stringResource(R.string.player_panel_audio) else stringResource(R.string.player_panel_subtitles)
     Box(
         modifier = Modifier
             .fillMaxHeight()
@@ -452,7 +452,7 @@ private fun TrackSelectorPanel(
             when (target) {
                 TrackPanelTarget.AUDIO -> {
                     TrackOptionItem(
-                        label = "Désactiver le son",
+                        label = stringResource(R.string.player_audio_disable),
                         selected = audioDisabled,
                         onClick = onDisableAudio
                     )
@@ -466,7 +466,7 @@ private fun TrackSelectorPanel(
                 }
                 TrackPanelTarget.SUBTITLE -> {
                     TrackOptionItem(
-                        label = "Désactivés",
+                        label = stringResource(R.string.player_subtitles_off),
                         selected = !subtitlesActive,
                         onClick = { onSelectSubtitle(null) }
                     )
@@ -483,7 +483,7 @@ private fun TrackSelectorPanel(
             Spacer(Modifier.height(16.dp))
             FocusableCard(onClick = onDismiss) {
                 Text(
-                    text = "Fermer",
+                    text = stringResource(R.string.player_close),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)

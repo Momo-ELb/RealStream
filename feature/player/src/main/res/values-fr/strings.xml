@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_loading">Chargement de &#171;%s&#187;&#8230;</string>
+    <string name="player_panel_audio">Audio</string>
+    <string name="player_panel_subtitles">Sous-titres</string>
+    <string name="player_audio_disable">Désactiver le son</string>
+    <string name="player_subtitles_off">Désactivés</string>
+    <string name="player_close">Fermer</string>
+    <string name="player_back_to_exit">Appuyez à nouveau sur Retour pour quitter la lecture</string>
+</resources>

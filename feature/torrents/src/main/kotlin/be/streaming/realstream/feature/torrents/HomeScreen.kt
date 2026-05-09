@@ -35,7 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import be.streaming.realstream.feature.torrents.R
 import kotlinx.coroutines.delay
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -108,12 +110,12 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = if (username != null) "Connecte : $username" else "Mes torrents",
+                        text = if (username != null) stringResource(R.string.home_connected_as, username!!) else stringResource(R.string.home_my_torrents),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
-                SecondaryButton(text = "Parametres", onClick = onOpenSettings)
+                SecondaryButton(text = stringResource(R.string.home_settings), onClick = onOpenSettings)
             }
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -125,7 +127,7 @@ fun HomeScreen(
             ) {
                 if (favorites.isNotEmpty()) {
                     item(key = "mes_favoris") {
-                        SectionBlock(label = "Mes favoris") {
+                        SectionBlock(label = stringResource(R.string.home_favorites)) {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -153,7 +155,7 @@ fun HomeScreen(
 
                 if (continueWatching.isNotEmpty()) {
                     item(key = "continue_watching") {
-                        SectionBlock(label = "Continuer à regarder") {
+                        SectionBlock(label = stringResource(R.string.home_continue_watching)) {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -174,7 +176,7 @@ fun HomeScreen(
                 }
 
                 item(key = "mes_torrents") {
-                    SectionBlock(label = "Mes torrents") {
+                    SectionBlock(label = stringResource(R.string.home_my_torrents)) {
                         when {
                             torrents.loadState.refresh is LoadState.Loading -> {
                                 Box(
@@ -184,7 +186,7 @@ fun HomeScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = "Chargement…",
+                                        text = stringResource(R.string.home_loading),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         style = MaterialTheme.typography.bodyLarge
                                     )
@@ -197,8 +199,7 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(POSTER_HEIGHT),
-                                    onPrimaryAction = { torrents.retry() },
-                                    primaryActionLabel = "Réessayer"
+                                    onPrimaryAction = { torrents.retry() }
                                 )
                             }
                             torrents.itemCount == 0 -> {
@@ -209,7 +210,7 @@ fun HomeScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = "Aucun torrent trouvé",
+                                        text = stringResource(R.string.home_no_torrents),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         style = MaterialTheme.typography.bodyLarge
                                     )
@@ -269,7 +270,7 @@ fun HomeScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Appuyez à nouveau sur Retour pour quitter RealStream",
+                    text = stringResource(R.string.home_back_to_exit),
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier

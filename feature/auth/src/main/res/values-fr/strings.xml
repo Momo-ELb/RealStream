@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_cancel_title">Annuler la connexion&#160;?</string>
+    <string name="auth_cancel_body">Vous serez renvoyé à l\'écran d\'accueil.</string>
+    <string name="auth_cancel_continue">Continuer</string>
+    <string name="auth_cancel_quit">Quitter</string>
+    <string name="auth_loading">Connexion en cours&#8230;</string>
+    <string name="auth_connect_account">Connectez votre compte</string>
+    <string name="auth_go_to">Rendez-vous sur&#160;:</string>
+    <string name="auth_activation_code">Code d\'activation</string>
+    <string name="auth_waiting">En attente de confirmation&#8230;</string>
+    <string name="auth_quick_login">Connexion rapide</string>
+    <string name="auth_scan_phone">Scannez avec votre téléphone</string>
+    <string name="auth_scan_opens_page">Le scan ouvre la page et affiche votre code</string>
+    <string name="auth_qr_description">QR Code Real-Debrid</string>
+    <string name="auth_retry">Réessayer</string>
+    <string name="auth_error_unknown">Erreur inconnue</string>
+    <string name="auth_error_expired">Code expiré. Réessayez.</string>
+</resources>

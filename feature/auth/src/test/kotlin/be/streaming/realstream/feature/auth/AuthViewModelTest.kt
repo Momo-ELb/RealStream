@@ -80,7 +80,7 @@ class AuthViewModelTest {
             assertEquals(AuthUiState.Loading, awaitItem())
             val error = awaitItem()
             assertTrue(error is AuthUiState.Error)
-            assertEquals("Network error", (error as AuthUiState.Error).message)
+            assertEquals(AuthErrorType.UNKNOWN, (error as AuthUiState.Error).errorType)
             cancelAndIgnoreRemainingEvents()
         }
     }
