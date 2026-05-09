@@ -31,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.graphics.Color
@@ -373,9 +372,6 @@ private fun SearchBar(
                         .fillMaxWidth()
                         .focusRequester(focusRequester)
                         .focusProperties { canFocus = isActive }
-                        .onFocusChanged { state ->
-                            if (!state.isFocused && !state.hasFocus) isActive = false
-                        }
                 )
             }
 
