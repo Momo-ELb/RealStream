@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -319,34 +320,42 @@ private fun SearchBar(
     val focusRequester = remember { FocusRequester() }
     var isActive by remember { mutableStateOf(false) }
 
+    // Request focus AFTER recomposition so BasicTextField is already in the tree
+    LaunchedEffect(isActive) {
+        if (isActive) focusRequester.requestFocus()
+    }
+
     Row(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = "🔍",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        // FocusableCard rend la zone texte navigable au D-pad sans que
-        // BasicTextField ne capte le focus automatiquement au démarrage.
+        // Only focusable element at rest — constrained width prevents FocusableCard's
+        // internal fillMaxWidth from expanding to fill the parent Row.
         FocusableCard(
-            onClick = {
-                isActive = true
-                focusRequester.requestFocus()
-            },
-            modifier = Modifier.weight(1f)
+            onClick = { isActive = true },
+            modifier = Modifier.width(44.dp)
         ) {
+            Text(
+                text = "🔍",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+            )
+        }
+
+        // BasicTextField is NOT wrapped in FocusableCard — the TV focus system
+        // cannot reach it directly, preventing auto-IME on app start.
+        if (isActive || query.isNotEmpty()) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .weight(1f)
+                    .padding(horizontal = 6.dp),
+                contentAlignment = Alignment.CenterStart
             ) {
-                if (query.isEmpty() && !isActive) {
+                if (query.isEmpty()) {
                     Text(
                         text = hint,
                         style = MaterialTheme.typography.bodyMedium,
@@ -369,15 +378,16 @@ private fun SearchBar(
                         }
                 )
             }
-        }
 
-        if (query.isNotEmpty()) {
-            FocusableCard(onClick = { onQueryChange(""); isActive = false }) {
+            FocusableCard(
+                onClick = { onQueryChange(""); isActive = false },
+                modifier = Modifier.width(36.dp)
+            ) {
                 Text(
                     text = "✕",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
                 )
             }
         }
