@@ -6,15 +6,19 @@ import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.TorrentStatus
+import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.usecase.DeleteWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.GetStreamUrlUseCase
 import be.streaming.realstream.core.domain.usecase.GetTorrentInfoUseCase
 import be.streaming.realstream.core.domain.usecase.GetWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.SaveWatchProgressUseCase
 import io.mockk.coEvery
+import io.mockk.coJustRun
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -37,6 +41,7 @@ class PlayerViewModelTest {
     private val saveWatchProgress: SaveWatchProgressUseCase = mockk(relaxed = true)
     private val deleteWatchProgress: DeleteWatchProgressUseCase = mockk(relaxed = true)
     private val getTorrentInfo: GetTorrentInfoUseCase = mockk()
+    private val playerPrefs: PlayerPreferenceRepository = mockk(relaxed = true)
     private lateinit var viewModel: PlayerViewModel
 
     private val fakeStreamLink = StreamLink(
@@ -53,14 +58,22 @@ class PlayerViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         coEvery { getWatchProgress(any()) } returns null
-        viewModel = PlayerViewModel(
-            getStreamUrl = getStreamUrl,
-            getWatchProgress = getWatchProgress,
-            saveWatchProgress = saveWatchProgress,
-            deleteWatchProgress = deleteWatchProgress,
-            getTorrentInfo = getTorrentInfo
-        )
+        every { playerPrefs.getSubtitleLanguage() } returns flowOf(null)
+        viewModel = createViewModel()
     }
+
+    /**
+     * Instancie un PlayerViewModel avec les mocks courants.
+     * Permet aux tests de sous-titres de créer un VM après avoir reconfiguré playerPrefs.
+     */
+    private fun createViewModel() = PlayerViewModel(
+        getStreamUrl = getStreamUrl,
+        getWatchProgress = getWatchProgress,
+        saveWatchProgress = saveWatchProgress,
+        deleteWatchProgress = deleteWatchProgress,
+        getTorrentInfo = getTorrentInfo,
+        playerPrefs = playerPrefs
+    )
 
     @After
     fun tearDown() {
@@ -330,6 +343,38 @@ class PlayerViewModelTest {
         advanceUntilIdle()
 
         assertEquals(PlayerUiState.Ended, viewModel.uiState.value)
+    }
+
+    // ── Subtitle preference tests ─────────────────────────────────────────────
+
+    @Test
+    fun `given subtitle language set when saveSubtitleLanguage called then persisted`() = runTest {
+        coJustRun { playerPrefs.setSubtitleLanguage("fr") }
+        viewModel.saveSubtitleLanguage("fr")
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify { playerPrefs.setSubtitleLanguage("fr") }
+    }
+
+    @Test
+    fun `given subtitle disabled when saveSubtitleLanguage null called then preference cleared`() = runTest {
+        coJustRun { playerPrefs.setSubtitleLanguage(null) }
+        viewModel.saveSubtitleLanguage(null)
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify { playerPrefs.setSubtitleLanguage(null) }
+    }
+
+    @Test
+    fun `given saved subtitle language when preferredSubtitleLanguage observed then emits it`() = runTest {
+        every { playerPrefs.getSubtitleLanguage() } returns flowOf("en")
+        // Instancier après avoir reconfiguré le mock pour que stateIn capte le bon flow
+        val vm = createViewModel()
+        vm.preferredSubtitleLanguage.test {
+            // Le StateFlow émet d'abord sa valeur initiale (null), puis la valeur du flow
+            val first = awaitItem()
+            val value = if (first == null) awaitItem() else first
+            assertEquals("en", value)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test
