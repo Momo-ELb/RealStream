@@ -8,6 +8,7 @@ import be.streaming.realstream.core.data.local.dao.TorrentDao
 import be.streaming.realstream.core.data.local.entity.toDomain
 import be.streaming.realstream.core.data.paging.TorrentPagingSource
 import be.streaming.realstream.core.domain.model.Torrent
+import be.streaming.realstream.core.domain.model.TorrentSort
 import be.streaming.realstream.core.domain.repository.TorrentRepository
 import be.streaming.realstream.core.network.api.RealDebridApiService
 import kotlinx.coroutines.flow.Flow
@@ -21,10 +22,10 @@ class TorrentRepositoryImpl @Inject constructor(
     private val torrentDao: TorrentDao
 ) : TorrentRepository {
 
-    override fun getTorrents(): Flow<PagingData<Torrent>> =
+    override fun getTorrents(sort: TorrentSort): Flow<PagingData<Torrent>> =
         Pager(
             config = PagingConfig(pageSize = 50, enablePlaceholders = false),
-            pagingSourceFactory = { TorrentPagingSource(api, torrentDao) }
+            pagingSourceFactory = { TorrentPagingSource(api, torrentDao, sort) }
         ).flow
 
     override suspend fun getTorrentInfo(id: String): Result<Torrent> = runCatching {

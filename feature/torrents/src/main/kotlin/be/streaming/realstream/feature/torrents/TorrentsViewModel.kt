@@ -8,6 +8,7 @@ import androidx.paging.filter
 import androidx.paging.map
 import be.streaming.realstream.core.domain.model.Favorite
 import be.streaming.realstream.core.domain.model.MediaMetadata
+import be.streaming.realstream.core.domain.model.TorrentSort
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.model.toUserMessage
 import be.streaming.realstream.core.domain.repository.FavoriteRepository
@@ -48,9 +49,13 @@ class TorrentsViewModel @Inject constructor(
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
-    val torrentsPager = _searchQuery
-        .flatMapLatest { query ->
-            getTorrents().map { pagingData ->
+    private val _sortOrder = MutableStateFlow(TorrentSort.DATE_DESC)
+    val sortOrder: StateFlow<TorrentSort> = _sortOrder.asStateFlow()
+    fun setSortOrder(sort: TorrentSort) { _sortOrder.value = sort }
+
+    val torrentsPager = combine(_searchQuery, _sortOrder) { query, sort -> Pair(query, sort) }
+        .flatMapLatest { (query, sort) ->
+            getTorrents(sort).map { pagingData ->
                 if (query.isBlank()) pagingData
                 else pagingData.filter { it.filename.contains(query, ignoreCase = true) }
             }
