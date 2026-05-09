@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -44,13 +45,21 @@ private val MX_PACKAGES = listOf("com.mxtech.videoplayer.pro", "com.mxtech.video
 @Composable
 fun AppNavigation(
     modifier: Modifier = Modifier,
-    mainViewModel: MainViewModel = hiltViewModel()
+    mainViewModel: MainViewModel = hiltViewModel(),
+    initialPlayLink: String? = null,
+    initialPlayTitle: String? = null
 ) {
     val isAuthenticated by mainViewModel.isAuthenticated.collectAsStateWithLifecycle()
     val preferredPlayer by mainViewModel.preferredPlayer.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val context = LocalContext.current
     val startDestination = if (isAuthenticated) Screen.Home.route else Screen.Auth.route
+
+    LaunchedEffect(isAuthenticated, initialPlayLink) {
+        if (isAuthenticated && initialPlayLink != null && initialPlayTitle != null) {
+            navController.navigate(Screen.Player.createRoute(initialPlayLink, initialPlayTitle))
+        }
+    }
 
     fun playVideo(link: String, title: String, torrentId: String = "") {
         when (preferredPlayer) {

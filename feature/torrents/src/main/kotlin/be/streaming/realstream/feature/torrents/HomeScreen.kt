@@ -21,9 +21,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.Composable
@@ -71,6 +80,7 @@ fun HomeScreen(
     val continueWatching by viewModel.continueWatching.collectAsStateWithLifecycle()
     val favorites        by viewModel.favorites.collectAsStateWithLifecycle()
     val favoriteIds      by viewModel.favoriteIds.collectAsStateWithLifecycle()
+    val searchQuery      by viewModel.searchQuery.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     var showExitHint by remember { mutableStateOf(false) }
@@ -115,7 +125,17 @@ fun HomeScreen(
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
-                SecondaryButton(text = stringResource(R.string.home_settings), onClick = onOpenSettings)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SearchBar(
+                        query = searchQuery,
+                        onQueryChange = viewModel::setSearchQuery,
+                        modifier = Modifier.widthIn(min = 180.dp, max = 340.dp)
+                    )
+                    SecondaryButton(text = stringResource(R.string.home_settings), onClick = onOpenSettings)
+                }
             }
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -210,9 +230,13 @@ fun HomeScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = stringResource(R.string.home_no_torrents),
+                                        text = if (searchQuery.isNotBlank())
+                                            stringResource(R.string.home_no_search_results, searchQuery)
+                                        else
+                                            stringResource(R.string.home_no_torrents),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = MaterialTheme.typography.bodyLarge
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
@@ -279,6 +303,87 @@ fun HomeScreen(
                             shape = RoundedCornerShape(8.dp)
                         )
                         .padding(horizontal = 24.dp, vertical = 12.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val hint = stringResource(R.string.home_search_hint)
+    val focusRequester = remember { FocusRequester() }
+    var isActive by remember { mutableStateOf(false) }
+
+    // Request focus AFTER recomposition so BasicTextField is already in the tree
+    LaunchedEffect(isActive) {
+        if (isActive) focusRequester.requestFocus()
+    }
+
+    Row(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        // Only focusable element at rest — constrained width prevents FocusableCard's
+        // internal fillMaxWidth from expanding to fill the parent Row.
+        FocusableCard(
+            onClick = { isActive = true },
+            modifier = Modifier.width(44.dp)
+        ) {
+            Text(
+                text = "🔍",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+            )
+        }
+
+        // BasicTextField is NOT wrapped in FocusableCard — the TV focus system
+        // cannot reach it directly, preventing auto-IME on app start.
+        if (isActive || query.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 6.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = hint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
+                    cursorBrush = SolidColor(Color.White),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
+                        .focusProperties { canFocus = isActive }
+                )
+            }
+
+            FocusableCard(
+                onClick = { onQueryChange(""); isActive = false },
+                modifier = Modifier.width(36.dp)
+            ) {
+                Text(
+                    text = "✕",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
                 )
             }
         }

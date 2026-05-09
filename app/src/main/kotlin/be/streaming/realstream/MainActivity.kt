@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import be.streaming.realstream.core.data.tv.WatchNextManager
 import be.streaming.realstream.core.designsystem.theme.RealStreamTheme
 import be.streaming.realstream.navigation.AppNavigation
 import dagger.hilt.android.AndroidEntryPoint
@@ -34,12 +35,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val playLink  = intent?.getStringExtra(WatchNextManager.EXTRA_PLAY_LINK)
+        val playTitle = intent?.getStringExtra(WatchNextManager.EXTRA_PLAY_TITLE)
         setContent {
             RealStreamTheme {
                 AppNavigation(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background)
+                        .background(MaterialTheme.colorScheme.background),
+                    initialPlayLink  = playLink,
+                    initialPlayTitle = playTitle
                 )
             }
         }

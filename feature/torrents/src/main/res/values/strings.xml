@@ -8,6 +8,8 @@
     <string name="home_loading">Loading&#8230;</string>
     <string name="home_no_torrents">No torrents found</string>
     <string name="home_back_to_exit">Press Back again to exit RealStream</string>
+    <string name="home_search_hint">Search my torrents…</string>
+    <string name="home_no_search_results">No results for « %s »</string>
     <string name="settings_title">Settings</string>
     <string name="settings_logout_confirm_title">Log out?</string>
     <string name="settings_logout_confirm_body">Your account will be forgotten.</string>

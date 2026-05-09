@@ -79,7 +79,11 @@ class WatchNextManager @Inject constructor(
     private fun buildProgram(history: WatchHistory): WatchNextProgram {
         val launchIntent = context.packageManager
             .getLaunchIntentForPackage(context.packageName)
-            ?.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+            ?.apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra(EXTRA_PLAY_LINK, history.fileLink)
+                putExtra(EXTRA_PLAY_TITLE, history.filename)
+            }
         return WatchNextProgram.Builder()
             .setTitle(history.filename.substringBeforeLast("."))
             .setInternalProviderId(history.fileLink)
@@ -89,5 +93,10 @@ class WatchNextManager @Inject constructor(
             .setDurationMillis(history.durationMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
             .apply { launchIntent?.let { setIntent(it) } }
             .build()
+    }
+
+    companion object {
+        const val EXTRA_PLAY_LINK  = "extra_play_link"
+        const val EXTRA_PLAY_TITLE = "extra_play_title"
     }
 }
