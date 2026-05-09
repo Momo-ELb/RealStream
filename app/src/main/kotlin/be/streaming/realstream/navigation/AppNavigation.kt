@@ -23,12 +23,14 @@ import be.streaming.realstream.core.domain.model.PreferredPlayer
 import be.streaming.realstream.feature.auth.AuthScreen
 import be.streaming.realstream.feature.player.PlayerScreen
 import be.streaming.realstream.feature.torrents.HomeScreen
+import be.streaming.realstream.feature.torrents.LegalConsentScreen
 import be.streaming.realstream.feature.torrents.SettingsScreen
 import be.streaming.realstream.feature.torrents.TorrentDetailScreen
 import java.net.URLDecoder
 import java.net.URLEncoder
 
 sealed class Screen(val route: String) {
+    object LegalConsent : Screen("legal_consent")
     object Auth : Screen("auth")
     object Home : Screen("home")
     object TorrentDetail : Screen("torrent/{torrentId}") {
@@ -52,11 +54,16 @@ fun AppNavigation(
     initialPlayTitle: String? = null
 ) {
     val isAuthenticated by mainViewModel.isAuthenticated.collectAsStateWithLifecycle()
+    val termsAccepted by mainViewModel.termsAccepted.collectAsStateWithLifecycle()
     val preferredPlayer by mainViewModel.preferredPlayer.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val startDestination = if (isAuthenticated) Screen.Home.route else Screen.Auth.route
+    val startDestination = when {
+        !termsAccepted -> Screen.LegalConsent.route
+        isAuthenticated -> Screen.Home.route
+        else -> Screen.Auth.route
+    }
 
     LaunchedEffect(isAuthenticated, initialPlayLink) {
         if (isAuthenticated && initialPlayLink != null && initialPlayTitle != null) {
@@ -95,6 +102,18 @@ fun AppNavigation(
         startDestination = startDestination,
         modifier = modifier
     ) {
+        composable(Screen.LegalConsent.route) {
+            LegalConsentScreen(
+                onAccepted = {
+                    mainViewModel.acceptTerms()
+                    val next = if (isAuthenticated) Screen.Home.route else Screen.Auth.route
+                    navController.navigate(next) {
+                        popUpTo(Screen.LegalConsent.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
         composable(Screen.Auth.route) {
             AuthScreen(
                 onAuthenticated = {
