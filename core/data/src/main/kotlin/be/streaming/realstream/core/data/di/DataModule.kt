@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import be.streaming.realstream.core.data.local.RealStreamDatabase
+import be.streaming.realstream.core.data.local.dao.MetadataCacheDao
 import be.streaming.realstream.core.data.local.dao.TorrentDao
 import be.streaming.realstream.core.data.local.dao.WatchHistoryDao
 import be.streaming.realstream.core.data.repository.AuthRepositoryImpl
@@ -45,6 +46,9 @@ object DataModule {
 
     @Provides
     fun provideWatchHistoryDao(db: RealStreamDatabase): WatchHistoryDao = db.watchHistoryDao()
+
+    @Provides
+    fun provideMetadataCacheDao(db: RealStreamDatabase): MetadataCacheDao = db.metadataCacheDao()
 
     @Provides
     @Singleton
