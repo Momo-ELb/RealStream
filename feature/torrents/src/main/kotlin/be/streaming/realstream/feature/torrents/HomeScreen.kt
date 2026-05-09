@@ -54,8 +54,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.tv.foundation.lazy.list.TvLazyColumn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.TextButton
 import be.streaming.realstream.core.designsystem.component.ErrorScreen
 import be.streaming.realstream.core.designsystem.component.FocusableCard
 import be.streaming.realstream.core.designsystem.component.PosterImage
@@ -192,7 +194,8 @@ fun HomeScreen(
                                     ContinueWatchingCard(
                                         watchHistory = item,
                                         metadata = metadataMap[item.filename],
-                                        onClick = { onContinueWatching(item.fileLink, item.filename) }
+                                        onClick = { onContinueWatching(item.fileLink, item.filename) },
+                                        onDelete = { viewModel.deleteFromContinueWatching(item.fileLink) }
                                     )
                                 }
                             }
@@ -445,10 +448,32 @@ private fun SectionBlock(label: String, content: @Composable () -> Unit) {
 private fun ContinueWatchingCard(
     watchHistory: WatchHistory,
     metadata: MediaMetadata?,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onDelete: () -> Unit
 ) {
+    var showMenu by remember { mutableStateOf(false) }
+
+    if (showMenu) {
+        AlertDialog(
+            onDismissRequest = { showMenu = false },
+            title = { Text(metadata?.title ?: watchHistory.filename) },
+            text = null,
+            confirmButton = {
+                TextButton(onClick = { showMenu = false; onClick() }) {
+                    Text("▶ Continuer")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMenu = false; onDelete() }) {
+                    Text("✕ Retirer de la liste")
+                }
+            }
+        )
+    }
+
     FocusableCard(
         onClick = onClick,
+        onLongClick = { showMenu = true },
         modifier = Modifier.size(width = POSTER_WIDTH, height = POSTER_HEIGHT)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
