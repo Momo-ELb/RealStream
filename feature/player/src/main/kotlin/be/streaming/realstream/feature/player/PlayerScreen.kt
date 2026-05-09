@@ -34,7 +34,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import be.streaming.realstream.core.designsystem.component.ErrorScreen
-import be.streaming.realstream.core.designsystem.component.PrimaryButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -266,9 +265,6 @@ fun PlayerScreen(
                 }
             }
             is PlayerUiState.Ready, is PlayerUiState.Idle -> {
-                val resumeMs = (state as? PlayerUiState.Ready)?.resumePositionMs ?: 0L
-                val hasTracks = audioTracks.size > 1 || subtitleTracks.isNotEmpty()
-
                 AndroidView(
                     factory = { ctx ->
                         (LayoutInflater.from(ctx).inflate(R.layout.player_view, null) as PlayerView).apply {
@@ -288,6 +284,15 @@ fun PlayerScreen(
                     },
                     update = { playerView ->
                         playerView.findViewById<TextView>(R.id.tv_title)?.text = title
+
+                        // Bouton restart — recommence la lecture depuis le début
+                        playerView.findViewById<ImageButton>(R.id.btn_restart)?.let { btn ->
+                            btn.imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
+                            btn.setOnClickListener {
+                                viewModel.restartFromBeginning()
+                                exoPlayer.seekTo(0L)
+                            }
+                        }
 
                         // Bouton audio — toujours visible, teinté gris si son désactivé
                         playerView.findViewById<ImageButton>(R.id.btn_audio)?.let { btn ->
@@ -317,15 +322,6 @@ fun PlayerScreen(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                if (resumeMs > 0L && controllerVisible) {
-                    ResumeBanner(
-                        resumeMs = resumeMs,
-                        onRestart = {
-                            viewModel.restartFromBeginning()
-                            exoPlayer.seekTo(0L)
-                        }
-                    )
-                }
             }
             is PlayerUiState.Error -> {
                 ErrorScreen(
@@ -530,32 +526,6 @@ private fun ExitHintBanner(message: String) {
                 )
                 .padding(horizontal = 24.dp, vertical = 12.dp)
         )
-    }
-}
-
-@Composable
-private fun ResumeBanner(resumeMs: Long, onRestart: () -> Unit) {
-    val mins = resumeMs / 60_000
-    val secs = (resumeMs % 60_000) / 1000
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(24.dp)
-            .background(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                shape = RoundedCornerShape(8.dp)
-            )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text(
-            text = "Reprise à %d:%02d".format(mins, secs),
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f)
-        )
-        PrimaryButton(text = "Recommencer", onClick = onRestart)
     }
 }
 

@@ -15,6 +15,18 @@
       android:layout_gravity="bottom"
       android:background="@drawable/player_bottom_gradient"/>
 
+  <!-- Restart — bottom-left, aligned with pill center -->
+  <ImageButton android:id="@+id/btn_restart"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:src="@drawable/exo_icon_repeat_all"
+      android:background="@drawable/player_button_focus"
+      android:padding="10dp"
+      android:layout_gravity="bottom|start"
+      android:layout_marginLeft="32dp"
+      android:layout_marginBottom="32dp"
+      android:focusable="true"/>
+
   <!-- Bottom area: title + progress + pill controls -->
   <LinearLayout android:id="@id/exo_bottom_bar"
       android:layout_width="match_parent"
