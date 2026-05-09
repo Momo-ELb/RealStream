@@ -205,4 +205,34 @@ class TorrentsViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    // ── deleteFromContinueWatching tests ──────────────────────────────────────
+
+    @Test
+    fun `given item in continueWatching when deleteFromContinueWatching called then item removed from list`() = runTest {
+        val item = WatchHistory(fileLink = "https://link/file.mkv", torrentId = "t1", filename = "film.mkv", positionMs = 4200L, durationMs = 10000L, watchedAt = 0L)
+        coEvery { watchHistoryRepository.getRecentInProgress() } returns listOf(item)
+        viewModel = TorrentsViewModel(getTorrents, getTorrentInfo, torrentRepository, metadataRepository, watchHistoryRepository, favoriteRepository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.continueWatching.test {
+            assertEquals(listOf(item), awaitItem())
+            viewModel.deleteFromContinueWatching(item.fileLink)
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(emptyList<WatchHistory>(), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `given item deleted when deleteFromContinueWatching called then repository delete invoked`() = runTest {
+        val item = WatchHistory(fileLink = "https://link/file.mkv", torrentId = "t1", filename = "film.mkv", positionMs = 4200L, durationMs = 10000L, watchedAt = 0L)
+        coEvery { watchHistoryRepository.getRecentInProgress() } returns listOf(item)
+        viewModel = TorrentsViewModel(getTorrents, getTorrentInfo, torrentRepository, metadataRepository, watchHistoryRepository, favoriteRepository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.deleteFromContinueWatching(item.fileLink)
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 1) { watchHistoryRepository.delete(item.fileLink) }
+    }
 }

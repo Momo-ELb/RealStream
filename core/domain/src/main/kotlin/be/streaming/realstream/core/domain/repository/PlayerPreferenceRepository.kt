@@ -10,4 +10,6 @@ interface PlayerPreferenceRepository {
     suspend fun setLanguage(code: String)
     fun getSubtitleLanguage(): Flow<String?>
     suspend fun setSubtitleLanguage(lang: String?)
+    fun hasAcceptedTerms(): Boolean
+    suspend fun setTermsAccepted()
 }

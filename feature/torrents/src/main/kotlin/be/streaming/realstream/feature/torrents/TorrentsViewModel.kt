@@ -152,6 +152,13 @@ class TorrentsViewModel @Inject constructor(
      * Charge la progression de visionnage pour un torrent : itère sur TOUS les links
      * (séries multi-épisodes) et stocke la progression MAX par torrent.id.
      */
+    fun deleteFromContinueWatching(fileLink: String) {
+        viewModelScope.launch {
+            watchHistoryRepository.delete(fileLink)
+            _continueWatching.update { list -> list.filter { it.fileLink != fileLink } }
+        }
+    }
+
     fun requestWatchProgress(torrentId: String, links: List<String>) {
         if (links.isEmpty()) return
         viewModelScope.launch {
