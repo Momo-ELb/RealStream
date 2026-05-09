@@ -2,6 +2,7 @@ package be.streaming.realstream.core.data.repository
 
 import be.streaming.realstream.core.data.local.dao.WatchHistoryDao
 import be.streaming.realstream.core.data.local.entity.WatchHistoryEntity
+import be.streaming.realstream.core.data.tv.WatchNextManager
 import be.streaming.realstream.core.domain.model.WatchHistory
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -14,7 +15,8 @@ import org.junit.Test
 class WatchHistoryRepositoryImplTest {
 
     private val dao: WatchHistoryDao = mockk(relaxed = true)
-    private val repository = WatchHistoryRepositoryImpl(dao)
+    private val watchNext: WatchNextManager = mockk(relaxed = true)
+    private val repository = WatchHistoryRepositoryImpl(dao, watchNext)
 
     @Test
     fun `get maps entity to domain`() = runTest {
@@ -54,8 +56,24 @@ class WatchHistoryRepositoryImplTest {
     }
 
     @Test
+    fun `save syncs to Watch Next`() = runTest {
+        val domain = WatchHistory(
+            fileLink = "link", torrentId = "t1", filename = "f.mkv",
+            positionMs = 500L, durationMs = 1_000L, watchedAt = 99L
+        )
+        repository.save(domain)
+        coVerify { watchNext.upsert(domain) }
+    }
+
+    @Test
     fun `delete delegates to DAO`() = runTest {
         repository.delete("link")
         coVerify { dao.deleteByLink("link") }
+    }
+
+    @Test
+    fun `delete removes from Watch Next`() = runTest {
+        repository.delete("link")
+        coVerify { watchNext.remove("link") }
     }
 }
