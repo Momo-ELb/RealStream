@@ -53,6 +53,7 @@ fun SettingsScreen(
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showLegalDialog by remember { mutableStateOf(false) }
     var showTermsDialog by remember { mutableStateOf(false) }
+    var showChangelogDialog by remember { mutableStateOf(false) }
     val activity = LocalContext.current as? Activity
 
     if (uiState is SettingsViewModel.UiState.LoggedOut) {
@@ -80,6 +81,14 @@ fun SettingsScreen(
             title = stringResource(R.string.terms_title),
             content = stringResource(R.string.terms_content),
             onDismiss = { showTermsDialog = false }
+        )
+    }
+
+    if (showChangelogDialog) {
+        LegalDialog(
+            title = stringResource(R.string.changelog_title),
+            content = stringResource(R.string.changelog_content),
+            onDismiss = { showChangelogDialog = false }
         )
     }
 
@@ -259,6 +268,10 @@ fun SettingsScreen(
                         SecondaryButton(
                             text = stringResource(R.string.settings_terms),
                             onClick = { showTermsDialog = true }
+                        )
+                        SecondaryButton(
+                            text = stringResource(R.string.settings_changelog),
+                            onClick = { showChangelogDialog = true }
                         )
                     }
                 }

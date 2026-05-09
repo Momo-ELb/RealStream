@@ -52,4 +52,10 @@
     <string name="detail_play_episode">&#9658; Lire %s</string>
     <string name="detail_rewatch_episode">&#9658; Revoir %s</string>
     <string name="detail_restart">Recommencer</string>
+    <string name="sort_date">Récent</string>
+    <string name="sort_name">A→Z</string>
+    <string name="sort_size">Taille ↓</string>
+    <string name="settings_changelog">Nouveautés</string>
+    <string name="changelog_title">Nouveautés RealStream</string>
+    <string name="changelog_content">v1.0\n\n• Authentification Real-Debrid\n• Lecteur ExoPlayer intégré avec contrôles TV\n• Historique de visionnage et reprise automatique\n• Navigation entre épisodes\n• Favoris (appui long)\n• Synchronisation Watch Next Android TV\n• Deep link Watch Next vers la vidéo\n• Recherche dans mes torrents\n• Sous-titres avec persistance de la langue\n• Multilangue EN/FR\n• Lecteur externe&#160;: VLC / MX Player</string>
 </resources>

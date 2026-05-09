@@ -52,4 +52,10 @@
     <string name="detail_play_episode">&#9658; Play %s</string>
     <string name="detail_rewatch_episode">&#9658; Rewatch %s</string>
     <string name="detail_restart">Restart</string>
+    <string name="sort_date">Recent</string>
+    <string name="sort_name">A→Z</string>
+    <string name="sort_size">Size ↓</string>
+    <string name="settings_changelog">What\'s new</string>
+    <string name="changelog_title">What\'s new in RealStream</string>
+    <string name="changelog_content">v1.0\n\n• Real-Debrid authentication\n• Built-in ExoPlayer with TV controls\n• Watch history and resume playback\n• Episode navigation\n• Favorites (long press)\n• Android TV Watch Next row sync\n• Deep link from Watch Next to video\n• Torrent search by name\n• Subtitles with language persistence\n• EN/FR multilingual support\n• External player: VLC / MX Player</string>
 </resources>

@@ -6,6 +6,7 @@ import androidx.paging.PagingState
 import be.streaming.realstream.core.data.local.dao.TorrentDao
 import be.streaming.realstream.core.data.local.entity.toEntity
 import be.streaming.realstream.core.domain.model.Torrent
+import be.streaming.realstream.core.domain.model.TorrentSort
 import be.streaming.realstream.core.domain.model.TorrentStatus
 import be.streaming.realstream.core.network.api.RealDebridApiService
 
@@ -30,7 +31,8 @@ internal fun isLikelyVideoTorrent(filename: String): Boolean {
 
 class TorrentPagingSource(
     private val api: RealDebridApiService,
-    private val dao: TorrentDao
+    private val dao: TorrentDao,
+    private val sort: TorrentSort = TorrentSort.DATE_DESC
 ) : PagingSource<Int, Torrent>() {
 
     // Real-Debrid utilise une pagination par `page` (1-indexed). offset=0 déclenche un bug
@@ -78,12 +80,17 @@ class TorrentPagingSource(
                         links = dto.links
                     )
                 }
-            dao.insertAll(torrents.map { it.toEntity() })
+            val sorted = when (sort) {
+                TorrentSort.DATE_DESC -> torrents  // ordre API = newest first
+                TorrentSort.NAME_ASC  -> torrents.sortedBy { it.filename.lowercase() }
+                TorrentSort.SIZE_DESC -> torrents.sortedByDescending { it.bytes }
+            }
+            dao.insertAll(sorted.map { it.toEntity() })
 
             // Si la page est partielle (< loadSize), c'est la dernière → pas de nextKey
-            val nextKey = if (torrents.size < params.loadSize) null else page + 1
+            val nextKey = if (sorted.size < params.loadSize) null else page + 1
             LoadResult.Page(
-                data = torrents,
+                data = sorted,
                 prevKey = if (page == FIRST_PAGE) null else page - 1,
                 nextKey = nextKey
             )

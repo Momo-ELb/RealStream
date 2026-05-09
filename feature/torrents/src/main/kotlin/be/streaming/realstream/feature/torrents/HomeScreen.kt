@@ -8,6 +8,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +54,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.tv.foundation.lazy.list.TvLazyColumn
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import be.streaming.realstream.core.designsystem.component.ErrorScreen
 import be.streaming.realstream.core.designsystem.component.FocusableCard
 import be.streaming.realstream.core.designsystem.component.PosterImage
@@ -61,6 +64,7 @@ import be.streaming.realstream.core.designsystem.component.WatchProgressBar
 import be.streaming.realstream.core.domain.model.toUserMessage
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.Torrent
+import be.streaming.realstream.core.domain.model.TorrentSort
 import be.streaming.realstream.core.domain.model.WatchHistory
 
 private val POSTER_WIDTH  = 160.dp
@@ -81,6 +85,7 @@ fun HomeScreen(
     val favorites        by viewModel.favorites.collectAsStateWithLifecycle()
     val favoriteIds      by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val searchQuery      by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val sortOrder        by viewModel.sortOrder.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     var showExitHint by remember { mutableStateOf(false) }
@@ -197,6 +202,23 @@ fun HomeScreen(
 
                 item(key = "mes_torrents") {
                     SectionBlock(label = stringResource(R.string.home_my_torrents)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(bottom = 12.dp)
+                        ) {
+                            TorrentSort.entries.forEach { sort ->
+                                val label = when (sort) {
+                                    TorrentSort.DATE_DESC -> stringResource(R.string.sort_date)
+                                    TorrentSort.NAME_ASC  -> stringResource(R.string.sort_name)
+                                    TorrentSort.SIZE_DESC -> stringResource(R.string.sort_size)
+                                }
+                                SortChip(
+                                    label = label,
+                                    selected = sortOrder == sort,
+                                    onClick = { viewModel.setSortOrder(sort) }
+                                )
+                            }
+                        }
                         when {
                             torrents.loadState.refresh is LoadState.Loading -> {
                                 Box(
@@ -387,6 +409,24 @@ private fun SearchBar(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SortChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    FocusableCard(
+        onClick = onClick,
+        modifier = Modifier
+            .width(104.dp)
+            .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
     }
 }
 
