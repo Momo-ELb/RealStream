@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
 package be.streaming.realstream.feature.torrents
 
 import android.app.Activity
@@ -9,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,7 +40,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.tv.foundation.lazy.list.TvLazyColumn
-import androidx.tv.foundation.lazy.list.TvLazyRow
 import be.streaming.realstream.core.designsystem.component.ErrorScreen
 import be.streaming.realstream.core.designsystem.component.FocusableCard
 import be.streaming.realstream.core.designsystem.component.PosterImage
@@ -47,7 +50,7 @@ import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.WatchHistory
 
-private val POSTER_WIDTH = 160.dp
+private val POSTER_WIDTH  = 160.dp
 private val POSTER_HEIGHT = 240.dp
 
 @Composable
@@ -57,10 +60,10 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     viewModel: TorrentsViewModel = hiltViewModel()
 ) {
-    val torrents = viewModel.torrentsPager.collectAsLazyPagingItems()
-    val username by viewModel.username.collectAsStateWithLifecycle()
-    val metadataMap by viewModel.metadataByFilename.collectAsStateWithLifecycle()
-    val watchProgress by viewModel.watchProgress.collectAsStateWithLifecycle()
+    val torrents        = viewModel.torrentsPager.collectAsLazyPagingItems()
+    val username        by viewModel.username.collectAsStateWithLifecycle()
+    val metadataMap     by viewModel.metadataByFilename.collectAsStateWithLifecycle()
+    val watchProgress   by viewModel.watchProgress.collectAsStateWithLifecycle()
     val continueWatching by viewModel.continueWatching.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
@@ -110,7 +113,7 @@ fun HomeScreen(
             }
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Contenu scrollable verticalement — chaque section = une TvLazyRow
+            // Contenu scrollable — sections empilées verticalement, items qui s'enroulent
             TvLazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(32.dp),
@@ -119,13 +122,14 @@ fun HomeScreen(
                 if (continueWatching.isNotEmpty()) {
                     item(key = "continue_watching") {
                         SectionBlock(label = "Continuer à regarder") {
-                            TvLazyRow(
-                                modifier = Modifier.height(POSTER_HEIGHT),
+                            FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                contentPadding = PaddingValues(end = 48.dp)
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(end = 48.dp)
                             ) {
-                                items(continueWatching.size) { index ->
-                                    val item = continueWatching[index]
+                                continueWatching.forEach { item ->
                                     ContinueWatchingCard(
                                         watchHistory = item,
                                         metadata = metadataMap[item.filename],
@@ -141,7 +145,12 @@ fun HomeScreen(
                     SectionBlock(label = "Mes torrents") {
                         when {
                             torrents.loadState.refresh is LoadState.Loading -> {
-                                Box(modifier = Modifier.height(POSTER_HEIGHT), contentAlignment = Alignment.Center) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(POSTER_HEIGHT),
+                                    contentAlignment = Alignment.Center
+                                ) {
                                     Text(
                                         text = "Chargement…",
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -153,13 +162,20 @@ fun HomeScreen(
                                 val error = (torrents.loadState.refresh as LoadState.Error).error
                                 ErrorScreen(
                                     message = error.toUserMessage(),
-                                    modifier = Modifier.height(POSTER_HEIGHT),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(POSTER_HEIGHT),
                                     onPrimaryAction = { torrents.retry() },
                                     primaryActionLabel = "Réessayer"
                                 )
                             }
                             torrents.itemCount == 0 -> {
-                                Box(modifier = Modifier.height(POSTER_HEIGHT), contentAlignment = Alignment.Center) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(POSTER_HEIGHT),
+                                    contentAlignment = Alignment.Center
+                                ) {
                                     Text(
                                         text = "Aucun torrent trouvé",
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -168,21 +184,27 @@ fun HomeScreen(
                                 }
                             }
                             else -> {
-                                TvLazyRow(
-                                    modifier = Modifier.height(POSTER_HEIGHT),
+                                FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                    contentPadding = PaddingValues(end = 48.dp)
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(end = 48.dp)
                                 ) {
-                                    items(torrents.itemCount) { index ->
+                                    repeat(torrents.itemCount) { index ->
                                         val torrent = torrents[index]
                                         if (torrent != null) {
                                             TorrentCard(
                                                 torrent = torrent,
                                                 metadata = metadataMap[torrent.filename],
                                                 progressPercent = watchProgress[torrent.id] ?: 0,
-                                                onRequestMetadata = { viewModel.requestMetadata(torrent.filename) },
+                                                onRequestMetadata = {
+                                                    viewModel.requestMetadata(torrent.filename)
+                                                },
                                                 onRequestWatchProgress = {
-                                                    viewModel.requestWatchProgress(torrent.id, torrent.links)
+                                                    viewModel.requestWatchProgress(
+                                                        torrent.id, torrent.links
+                                                    )
                                                 },
                                                 onClick = { onTorrentSelected(torrent.id) }
                                             )
