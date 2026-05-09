@@ -1,7 +1,9 @@
 package be.streaming.realstream.core.metadata.repository
 
+import be.streaming.realstream.core.data.local.dao.MetadataCacheDao
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.metadata.api.TmdbApiService
+import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -21,6 +23,10 @@ class TmdbMetadataRepositoryImplTest {
     private lateinit var api: TmdbApiService
     private lateinit var repository: TmdbMetadataRepositoryImpl
 
+    // relaxed = true : get() retourne null (cache miss), upsert() ne fait rien
+    // → les tests continuent d'exercer le chemin réseau
+    private val cacheDao: MetadataCacheDao = mockk(relaxed = true)
+
     @Before
     fun setUp() {
         mockWebServer = MockWebServer()
@@ -30,7 +36,7 @@ class TmdbMetadataRepositoryImplTest {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(TmdbApiService::class.java)
-        repository = TmdbMetadataRepositoryImpl(api)
+        repository = TmdbMetadataRepositoryImpl(api, cacheDao)
     }
 
     @After
