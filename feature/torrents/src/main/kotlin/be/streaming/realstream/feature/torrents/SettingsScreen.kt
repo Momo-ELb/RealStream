@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import be.streaming.realstream.feature.torrents.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,9 +49,27 @@ fun SettingsScreen(
     val preferredPlayer by viewModel.preferredPlayer.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showLegalDialog by remember { mutableStateOf(false) }
+    var showTermsDialog by remember { mutableStateOf(false) }
 
     if (uiState is SettingsViewModel.UiState.LoggedOut) {
         LaunchedEffect(Unit) { onLogout() }
+    }
+
+    if (showLegalDialog) {
+        LegalDialog(
+            title = stringResource(R.string.legal_title),
+            content = stringResource(R.string.legal_content),
+            onDismiss = { showLegalDialog = false }
+        )
+    }
+
+    if (showTermsDialog) {
+        LegalDialog(
+            title = stringResource(R.string.terms_title),
+            content = stringResource(R.string.terms_content),
+            onDismiss = { showTermsDialog = false }
+        )
     }
 
     if (showLogoutDialog) {
@@ -220,8 +241,14 @@ fun SettingsScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        SecondaryButton(text = stringResource(R.string.settings_legal), onClick = {})
-                        SecondaryButton(text = stringResource(R.string.settings_terms), onClick = {})
+                        SecondaryButton(
+                            text = stringResource(R.string.settings_legal),
+                            onClick = { showLegalDialog = true }
+                        )
+                        SecondaryButton(
+                            text = stringResource(R.string.settings_terms),
+                            onClick = { showTermsDialog = true }
+                        )
                     }
                 }
 
@@ -289,6 +316,54 @@ private fun SectionCard(
             )
             Spacer(modifier = Modifier.height(16.dp))
             content()
+        }
+    }
+}
+
+@Composable
+private fun LegalDialog(
+    title: String,
+    content: String,
+    onDismiss: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            modifier = Modifier
+                .widthIn(max = 800.dp)
+                .heightIn(max = 560.dp)
+        ) {
+            Column(modifier = Modifier.padding(32.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(20.dp))
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = content,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        lineHeight = MaterialTheme.typography.bodyMedium.fontSize * 1.6f
+                    )
+                }
+                Spacer(Modifier.height(24.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    PrimaryButton(
+                        text = stringResource(R.string.dialog_close),
+                        onClick = onDismiss
+                    )
+                }
+            }
         }
     }
 }
