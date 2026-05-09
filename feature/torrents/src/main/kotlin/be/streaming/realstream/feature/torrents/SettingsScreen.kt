@@ -44,6 +44,7 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val preferredPlayer by viewModel.preferredPlayer.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
     var showLogoutDialog by remember { mutableStateOf(false) }
 
     if (uiState is SettingsViewModel.UiState.LoggedOut) {
@@ -174,6 +175,37 @@ fun SettingsScreen(
                             subtitle = "com.mxtech.videoplayer",
                             selected = preferredPlayer == PreferredPlayer.MX_PLAYER,
                             onClick = { viewModel.setPreferredPlayer(PreferredPlayer.MX_PLAYER) }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                SectionCard(title = stringResource(R.string.settings_section_language)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        PlayerOption(
+                            modifier = Modifier.weight(1f),
+                            label = stringResource(R.string.settings_language_system),
+                            subtitle = "",
+                            selected = language == "system",
+                            onClick = { viewModel.setLanguage("system") }
+                        )
+                        PlayerOption(
+                            modifier = Modifier.weight(1f),
+                            label = stringResource(R.string.settings_language_en),
+                            subtitle = "",
+                            selected = language == "en",
+                            onClick = { viewModel.setLanguage("en") }
+                        )
+                        PlayerOption(
+                            modifier = Modifier.weight(1f),
+                            label = stringResource(R.string.settings_language_fr),
+                            subtitle = "",
+                            selected = language == "fr",
+                            onClick = { viewModel.setLanguage("fr") }
                         )
                     }
                 }

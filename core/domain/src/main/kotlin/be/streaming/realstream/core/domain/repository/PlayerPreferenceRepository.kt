@@ -6,4 +6,6 @@ import kotlinx.coroutines.flow.Flow
 interface PlayerPreferenceRepository {
     fun getPreferredPlayer(): Flow<PreferredPlayer>
     suspend fun setPreferredPlayer(player: PreferredPlayer)
+    fun getLanguage(): Flow<String>
+    suspend fun setLanguage(code: String)
 }

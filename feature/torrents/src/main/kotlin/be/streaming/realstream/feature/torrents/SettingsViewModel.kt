@@ -37,6 +37,10 @@ class SettingsViewModel @Inject constructor(
         .getPreferredPlayer()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PreferredPlayer.EXOPLAYER)
 
+    val language: StateFlow<String> = playerPreferenceRepository
+        .getLanguage()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "system")
+
     init {
         viewModelScope.launch {
             streamRepository.getUser().fold(
@@ -48,6 +52,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setPreferredPlayer(player: PreferredPlayer) {
         viewModelScope.launch { playerPreferenceRepository.setPreferredPlayer(player) }
+    }
+
+    fun setLanguage(code: String) {
+        viewModelScope.launch { playerPreferenceRepository.setLanguage(code) }
     }
 
     fun logout() {

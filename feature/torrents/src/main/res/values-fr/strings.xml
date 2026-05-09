@@ -24,6 +24,10 @@
     <string name="settings_player_default">Lecteur par défaut</string>
     <string name="settings_player_built_in">Intégré</string>
     <string name="settings_player_selected">&#10003; Sélectionné</string>
+    <string name="settings_section_language">Langue</string>
+    <string name="settings_language_system">Langue du système</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_fr">Français</string>
     <string name="settings_section_about">À propos</string>
     <string name="settings_version">RealStream v1.0</string>
     <string name="settings_legal">Mentions légales</string>
