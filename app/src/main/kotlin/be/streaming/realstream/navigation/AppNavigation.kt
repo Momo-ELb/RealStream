@@ -32,9 +32,9 @@ sealed class Screen(val route: String) {
         fun createRoute(id: String) = "torrent/$id"
     }
     object Settings : Screen("settings")
-    object Player : Screen("player?link={link}&title={title}") {
-        fun createRoute(link: String, title: String) =
-            "player?link=${URLEncoder.encode(link, "UTF-8")}&title=${URLEncoder.encode(title, "UTF-8")}"
+    object Player : Screen("player?link={link}&title={title}&torrentId={torrentId}") {
+        fun createRoute(link: String, title: String, torrentId: String = "") =
+            "player?link=${URLEncoder.encode(link, "UTF-8")}&title=${URLEncoder.encode(title, "UTF-8")}&torrentId=${URLEncoder.encode(torrentId, "UTF-8")}"
     }
 }
 
@@ -52,21 +52,21 @@ fun AppNavigation(
     val context = LocalContext.current
     val startDestination = if (isAuthenticated) Screen.Home.route else Screen.Auth.route
 
-    fun playVideo(link: String, title: String) {
+    fun playVideo(link: String, title: String, torrentId: String = "") {
         when (preferredPlayer) {
             PreferredPlayer.EXOPLAYER ->
-                navController.navigate(Screen.Player.createRoute(link, title))
+                navController.navigate(Screen.Player.createRoute(link, title, torrentId))
 
             PreferredPlayer.VLC ->
                 launchExternalPlayer(context, link, VLC_PACKAGES) {
                     Toast.makeText(context, "VLC n'est pas installé", Toast.LENGTH_SHORT).show()
-                    navController.navigate(Screen.Player.createRoute(link, title))
+                    navController.navigate(Screen.Player.createRoute(link, title, torrentId))
                 }
 
             PreferredPlayer.MX_PLAYER ->
                 launchExternalPlayer(context, link, MX_PACKAGES) {
                     Toast.makeText(context, "MX Player n'est pas installé", Toast.LENGTH_SHORT).show()
-                    navController.navigate(Screen.Player.createRoute(link, title))
+                    navController.navigate(Screen.Player.createRoute(link, title, torrentId))
                 }
         }
     }
@@ -114,7 +114,7 @@ fun AppNavigation(
             val torrentId = backStackEntry.arguments?.getString("torrentId") ?: return@composable
             TorrentDetailScreen(
                 torrentId = torrentId,
-                onPlayFile = { link, title -> playVideo(link, title) },
+                onPlayFile = { link, title, tid -> playVideo(link, title, tid) },
                 onBack = { navController.popBackStack() }
             )
         }
@@ -123,7 +123,8 @@ fun AppNavigation(
             route = Screen.Player.route,
             arguments = listOf(
                 navArgument("link") { type = NavType.StringType },
-                navArgument("title") { type = NavType.StringType; defaultValue = "" }
+                navArgument("title") { type = NavType.StringType; defaultValue = "" },
+                navArgument("torrentId") { type = NavType.StringType; defaultValue = "" }
             )
         ) { backStackEntry ->
             val link = URLDecoder.decode(
@@ -132,10 +133,14 @@ fun AppNavigation(
             val title = URLDecoder.decode(
                 backStackEntry.arguments?.getString("title") ?: "", "UTF-8"
             )
+            val torrentId = URLDecoder.decode(
+                backStackEntry.arguments?.getString("torrentId") ?: "", "UTF-8"
+            )
             PlayerScreen(
                 torrentLink = link,
                 title = title,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                torrentId = torrentId
             )
         }
     }

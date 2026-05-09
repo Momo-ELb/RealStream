@@ -45,7 +45,7 @@ import be.streaming.realstream.core.domain.model.WatchHistory
 @Composable
 fun TorrentDetailScreen(
     torrentId: String,
-    onPlayFile: (link: String, title: String) -> Unit,
+    onPlayFile: (link: String, title: String, torrentId: String) -> Unit,
     onBack: () -> Unit,
     viewModel: TorrentsViewModel = hiltViewModel()
 ) {
@@ -87,7 +87,7 @@ fun TorrentDetailScreen(
                     torrent = state.torrent,
                     metadata = metadata,
                     watchHistory = watchHistory,
-                    onPlayFile = onPlayFile,
+                    onPlayFile = { link, title -> onPlayFile(link, title, state.torrent.id) },
                     onBack = onBack
                 )
             }

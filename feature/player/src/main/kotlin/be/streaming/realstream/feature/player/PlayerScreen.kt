@@ -145,10 +145,14 @@ fun PlayerScreen(
     torrentLink: String,
     title: String,
     onBack: () -> Unit,
+    torrentId: String = "",
     viewModel: PlayerViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val streamUrl by viewModel.streamUrl.collectAsStateWithLifecycle()
+    val hasPreviousEpisode by viewModel.hasPreviousEpisode.collectAsStateWithLifecycle()
+    val hasNextEpisode by viewModel.hasNextEpisode.collectAsStateWithLifecycle()
+    val currentTitle by viewModel.currentTitle.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     val isPlaying = uiState is PlayerUiState.Ready || uiState is PlayerUiState.Idle
@@ -201,6 +205,10 @@ fun PlayerScreen(
     }
 
     LaunchedEffect(Unit) { viewModel.loadStream(torrentLink, title) }
+
+    LaunchedEffect(torrentId, torrentLink) {
+        viewModel.loadEpisodeContext(torrentId, torrentLink)
+    }
 
     LaunchedEffect(streamUrl) {
         streamUrl?.let { url ->
@@ -283,7 +291,9 @@ fun PlayerScreen(
                         }
                     },
                     update = { playerView ->
-                        playerView.findViewById<TextView>(R.id.tv_title)?.text = title
+                        // Affiche le titre courant — se met à jour lors de la navigation entre épisodes
+                        playerView.findViewById<TextView>(R.id.tv_title)?.text =
+                            currentTitle.ifBlank { title }
 
                         // Bouton restart — recommence la lecture depuis le début
                         playerView.findViewById<ImageButton>(R.id.btn_restart)?.let { btn ->
@@ -317,6 +327,20 @@ fun PlayerScreen(
                                 trackPanelTarget = TrackPanelTarget.SUBTITLE
                                 showTrackPanel = true
                             }
+                        }
+
+                        // Bouton épisode précédent — visible si hasPreviousEpisode
+                        playerView.findViewById<ImageButton>(R.id.btn_prev_ep)?.let { btn ->
+                            btn.visibility = if (hasPreviousEpisode) View.VISIBLE else View.GONE
+                            btn.imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
+                            btn.setOnClickListener { viewModel.navigateToPreviousEpisode() }
+                        }
+
+                        // Bouton épisode suivant — visible si hasNextEpisode
+                        playerView.findViewById<ImageButton>(R.id.btn_next_ep)?.let { btn ->
+                            btn.visibility = if (hasNextEpisode) View.VISIBLE else View.GONE
+                            btn.imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
+                            btn.setOnClickListener { viewModel.navigateToNextEpisode() }
                         }
                     },
                     modifier = Modifier.fillMaxSize()
