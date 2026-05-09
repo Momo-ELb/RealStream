@@ -8,6 +8,8 @@
     <string name="home_loading">Chargement&#8230;</string>
     <string name="home_no_torrents">Aucun torrent trouvé</string>
     <string name="home_back_to_exit">Appuyez à nouveau sur Retour pour quitter RealStream</string>
+    <string name="home_search_hint">Chercher dans mes torrents…</string>
+    <string name="home_no_search_results">Aucun résultat pour « %s »</string>
     <string name="settings_title">Paramètres</string>
     <string name="settings_logout_confirm_title">Se déconnecter&#160;?</string>
     <string name="settings_logout_confirm_body">Votre compte sera oublié.</string>

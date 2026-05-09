@@ -4,6 +4,8 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
+import androidx.paging.filter
+import androidx.paging.map
 import be.streaming.realstream.core.domain.model.Favorite
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.WatchHistory
@@ -20,6 +22,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -29,6 +34,7 @@ import javax.inject.Inject
 
 private const val TAG = "TorrentsViewModel"
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TorrentsViewModel @Inject constructor(
     getTorrents: GetTorrentsUseCase,
@@ -39,7 +45,19 @@ class TorrentsViewModel @Inject constructor(
     private val favoriteRepository: FavoriteRepository
 ) : ViewModel() {
 
-    val torrentsPager = getTorrents().cachedIn(viewModelScope)
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    val torrentsPager = _searchQuery
+        .flatMapLatest { query ->
+            getTorrents().map { pagingData ->
+                if (query.isBlank()) pagingData
+                else pagingData.filter { it.filename.contains(query, ignoreCase = true) }
+            }
+        }
+        .cachedIn(viewModelScope)
+
+    fun setSearchQuery(query: String) { _searchQuery.value = query }
 
     private val _username = MutableStateFlow<String?>(null)
     val username: StateFlow<String?> = _username.asStateFlow()
