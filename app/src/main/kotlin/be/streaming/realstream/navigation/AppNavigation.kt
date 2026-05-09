@@ -7,8 +7,10 @@ import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
@@ -53,6 +55,7 @@ fun AppNavigation(
     val preferredPlayer by mainViewModel.preferredPlayer.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val startDestination = if (isAuthenticated) Screen.Home.route else Screen.Auth.route
 
     LaunchedEffect(isAuthenticated, initialPlayLink) {
@@ -61,22 +64,29 @@ fun AppNavigation(
         }
     }
 
+    fun playExternal(link: String, title: String, torrentId: String, packages: List<String>, appName: String) {
+        coroutineScope.launch {
+            val streamUrl = mainViewModel.resolveStreamUrl(link)
+            if (streamUrl != null) {
+                launchExternalPlayer(context, streamUrl, packages) {
+                    Toast.makeText(context, "$appName n'est pas installé", Toast.LENGTH_SHORT).show()
+                    navController.navigate(Screen.Player.createRoute(link, title, torrentId))
+                }
+            } else {
+                // résolution échouée → fallback ExoPlayer
+                navController.navigate(Screen.Player.createRoute(link, title, torrentId))
+            }
+        }
+    }
+
     fun playVideo(link: String, title: String, torrentId: String = "") {
         when (preferredPlayer) {
             PreferredPlayer.EXOPLAYER ->
                 navController.navigate(Screen.Player.createRoute(link, title, torrentId))
-
             PreferredPlayer.VLC ->
-                launchExternalPlayer(context, link, VLC_PACKAGES) {
-                    Toast.makeText(context, "VLC n'est pas installé", Toast.LENGTH_SHORT).show()
-                    navController.navigate(Screen.Player.createRoute(link, title, torrentId))
-                }
-
+                playExternal(link, title, torrentId, VLC_PACKAGES, "VLC")
             PreferredPlayer.MX_PLAYER ->
-                launchExternalPlayer(context, link, MX_PACKAGES) {
-                    Toast.makeText(context, "MX Player n'est pas installé", Toast.LENGTH_SHORT).show()
-                    navController.navigate(Screen.Player.createRoute(link, title, torrentId))
-                }
+                playExternal(link, title, torrentId, MX_PACKAGES, "MX Player")
         }
     }
 
