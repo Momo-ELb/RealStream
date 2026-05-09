@@ -46,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import be.streaming.realstream.feature.player.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -145,10 +147,14 @@ fun PlayerScreen(
     torrentLink: String,
     title: String,
     onBack: () -> Unit,
+    torrentId: String = "",
     viewModel: PlayerViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val streamUrl by viewModel.streamUrl.collectAsStateWithLifecycle()
+    val hasPreviousEpisode by viewModel.hasPreviousEpisode.collectAsStateWithLifecycle()
+    val hasNextEpisode by viewModel.hasNextEpisode.collectAsStateWithLifecycle()
+    val currentTitle by viewModel.currentTitle.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     val isPlaying = uiState is PlayerUiState.Ready || uiState is PlayerUiState.Idle
@@ -201,6 +207,10 @@ fun PlayerScreen(
     }
 
     LaunchedEffect(Unit) { viewModel.loadStream(torrentLink, title) }
+
+    LaunchedEffect(torrentId, torrentLink) {
+        viewModel.loadEpisodeContext(torrentId, torrentLink)
+    }
 
     LaunchedEffect(streamUrl) {
         streamUrl?.let { url ->
@@ -258,7 +268,7 @@ fun PlayerScreen(
             is PlayerUiState.Loading -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "Chargement de « ${state.title} »…",
+                        text = stringResource(R.string.player_loading, state.title),
                         color = MaterialTheme.colorScheme.onBackground,
                         style = MaterialTheme.typography.titleLarge
                     )
@@ -283,7 +293,9 @@ fun PlayerScreen(
                         }
                     },
                     update = { playerView ->
-                        playerView.findViewById<TextView>(R.id.tv_title)?.text = title
+                        // Affiche le titre courant — se met à jour lors de la navigation entre épisodes
+                        playerView.findViewById<TextView>(R.id.tv_title)?.text =
+                            currentTitle.ifBlank { title }
 
                         // Bouton restart — recommence la lecture depuis le début
                         playerView.findViewById<ImageButton>(R.id.btn_restart)?.let { btn ->
@@ -318,6 +330,20 @@ fun PlayerScreen(
                                 showTrackPanel = true
                             }
                         }
+
+                        // Bouton épisode précédent — visible si hasPreviousEpisode
+                        playerView.findViewById<ImageButton>(R.id.btn_prev_ep)?.let { btn ->
+                            btn.visibility = if (hasPreviousEpisode) View.VISIBLE else View.GONE
+                            btn.imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
+                            btn.setOnClickListener { viewModel.navigateToPreviousEpisode() }
+                        }
+
+                        // Bouton épisode suivant — visible si hasNextEpisode
+                        playerView.findViewById<ImageButton>(R.id.btn_next_ep)?.let { btn ->
+                            btn.visibility = if (hasNextEpisode) View.VISIBLE else View.GONE
+                            btn.imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
+                            btn.setOnClickListener { viewModel.navigateToNextEpisode() }
+                        }
                     },
                     modifier = Modifier.fillMaxSize()
                 )
@@ -329,9 +355,7 @@ fun PlayerScreen(
                     onPrimaryAction = if (state.canRetry) {
                         { viewModel.retry(torrentLink, title) }
                     } else null,
-                    primaryActionLabel = "Réessayer",
-                    onSecondaryAction = onBack,
-                    secondaryActionLabel = "Retour"
+                    onSecondaryAction = onBack
                 )
             }
             else -> Unit
@@ -389,7 +413,7 @@ fun PlayerScreen(
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            ExitHintBanner("Appuyez à nouveau sur Retour pour quitter la lecture")
+            ExitHintBanner(stringResource(R.string.player_back_to_exit))
         }
     }
 }
@@ -406,7 +430,7 @@ private fun TrackSelectorPanel(
     onSelectSubtitle: (TrackInfo?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val panelTitle = if (target == TrackPanelTarget.AUDIO) "Audio" else "Sous-titres"
+    val panelTitle = if (target == TrackPanelTarget.AUDIO) stringResource(R.string.player_panel_audio) else stringResource(R.string.player_panel_subtitles)
     Box(
         modifier = Modifier
             .fillMaxHeight()
@@ -428,7 +452,7 @@ private fun TrackSelectorPanel(
             when (target) {
                 TrackPanelTarget.AUDIO -> {
                     TrackOptionItem(
-                        label = "Désactiver le son",
+                        label = stringResource(R.string.player_audio_disable),
                         selected = audioDisabled,
                         onClick = onDisableAudio
                     )
@@ -442,7 +466,7 @@ private fun TrackSelectorPanel(
                 }
                 TrackPanelTarget.SUBTITLE -> {
                     TrackOptionItem(
-                        label = "Désactivés",
+                        label = stringResource(R.string.player_subtitles_off),
                         selected = !subtitlesActive,
                         onClick = { onSelectSubtitle(null) }
                     )
@@ -459,7 +483,7 @@ private fun TrackSelectorPanel(
             Spacer(Modifier.height(16.dp))
             FocusableCard(onClick = onDismiss) {
                 Text(
-                    text = "Fermer",
+                    text = stringResource(R.string.player_close),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)

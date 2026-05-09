@@ -3,8 +3,12 @@ package be.streaming.realstream.feature.player
 import app.cash.turbine.test
 import be.streaming.realstream.core.domain.model.StreamLink
 import be.streaming.realstream.core.domain.model.WatchHistory
+import be.streaming.realstream.core.domain.model.Torrent
+import be.streaming.realstream.core.domain.model.TorrentFile
+import be.streaming.realstream.core.domain.model.TorrentStatus
 import be.streaming.realstream.core.domain.usecase.DeleteWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.GetStreamUrlUseCase
+import be.streaming.realstream.core.domain.usecase.GetTorrentInfoUseCase
 import be.streaming.realstream.core.domain.usecase.GetWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.SaveWatchProgressUseCase
 import io.mockk.coEvery
@@ -32,6 +36,7 @@ class PlayerViewModelTest {
     private val getWatchProgress: GetWatchProgressUseCase = mockk()
     private val saveWatchProgress: SaveWatchProgressUseCase = mockk(relaxed = true)
     private val deleteWatchProgress: DeleteWatchProgressUseCase = mockk(relaxed = true)
+    private val getTorrentInfo: GetTorrentInfoUseCase = mockk()
     private lateinit var viewModel: PlayerViewModel
 
     private val fakeStreamLink = StreamLink(
@@ -52,7 +57,8 @@ class PlayerViewModelTest {
             getStreamUrl = getStreamUrl,
             getWatchProgress = getWatchProgress,
             saveWatchProgress = saveWatchProgress,
-            deleteWatchProgress = deleteWatchProgress
+            deleteWatchProgress = deleteWatchProgress,
+            getTorrentInfo = getTorrentInfo
         )
     }
 
@@ -194,5 +200,154 @@ class PlayerViewModelTest {
 
         assertEquals(0L, (viewModel.uiState.value as PlayerUiState.Ready).resumePositionMs)
         coVerify { deleteWatchProgress("link") }
+    }
+
+    // ── Episode navigation tests ───────────────────────────────────────────────
+
+    private fun fakeTorrent(links: List<String>, fileNames: List<String>): Torrent {
+        val files = fileNames.mapIndexed { idx, name ->
+            TorrentFile(id = idx + 1, path = name, bytes = 1_000L, selected = true)
+        }
+        return Torrent(
+            id = "t1",
+            hash = "abc",
+            filename = "Series.S01",
+            bytes = 3_000L,
+            links = links,
+            files = files,
+            status = TorrentStatus.DOWNLOADED,
+            progress = 100,
+            seeders = 5,
+            speed = 0L,
+            added = ""
+        )
+    }
+
+    @Test
+    fun `loadEpisodeContext sets hasPreviousEpisode and hasNextEpisode correctly`() = runTest {
+        val links = listOf("link1", "link2", "link3")
+        val names = listOf("S01E01.mkv", "S01E02.mkv", "S01E03.mkv")
+        coEvery { getTorrentInfo("t1") } returns Result.success(fakeTorrent(links, names))
+
+        viewModel.loadEpisodeContext("t1", "link1")
+        advanceUntilIdle()
+
+        // First episode: no previous, has next
+        assertEquals(false, viewModel.hasPreviousEpisode.value)
+        assertEquals(true, viewModel.hasNextEpisode.value)
+    }
+
+    @Test
+    fun `loadEpisodeContext on middle episode exposes both prev and next`() = runTest {
+        val links = listOf("link1", "link2", "link3")
+        val names = listOf("S01E01.mkv", "S01E02.mkv", "S01E03.mkv")
+        coEvery { getTorrentInfo("t1") } returns Result.success(fakeTorrent(links, names))
+
+        viewModel.loadEpisodeContext("t1", "link2")
+        advanceUntilIdle()
+
+        assertEquals(true, viewModel.hasPreviousEpisode.value)
+        assertEquals(true, viewModel.hasNextEpisode.value)
+    }
+
+    @Test
+    fun `loadEpisodeContext on last episode has prev but no next`() = runTest {
+        val links = listOf("link1", "link2", "link3")
+        val names = listOf("S01E01.mkv", "S01E02.mkv", "S01E03.mkv")
+        coEvery { getTorrentInfo("t1") } returns Result.success(fakeTorrent(links, names))
+
+        viewModel.loadEpisodeContext("t1", "link3")
+        advanceUntilIdle()
+
+        assertEquals(true, viewModel.hasPreviousEpisode.value)
+        assertEquals(false, viewModel.hasNextEpisode.value)
+    }
+
+    @Test
+    fun `loadEpisodeContext with blank torrentId is a no-op`() = runTest {
+        viewModel.loadEpisodeContext("", "link1")
+        advanceUntilIdle()
+
+        assertEquals(false, viewModel.hasPreviousEpisode.value)
+        assertEquals(false, viewModel.hasNextEpisode.value)
+        coVerify(exactly = 0) { getTorrentInfo(any()) }
+    }
+
+    @Test
+    fun `navigateToNextEpisode loads the next episode stream`() = runTest {
+        val links = listOf("link1", "link2")
+        val names = listOf("S01E01.mkv", "S01E02.mkv")
+        val torrent = fakeTorrent(links, names)
+        coEvery { getTorrentInfo("t1") } returns Result.success(torrent)
+        coEvery { getStreamUrl("link1") } returns Result.success(fakeStreamLink)
+        coEvery { getStreamUrl("link2") } returns Result.success(
+            fakeStreamLink.copy(filename = "S01E02.mkv", download = "https://cdn.rd.com/ep2.mp4")
+        )
+
+        viewModel.loadEpisodeContext("t1", "link1")
+        advanceUntilIdle()
+        assertEquals(true, viewModel.hasNextEpisode.value)
+
+        viewModel.navigateToNextEpisode()
+        advanceUntilIdle()
+
+        // After navigating to next, hasPreviousEpisode is true, hasNextEpisode is false
+        assertEquals(true, viewModel.hasPreviousEpisode.value)
+        assertEquals(false, viewModel.hasNextEpisode.value)
+        assertEquals("S01E02.mkv", viewModel.currentTitle.value)
+    }
+
+    @Test
+    fun `onPlaybackEnded auto-advances to next episode when available`() = runTest {
+        val links = listOf("link1", "link2")
+        val names = listOf("S01E01.mkv", "S01E02.mkv")
+        coEvery { getTorrentInfo("t1") } returns Result.success(fakeTorrent(links, names))
+        coEvery { getStreamUrl("link1") } returns Result.success(fakeStreamLink)
+        coEvery { getStreamUrl("link2") } returns Result.success(
+            fakeStreamLink.copy(filename = "S01E02.mkv", download = "https://cdn.rd.com/ep2.mp4")
+        )
+
+        viewModel.loadStream("link1", "S01E01.mkv")
+        viewModel.loadEpisodeContext("t1", "link1")
+        advanceUntilIdle()
+
+        viewModel.onPlaybackEnded()
+        advanceUntilIdle()
+
+        // State should not be Ended — it should be Loading then Ready for ep2
+        assertTrue(viewModel.uiState.value is PlayerUiState.Ready)
+        assertEquals("S01E02.mkv", viewModel.currentTitle.value)
+    }
+
+    @Test
+    fun `onPlaybackEnded emits Ended when no next episode`() = runTest {
+        // No torrent context loaded — episode list is empty, so Ended is emitted
+        coEvery { getStreamUrl("link") } returns Result.success(fakeStreamLink)
+        viewModel.loadStream("link", "Movie.mkv")
+        advanceUntilIdle()
+
+        viewModel.onPlaybackEnded()
+        advanceUntilIdle()
+
+        assertEquals(PlayerUiState.Ended, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `currentTitle updates when navigating between episodes`() = runTest {
+        val links = listOf("link1", "link2")
+        val names = listOf("S01E01.mkv", "S01E02.mkv")
+        coEvery { getTorrentInfo("t1") } returns Result.success(fakeTorrent(links, names))
+        coEvery { getStreamUrl(any()) } returns Result.success(fakeStreamLink)
+
+        viewModel.loadStream("link1", "S01E01.mkv")
+        advanceUntilIdle()
+        assertEquals("S01E01.mkv", viewModel.currentTitle.value)
+
+        viewModel.loadEpisodeContext("t1", "link1")
+        advanceUntilIdle()
+        viewModel.navigateToNextEpisode()
+        advanceUntilIdle()
+
+        assertEquals("S01E02.mkv", viewModel.currentTitle.value)
     }
 }

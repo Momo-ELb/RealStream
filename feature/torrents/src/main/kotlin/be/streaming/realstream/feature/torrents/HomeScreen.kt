@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import be.streaming.realstream.feature.torrents.R
 import kotlinx.coroutines.delay
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,11 +64,13 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     viewModel: TorrentsViewModel = hiltViewModel()
 ) {
-    val torrents        = viewModel.torrentsPager.collectAsLazyPagingItems()
-    val username        by viewModel.username.collectAsStateWithLifecycle()
-    val metadataMap     by viewModel.metadataByFilename.collectAsStateWithLifecycle()
-    val watchProgress   by viewModel.watchProgress.collectAsStateWithLifecycle()
+    val torrents         = viewModel.torrentsPager.collectAsLazyPagingItems()
+    val username         by viewModel.username.collectAsStateWithLifecycle()
+    val metadataMap      by viewModel.metadataByFilename.collectAsStateWithLifecycle()
+    val watchProgress    by viewModel.watchProgress.collectAsStateWithLifecycle()
     val continueWatching by viewModel.continueWatching.collectAsStateWithLifecycle()
+    val favorites        by viewModel.favorites.collectAsStateWithLifecycle()
+    val favoriteIds      by viewModel.favoriteIds.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     var showExitHint by remember { mutableStateOf(false) }
@@ -104,12 +110,12 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = if (username != null) "Connecte : $username" else "Mes torrents",
+                        text = if (username != null) stringResource(R.string.home_connected_as, username!!) else stringResource(R.string.home_my_torrents),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
-                SecondaryButton(text = "Parametres", onClick = onOpenSettings)
+                SecondaryButton(text = stringResource(R.string.home_settings), onClick = onOpenSettings)
             }
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -119,9 +125,37 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(32.dp),
                 contentPadding = PaddingValues(bottom = 48.dp)
             ) {
+                if (favorites.isNotEmpty()) {
+                    item(key = "mes_favoris") {
+                        SectionBlock(label = stringResource(R.string.home_favorites)) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(end = 48.dp)
+                            ) {
+                                favorites.forEach { fav ->
+                                    FavoriteCard(
+                                        filename = fav.filename,
+                                        metadata = metadataMap[fav.filename],
+                                        onRequestMetadata = {
+                                            viewModel.requestMetadata(fav.filename)
+                                        },
+                                        onClick = { onTorrentSelected(fav.torrentId) },
+                                        onToggleFavorite = {
+                                            viewModel.toggleFavorite(fav.torrentId, fav.filename)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 if (continueWatching.isNotEmpty()) {
                     item(key = "continue_watching") {
-                        SectionBlock(label = "Continuer à regarder") {
+                        SectionBlock(label = stringResource(R.string.home_continue_watching)) {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -142,7 +176,7 @@ fun HomeScreen(
                 }
 
                 item(key = "mes_torrents") {
-                    SectionBlock(label = "Mes torrents") {
+                    SectionBlock(label = stringResource(R.string.home_my_torrents)) {
                         when {
                             torrents.loadState.refresh is LoadState.Loading -> {
                                 Box(
@@ -152,7 +186,7 @@ fun HomeScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = "Chargement…",
+                                        text = stringResource(R.string.home_loading),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         style = MaterialTheme.typography.bodyLarge
                                     )
@@ -165,8 +199,7 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(POSTER_HEIGHT),
-                                    onPrimaryAction = { torrents.retry() },
-                                    primaryActionLabel = "Réessayer"
+                                    onPrimaryAction = { torrents.retry() }
                                 )
                             }
                             torrents.itemCount == 0 -> {
@@ -177,7 +210,7 @@ fun HomeScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = "Aucun torrent trouvé",
+                                        text = stringResource(R.string.home_no_torrents),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         style = MaterialTheme.typography.bodyLarge
                                     )
@@ -198,6 +231,7 @@ fun HomeScreen(
                                                 torrent = torrent,
                                                 metadata = metadataMap[torrent.filename],
                                                 progressPercent = watchProgress[torrent.id] ?: 0,
+                                                isFavorite = torrent.id in favoriteIds,
                                                 onRequestMetadata = {
                                                     viewModel.requestMetadata(torrent.filename)
                                                 },
@@ -206,7 +240,12 @@ fun HomeScreen(
                                                         torrent.id, torrent.links
                                                     )
                                                 },
-                                                onClick = { onTorrentSelected(torrent.id) }
+                                                onClick = { onTorrentSelected(torrent.id) },
+                                                onToggleFavorite = {
+                                                    viewModel.toggleFavorite(
+                                                        torrent.id, torrent.filename
+                                                    )
+                                                }
                                             )
                                         }
                                     }
@@ -231,7 +270,7 @@ fun HomeScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Appuyez à nouveau sur Retour pour quitter RealStream",
+                    text = stringResource(R.string.home_back_to_exit),
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier
@@ -286,15 +325,18 @@ fun TorrentCard(
     torrent: Torrent,
     metadata: MediaMetadata?,
     progressPercent: Int,
+    isFavorite: Boolean = false,
     onRequestMetadata: () -> Unit,
     onRequestWatchProgress: () -> Unit,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit = {}
 ) {
     LaunchedEffect(torrent.filename) { onRequestMetadata() }
     LaunchedEffect(torrent.id) { onRequestWatchProgress() }
 
     FocusableCard(
         onClick = onClick,
+        onLongClick = onToggleFavorite,
         modifier = Modifier.size(width = POSTER_WIDTH, height = POSTER_HEIGHT)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -309,6 +351,48 @@ fun TorrentCard(
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
+            // Indicateur favori — toujours visible, étoile pleine si favori
+            Text(
+                text = if (isFavorite) "★" else "☆",
+                color = if (isFavorite) Color(0xFFFFD700) else Color.White.copy(alpha = 0.6f),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun FavoriteCard(
+    filename: String,
+    metadata: MediaMetadata?,
+    onRequestMetadata: () -> Unit,
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
+    LaunchedEffect(filename) { onRequestMetadata() }
+
+    FocusableCard(
+        onClick = onClick,
+        onLongClick = onToggleFavorite,
+        modifier = Modifier.size(width = POSTER_WIDTH, height = POSTER_HEIGHT)
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            PosterImage(
+                posterUrl = metadata?.posterUrl,
+                fallbackText = metadata?.title ?: filename,
+                modifier = Modifier.fillMaxSize()
+            )
+            Text(
+                text = "★",
+                color = Color(0xFFFFD700),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+            )
         }
     }
 }

@@ -1,6 +1,7 @@
 package be.streaming.realstream.core.designsystem.component
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,11 +16,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import be.streaming.realstream.core.designsystem.focus.tvFocus
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FocusableCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -29,11 +32,12 @@ fun FocusableCard(
         modifier = modifier
             .fillMaxWidth()
             .tvFocus(interactionSource, shape = shape)
-            .clickable(
+            .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
-                onClick = onClick
+                onClick = onClick,
+                onLongClick = onLongClick
             ),
         shape = shape,
         colors = CardDefaults.cardColors(

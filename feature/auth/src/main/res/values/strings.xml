@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_cancel_title">Cancel login?</string>
+    <string name="auth_cancel_body">You will be returned to the home screen.</string>
+    <string name="auth_cancel_continue">Continue</string>
+    <string name="auth_cancel_quit">Quit</string>
+    <string name="auth_loading">Signing in&#8230;</string>
+    <string name="auth_connect_account">Connect your account</string>
+    <string name="auth_go_to">Visit:</string>
+    <string name="auth_activation_code">Activation code</string>
+    <string name="auth_waiting">Waiting for confirmation&#8230;</string>
+    <string name="auth_quick_login">Quick login</string>
+    <string name="auth_scan_phone">Scan with your phone</string>
+    <string name="auth_scan_opens_page">Scanning opens the page and shows your code</string>
+    <string name="auth_qr_description">Real-Debrid QR Code</string>
+    <string name="auth_retry">Retry</string>
+    <string name="auth_error_unknown">Unknown error</string>
+    <string name="auth_error_expired">Code expired. Please try again.</string>
+</resources>

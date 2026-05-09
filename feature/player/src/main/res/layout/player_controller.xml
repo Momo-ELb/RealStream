@@ -81,7 +81,7 @@
 
     </LinearLayout>
 
-    <!-- Controls pill (centered) — order: ⏪ | ST | ⏸ | Audio | ⏩ -->
+    <!-- Controls pill (centered) — order: ⏮ | ⏪ | ST | ⏸ | Audio | ⏩ | ⏭ -->
     <LinearLayout android:id="@id/exo_center_controls"
         android:layout_width="wrap_content"
         android:layout_height="64dp"
@@ -93,6 +93,16 @@
         android:orientation="horizontal"
         android:clipToPadding="false"
         android:layoutDirection="ltr">
+
+      <!-- Previous episode — hidden until episodes exist -->
+      <ImageButton android:id="@+id/btn_prev_ep"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:src="@drawable/exo_ic_skip_previous"
+          android:background="@drawable/player_button_focus"
+          android:padding="10dp"
+          android:focusable="true"
+          android:visibility="gone"/>
 
       <!-- Rewind -->
       <ImageButton android:id="@id/exo_rew"
@@ -141,6 +151,16 @@
           android:background="@drawable/player_button_focus"
           android:padding="10dp"
           android:focusable="true"/>
+
+      <!-- Next episode — hidden until episodes exist -->
+      <ImageButton android:id="@+id/btn_next_ep"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:src="@drawable/exo_ic_skip_next"
+          android:background="@drawable/player_button_focus"
+          android:padding="10dp"
+          android:focusable="true"
+          android:visibility="gone"/>
 
     </LinearLayout>
 

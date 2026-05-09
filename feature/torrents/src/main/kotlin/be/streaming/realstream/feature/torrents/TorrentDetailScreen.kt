@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -45,7 +46,7 @@ import be.streaming.realstream.core.domain.model.WatchHistory
 @Composable
 fun TorrentDetailScreen(
     torrentId: String,
-    onPlayFile: (link: String, title: String) -> Unit,
+    onPlayFile: (link: String, title: String, torrentId: String) -> Unit,
     onBack: () -> Unit,
     viewModel: TorrentsViewModel = hiltViewModel()
 ) {
@@ -65,7 +66,7 @@ fun TorrentDetailScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Chargement…",
+                        text = stringResource(R.string.detail_loading),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyLarge
                     )
@@ -74,8 +75,7 @@ fun TorrentDetailScreen(
             is TorrentDetailUiState.Error -> {
                 ErrorScreen(
                     message = state.message,
-                    onSecondaryAction = onBack,
-                    secondaryActionLabel = "Retour"
+                    onSecondaryAction = onBack
                 )
             }
             is TorrentDetailUiState.Success -> {
@@ -87,13 +87,22 @@ fun TorrentDetailScreen(
                     torrent = state.torrent,
                     metadata = metadata,
                     watchHistory = watchHistory,
-                    onPlayFile = onPlayFile,
+                    onPlayFile = { link, title -> onPlayFile(link, title, state.torrent.id) },
                     onBack = onBack
                 )
             }
         }
     }
 }
+
+internal data class PlayStrings(
+    val play: String,
+    val rewatch: String,
+    val resumeAt: String,           // contains %s for duration
+    val resumeEpisodeAt: String,    // contains %1$s (episode) and %2$s (time)
+    val playEpisode: String,        // contains %s for episode label
+    val rewatchEpisode: String      // contains %s for episode label
+)
 
 @Composable
 private fun DetailSuccessLayout(
@@ -106,6 +115,15 @@ private fun DetailSuccessLayout(
     val videoFiles = remember(torrent.files) {
         torrent.files.filter { it.isVideo && it.selected }.sortedBy { it.name }
     }
+
+    val playStrings = PlayStrings(
+        play = stringResource(R.string.detail_play),
+        rewatch = stringResource(R.string.detail_rewatch),
+        resumeAt = stringResource(R.string.detail_resume),
+        resumeEpisodeAt = stringResource(R.string.detail_resume_episode),
+        playEpisode = stringResource(R.string.detail_play_episode),
+        rewatchEpisode = stringResource(R.string.detail_rewatch_episode)
+    )
 
     if (videoFiles.isEmpty() && torrent.files.isNotEmpty()) {
         Box(
@@ -120,12 +138,12 @@ private fun DetailSuccessLayout(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Ce torrent ne contient aucun fichier vidéo",
+                    text = stringResource(R.string.detail_no_video),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(24.dp))
-                SecondaryButton(text = "Retour", onClick = onBack)
+                SecondaryButton(text = stringResource(R.string.detail_back), onClick = onBack)
             }
         }
         return
@@ -138,8 +156,8 @@ private fun DetailSuccessLayout(
 
     LaunchedEffect(Unit) { primaryButtonFocus.requestFocus() }
 
-    val playAction = remember(videoFiles, watchHistory, metadata) {
-        computeSmartPlayAction(videoFiles, torrent.links, watchHistory, metadata)
+    val playAction = remember(videoFiles, watchHistory, metadata, playStrings) {
+        computeSmartPlayAction(videoFiles, torrent.links, watchHistory, metadata, playStrings)
     }
 
     Row(
@@ -205,12 +223,12 @@ private fun DetailSuccessLayout(
                     )
                     if (playAction.canRestart) {
                         SecondaryButton(
-                            text = "Recommencer",
+                            text = stringResource(R.string.detail_restart),
                             onClick = { onPlayFile(playAction.link, playAction.title) }
                         )
                     }
                 }
-                SecondaryButton(text = "Retour", onClick = onBack)
+                SecondaryButton(text = stringResource(R.string.detail_back), onClick = onBack)
             }
 
             // Barre progression film (un seul fichier)
@@ -248,7 +266,7 @@ private fun DetailSuccessLayout(
             if (hasEpisodeList) {
                 Spacer(Modifier.height(24.dp))
                 Text(
-                    text = "Épisodes",
+                    text = stringResource(R.string.detail_episodes),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.titleMedium
                 )
@@ -344,12 +362,12 @@ private fun EpisodeRow(
             }
             when {
                 isFinished -> Text(
-                    text = "✓ Vu",
+                    text = stringResource(R.string.detail_watched),
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelSmall
                 )
                 progressPercent in 5..94 -> Text(
-                    text = "En cours",
+                    text = stringResource(R.string.detail_in_progress),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall
                 )
@@ -371,7 +389,8 @@ internal fun computeSmartPlayAction(
     videoFiles: List<TorrentFile>,
     links: List<String>,
     watchHistory: Map<String, WatchHistory?>,
-    metadata: MediaMetadata?
+    metadata: MediaMetadata?,
+    strings: PlayStrings
 ): PlayAction? {
     if (videoFiles.isEmpty()) return null
 
@@ -384,12 +403,12 @@ internal fun computeSmartPlayAction(
         val displayTitle = metadata?.title ?: file.name
         return when {
             history == null || history.progressPercent < 5 ->
-                PlayAction("▶ Lire", link, displayTitle, canRestart = false)
+                PlayAction(strings.play, link, displayTitle, canRestart = false)
             history.isFinished ->
-                PlayAction("▶ Revoir", link, displayTitle, canRestart = false)
+                PlayAction(strings.rewatch, link, displayTitle, canRestart = false)
             else ->
                 PlayAction(
-                    "▶ Reprendre ${formatDuration(history.positionMs)}",
+                    strings.resumeAt.format(formatDuration(history.positionMs)),
                     link, displayTitle, canRestart = true
                 )
         }
@@ -404,7 +423,10 @@ internal fun computeSmartPlayAction(
         val link = links.getOrNull(inProgress.id - 1) ?: return null
         val history = watchHistory[link]
         return PlayAction(
-            label = "▶ Reprendre ${extractEpisodeLabel(inProgress.name)} à ${formatDuration(history?.positionMs ?: 0)}",
+            label = strings.resumeEpisodeAt.format(
+                extractEpisodeLabel(inProgress.name),
+                formatDuration(history?.positionMs ?: 0)
+            ),
             link = link,
             title = inProgress.name,
             canRestart = true
@@ -423,8 +445,8 @@ internal fun computeSmartPlayAction(
     }
     val link = links.getOrNull(nextFile.id - 1) ?: return null
     return PlayAction(
-        label = if (allWatched) "▶ Revoir ${extractEpisodeLabel(nextFile.name)}"
-                else "▶ Lire ${extractEpisodeLabel(nextFile.name)}",
+        label = if (allWatched) strings.rewatchEpisode.format(extractEpisodeLabel(nextFile.name))
+                else strings.playEpisode.format(extractEpisodeLabel(nextFile.name)),
         link = link,
         title = nextFile.name,
         canRestart = false

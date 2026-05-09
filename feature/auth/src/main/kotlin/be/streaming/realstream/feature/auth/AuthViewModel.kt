@@ -39,7 +39,7 @@ class AuthViewModel @Inject constructor(
                         intervalSeconds = code.interval
                     )
                 },
-                onFailure = { _uiState.value = AuthUiState.Error(it.message ?: "Erreur inconnue") }
+                onFailure = { _uiState.value = AuthUiState.Error(AuthErrorType.UNKNOWN) }
             )
         }
     }
@@ -71,7 +71,7 @@ class AuthViewModel @Inject constructor(
                             msg.contains("authorization_pending") || msg.contains("pending") -> Unit
                             else -> {
                                 Log.e(TAG, "Erreur fatale lors du polling: $msg")
-                                _uiState.value = AuthUiState.Error(msg)
+                                _uiState.value = AuthUiState.Error(AuthErrorType.UNKNOWN)
                                 return@launch
                             }
                         }
@@ -79,7 +79,7 @@ class AuthViewModel @Inject constructor(
                 )
             }
             Log.e(TAG, "Polling expiré après 60 tentatives")
-            _uiState.value = AuthUiState.Error("Code expiré. Réessayez.")
+            _uiState.value = AuthUiState.Error(AuthErrorType.CODE_EXPIRED)
         }
     }
 

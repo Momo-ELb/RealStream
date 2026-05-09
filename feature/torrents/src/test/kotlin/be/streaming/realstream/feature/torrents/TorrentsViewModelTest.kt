@@ -7,6 +7,7 @@ import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.TorrentStatus
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.WatchHistory
+import be.streaming.realstream.core.domain.repository.FavoriteRepository
 import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
@@ -38,6 +39,7 @@ class TorrentsViewModelTest {
     private val torrentRepository: TorrentRepository = mockk()
     private val metadataRepository: MetadataRepository = mockk(relaxed = true)
     private val watchHistoryRepository: WatchHistoryRepository = mockk(relaxed = true)
+    private val favoriteRepository: FavoriteRepository = mockk(relaxed = true)
     private lateinit var viewModel: TorrentsViewModel
 
     private val fakeTorrent = Torrent(
@@ -62,12 +64,15 @@ class TorrentsViewModelTest {
         every { getTorrents() } returns flowOf(PagingData.empty())
         coEvery { torrentRepository.getUserInfo() } returns Result.success(Triple("testuser", "test@test.com", "premium"))
         coEvery { torrentRepository.checkDownloads() } returns Result.success(0)
+        every { favoriteRepository.observeFavorites() } returns flowOf(emptyList())
+        every { favoriteRepository.observeFavoriteIds() } returns flowOf(emptySet())
         viewModel = TorrentsViewModel(
             getTorrents = getTorrents,
             getTorrentInfo = getTorrentInfo,
             torrentRepository = torrentRepository,
             metadataRepository = metadataRepository,
-            watchHistoryRepository = watchHistoryRepository
+            watchHistoryRepository = watchHistoryRepository,
+            favoriteRepository = favoriteRepository
         )
     }
 

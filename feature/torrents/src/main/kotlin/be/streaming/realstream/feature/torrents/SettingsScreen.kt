@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -26,7 +28,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import be.streaming.realstream.feature.torrents.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import be.streaming.realstream.core.designsystem.component.FocusableCard
@@ -42,20 +47,39 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val preferredPlayer by viewModel.preferredPlayer.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showLegalDialog by remember { mutableStateOf(false) }
+    var showTermsDialog by remember { mutableStateOf(false) }
 
     if (uiState is SettingsViewModel.UiState.LoggedOut) {
         LaunchedEffect(Unit) { onLogout() }
     }
 
+    if (showLegalDialog) {
+        LegalDialog(
+            title = stringResource(R.string.legal_title),
+            content = stringResource(R.string.legal_content),
+            onDismiss = { showLegalDialog = false }
+        )
+    }
+
+    if (showTermsDialog) {
+        LegalDialog(
+            title = stringResource(R.string.terms_title),
+            content = stringResource(R.string.terms_content),
+            onDismiss = { showTermsDialog = false }
+        )
+    }
+
     if (showLogoutDialog) {
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
-            title = { Text("Se deconnecter ?") },
-            text = { Text("Votre compte sera oublie.") },
+            title = { Text(stringResource(R.string.settings_logout_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_logout_confirm_body)) },
             confirmButton = {
                 PrimaryButton(
-                    text = "Confirmer",
+                    text = stringResource(R.string.settings_confirm),
                     onClick = {
                         showLogoutDialog = false
                         viewModel.logout()
@@ -64,7 +88,7 @@ fun SettingsScreen(
             },
             dismissButton = {
                 SecondaryButton(
-                    text = "Annuler",
+                    text = stringResource(R.string.settings_cancel),
                     onClick = { showLogoutDialog = false }
                 )
             }
@@ -75,7 +99,7 @@ fun SettingsScreen(
         is SettingsViewModel.UiState.Loading -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = "Chargement…",
+                    text = stringResource(R.string.detail_loading),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -97,23 +121,23 @@ fun SettingsScreen(
                     .padding(start = 48.dp, end = 48.dp, top = 32.dp)
             ) {
                 Text(
-                    text = "Parametres",
+                    text = stringResource(R.string.settings_title),
                     style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
 
                 Spacer(modifier = Modifier.height(32.dp))
 
-                SectionCard(title = "Compte") {
+                SectionCard(title = stringResource(R.string.settings_section_account)) {
                     if (user == null) {
                         Text(
-                            text = "Informations indisponibles",
+                            text = stringResource(R.string.settings_no_info),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
                         Text(
-                            text = "Compte connecte",
+                            text = stringResource(R.string.settings_account_connected),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -125,15 +149,15 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = if (user.isPremium) "Premium — expire le ${user.expiration.take(10)}"
-                                   else "Compte standard",
+                            text = if (user.isPremium) stringResource(R.string.settings_premium_expires, user.expiration.take(10))
+                                   else stringResource(R.string.settings_standard_account),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Spacer(modifier = Modifier.height(20.dp))
                     PrimaryButton(
-                        text = if (isLoggingOut) "Deconnexion…" else "Se deconnecter",
+                        text = if (isLoggingOut) stringResource(R.string.settings_logging_out) else stringResource(R.string.settings_logout),
                         onClick = { if (!isLoggingOut) showLogoutDialog = true },
                         enabled = !isLoggingOut
                     )
@@ -141,9 +165,9 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                SectionCard(title = "Lecteur") {
+                SectionCard(title = stringResource(R.string.settings_section_player)) {
                     Text(
-                        text = "Lecteur par defaut",
+                        text = stringResource(R.string.settings_player_default),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -155,7 +179,7 @@ fun SettingsScreen(
                         PlayerOption(
                             modifier = Modifier.weight(1f),
                             label = "ExoPlayer",
-                            subtitle = "Intégré",
+                            subtitle = stringResource(R.string.settings_player_built_in),
                             selected = preferredPlayer == PreferredPlayer.EXOPLAYER,
                             onClick = { viewModel.setPreferredPlayer(PreferredPlayer.EXOPLAYER) }
                         )
@@ -178,16 +202,53 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                SectionCard(title = "A propos") {
+                SectionCard(title = stringResource(R.string.settings_section_language)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        PlayerOption(
+                            modifier = Modifier.weight(1f),
+                            label = stringResource(R.string.settings_language_system),
+                            subtitle = "",
+                            selected = language == "system",
+                            onClick = { viewModel.setLanguage("system") }
+                        )
+                        PlayerOption(
+                            modifier = Modifier.weight(1f),
+                            label = stringResource(R.string.settings_language_en),
+                            subtitle = "",
+                            selected = language == "en",
+                            onClick = { viewModel.setLanguage("en") }
+                        )
+                        PlayerOption(
+                            modifier = Modifier.weight(1f),
+                            label = stringResource(R.string.settings_language_fr),
+                            subtitle = "",
+                            selected = language == "fr",
+                            onClick = { viewModel.setLanguage("fr") }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                SectionCard(title = stringResource(R.string.settings_section_about)) {
                     Text(
-                        text = "RealStream v1.0",
+                        text = stringResource(R.string.settings_version),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        SecondaryButton(text = "Mentions legales", onClick = {})
-                        SecondaryButton(text = "Conditions d'utilisation", onClick = {})
+                        SecondaryButton(
+                            text = stringResource(R.string.settings_legal),
+                            onClick = { showLegalDialog = true }
+                        )
+                        SecondaryButton(
+                            text = stringResource(R.string.settings_terms),
+                            onClick = { showTermsDialog = true }
+                        )
                     }
                 }
 
@@ -228,7 +289,7 @@ private fun PlayerOption(
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = if (selected) "✓ Sélectionné" else subtitle,
+                text = if (selected) stringResource(R.string.settings_player_selected) else subtitle,
                 style = MaterialTheme.typography.labelSmall,
                 color = if (selected) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant
@@ -255,6 +316,54 @@ private fun SectionCard(
             )
             Spacer(modifier = Modifier.height(16.dp))
             content()
+        }
+    }
+}
+
+@Composable
+private fun LegalDialog(
+    title: String,
+    content: String,
+    onDismiss: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            modifier = Modifier
+                .widthIn(max = 800.dp)
+                .heightIn(max = 560.dp)
+        ) {
+            Column(modifier = Modifier.padding(32.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(20.dp))
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = content,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        lineHeight = MaterialTheme.typography.bodyMedium.fontSize * 1.6f
+                    )
+                }
+                Spacer(Modifier.height(24.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    PrimaryButton(
+                        text = stringResource(R.string.dialog_close),
+                        onClick = onDismiss
+                    )
+                }
+            }
         }
     }
 }
