@@ -69,7 +69,7 @@
 
     </LinearLayout>
 
-    <!-- Controls pill (centered) -->
+    <!-- Controls pill (centered) — order: ⏪ | ST | ⏸ | Audio | ⏩ -->
     <LinearLayout android:id="@id/exo_center_controls"
         android:layout_width="wrap_content"
         android:layout_height="64dp"
@@ -87,45 +87,48 @@
           android:layout_width="48dp"
           android:layout_height="48dp"
           android:src="@drawable/exo_icon_rewind"
-          android:background="@android:color/transparent"
-          android:padding="10dp"/>
+          android:background="@drawable/player_button_focus"
+          android:padding="10dp"
+          android:focusable="true"/>
 
       <!-- Sous-titres — visible uniquement si des pistes existent -->
       <ImageButton android:id="@+id/btn_subtitle"
           android:layout_width="48dp"
           android:layout_height="48dp"
           android:src="@drawable/exo_ic_subtitle_off"
-          android:background="@android:color/transparent"
+          android:background="@drawable/player_button_focus"
           android:padding="10dp"
           android:focusable="true"
           android:visibility="gone"/>
-
-      <!-- Audio — toujours visible (permet aussi de désactiver le son) -->
-      <ImageButton android:id="@+id/btn_audio"
-          android:layout_width="48dp"
-          android:layout_height="48dp"
-          android:src="@drawable/exo_ic_audiotrack"
-          android:background="@android:color/transparent"
-          android:padding="10dp"
-          android:focusable="true"/>
 
       <!-- Play / Pause (larger, centre pill) -->
       <ImageButton android:id="@id/exo_play_pause"
           android:layout_width="56dp"
           android:layout_height="56dp"
           android:src="@drawable/exo_icon_play"
-          android:background="@android:color/transparent"
+          android:background="@drawable/player_button_focus"
           android:padding="12dp"
           android:layout_marginLeft="4dp"
-          android:layout_marginRight="4dp"/>
+          android:layout_marginRight="4dp"
+          android:focusable="true"/>
+
+      <!-- Audio — toujours visible (permet aussi de désactiver le son) -->
+      <ImageButton android:id="@+id/btn_audio"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:src="@drawable/exo_ic_audiotrack"
+          android:background="@drawable/player_button_focus"
+          android:padding="10dp"
+          android:focusable="true"/>
 
       <!-- Fast-forward -->
       <ImageButton android:id="@id/exo_ffwd"
           android:layout_width="48dp"
           android:layout_height="48dp"
           android:src="@drawable/exo_icon_fastforward"
-          android:background="@android:color/transparent"
-          android:padding="10dp"/>
+          android:background="@drawable/player_button_focus"
+          android:padding="10dp"
+          android:focusable="true"/>
 
     </LinearLayout>
 

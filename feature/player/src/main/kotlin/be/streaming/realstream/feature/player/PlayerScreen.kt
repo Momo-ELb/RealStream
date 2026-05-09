@@ -70,6 +70,8 @@ import java.util.Locale
 
 private const val PROGRESS_TICK_MS = 10_000L
 
+enum class TrackPanelTarget { AUDIO, SUBTITLE }
+
 data class TrackInfo(
     val mediaTrackGroup: TrackGroup,
     val trackIndex: Int,
@@ -152,6 +154,7 @@ fun PlayerScreen(
     val isPlaying = uiState is PlayerUiState.Ready || uiState is PlayerUiState.Idle
     var showExitHint by remember { mutableStateOf(false) }
     var showTrackPanel by remember { mutableStateOf(false) }
+    var trackPanelTarget by remember { mutableStateOf(TrackPanelTarget.AUDIO) }
     var audioTracks by remember { mutableStateOf<List<TrackInfo>>(emptyList()) }
     var subtitleTracks by remember { mutableStateOf<List<TrackInfo>>(emptyList()) }
     var subtitlesActive by remember { mutableStateOf(false) }
@@ -280,7 +283,10 @@ fun PlayerScreen(
                             val tint = if (audioDisabled) android.graphics.Color.GRAY
                                        else android.graphics.Color.WHITE
                             btn.imageTintList = ColorStateList.valueOf(tint)
-                            btn.setOnClickListener { showTrackPanel = true }
+                            btn.setOnClickListener {
+                                trackPanelTarget = TrackPanelTarget.AUDIO
+                                showTrackPanel = true
+                            }
                         }
 
                         // Bouton sous-titres — visible uniquement si des pistes existent
@@ -291,7 +297,10 @@ fun PlayerScreen(
                                 else androidx.media3.ui.R.drawable.exo_ic_subtitle_off
                             )
                             btn.imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
-                            btn.setOnClickListener { showTrackPanel = true }
+                            btn.setOnClickListener {
+                                trackPanelTarget = TrackPanelTarget.SUBTITLE
+                                showTrackPanel = true
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxSize()
@@ -329,6 +338,7 @@ fun PlayerScreen(
             modifier = Modifier.align(Alignment.TopEnd)
         ) {
             TrackSelectorPanel(
+                target = trackPanelTarget,
                 audioTracks = audioTracks,
                 subtitleTracks = subtitleTracks,
                 subtitlesActive = subtitlesActive,
@@ -379,6 +389,7 @@ fun PlayerScreen(
 
 @Composable
 private fun TrackSelectorPanel(
+    target: TrackPanelTarget,
     audioTracks: List<TrackInfo>,
     subtitleTracks: List<TrackInfo>,
     subtitlesActive: Boolean,
@@ -388,6 +399,7 @@ private fun TrackSelectorPanel(
     onSelectSubtitle: (TrackInfo?) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val panelTitle = if (target == TrackPanelTarget.AUDIO) "Audio" else "Sous-titres"
     Box(
         modifier = Modifier
             .fillMaxHeight()
@@ -400,31 +412,28 @@ private fun TrackSelectorPanel(
     ) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             Text(
-                text = "Pistes",
+                text = panelTitle,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
             )
             Spacer(Modifier.height(16.dp))
 
-            // Section audio — toujours affichée (même piste unique) pour pouvoir couper le son
-            TrackSection(title = "Audio") {
-                TrackOptionItem(
-                    label = "Désactiver le son",
-                    selected = audioDisabled,
-                    onClick = onDisableAudio
-                )
-                audioTracks.forEach { track ->
+            when (target) {
+                TrackPanelTarget.AUDIO -> {
                     TrackOptionItem(
-                        label = track.label,
-                        selected = !audioDisabled && track.isSelected,
-                        onClick = { onSelectAudio(track) }
+                        label = "Désactiver le son",
+                        selected = audioDisabled,
+                        onClick = onDisableAudio
                     )
+                    audioTracks.forEach { track ->
+                        TrackOptionItem(
+                            label = track.label,
+                            selected = !audioDisabled && track.isSelected,
+                            onClick = { onSelectAudio(track) }
+                        )
+                    }
                 }
-            }
-
-            if (subtitleTracks.isNotEmpty()) {
-                Spacer(Modifier.height(16.dp))
-                TrackSection(title = "Sous-titres") {
+                TrackPanelTarget.SUBTITLE -> {
                     TrackOptionItem(
                         label = "Désactivés",
                         selected = !subtitlesActive,
