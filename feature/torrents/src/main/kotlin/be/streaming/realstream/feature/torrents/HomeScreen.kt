@@ -61,6 +61,9 @@ import androidx.compose.material3.TextButton
 import be.streaming.realstream.core.designsystem.component.ErrorScreen
 import be.streaming.realstream.core.designsystem.component.FocusableCard
 import be.streaming.realstream.core.designsystem.component.PosterImage
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import be.streaming.realstream.core.designsystem.component.PrimaryIconButton
 import be.streaming.realstream.core.designsystem.component.SecondaryButton
 import be.streaming.realstream.core.designsystem.component.WatchProgressBar
 import be.streaming.realstream.core.domain.model.toUserMessage
@@ -141,7 +144,11 @@ fun HomeScreen(
                         onQueryChange = viewModel::setSearchQuery,
                         modifier = Modifier.widthIn(min = 180.dp, max = 340.dp)
                     )
-                    SecondaryButton(text = stringResource(R.string.home_settings), onClick = onOpenSettings)
+                    PrimaryIconButton(
+                        icon = Icons.Default.Settings,
+                        contentDescription = stringResource(R.string.home_settings),
+                        onClick = onOpenSettings
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(24.dp))
