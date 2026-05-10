@@ -49,6 +49,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -60,11 +61,11 @@ private fun parseStyledText(text: String, redColor: androidx.compose.ui.graphics
             val start = remaining.indexOf("{red}")
             if (start == -1) { append(remaining); break }
             append(remaining.substring(0, start))
-            remaining = remaining.substring(5)
+            remaining = remaining.substring(start + 5)
             val end = remaining.indexOf("{/red}")
             if (end == -1) { withStyle(SpanStyle(color = redColor)) { append(remaining) }; break }
             withStyle(SpanStyle(color = redColor)) { append(remaining.substring(0, end)) }
-            remaining = remaining.substring(6)
+            remaining = remaining.substring(end + 6)
         }
     }
 
@@ -201,16 +202,16 @@ fun LegalConsentScreen(onAccepted: () -> Unit) {
 
                 Spacer(Modifier.height(16.dp))
 
-                // Scroll hint — disappears once the bottom is reached
-                if (!reachedBottom) {
-                    Text(
-                        text = stringResource(R.string.consent_scroll_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(8.dp))
-                }
+                // Scroll hint — kept in layout at all times to avoid scroll feedback loop;
+                // visually hidden via alpha once the bottom is reached.
+                Text(
+                    text = stringResource(R.string.consent_scroll_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.alpha(if (!reachedBottom) 1f else 0f)
+                )
+                Spacer(Modifier.height(8.dp))
 
                 // Checkbox row — D-pad up sends focus back to the scroll area
                 Row(
