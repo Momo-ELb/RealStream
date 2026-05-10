@@ -43,11 +43,30 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private fun parseStyledText(text: String, redColor: androidx.compose.ui.graphics.Color): AnnotatedString =
+    buildAnnotatedString {
+        var remaining = text
+        while (remaining.isNotEmpty()) {
+            val start = remaining.indexOf("{red}")
+            if (start == -1) { append(remaining); break }
+            append(remaining.substring(0, start))
+            remaining = remaining.substring(5)
+            val end = remaining.indexOf("{/red}")
+            if (end == -1) { withStyle(SpanStyle(color = redColor)) { append(remaining) }; break }
+            withStyle(SpanStyle(color = redColor)) { append(remaining.substring(0, end)) }
+            remaining = remaining.substring(6)
+        }
+    }
 
 private const val SCROLL_STEP = 320f
 
@@ -153,7 +172,10 @@ fun LegalConsentScreen(onAccepted: () -> Unit) {
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = stringResource(R.string.legal_content),
+                            text = parseStyledText(
+                                stringResource(R.string.legal_content),
+                                MaterialTheme.colorScheme.error
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -167,7 +189,10 @@ fun LegalConsentScreen(onAccepted: () -> Unit) {
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = stringResource(R.string.terms_content),
+                            text = parseStyledText(
+                                stringResource(R.string.terms_content),
+                                MaterialTheme.colorScheme.error
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
