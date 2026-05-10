@@ -1,7 +1,7 @@
 [versions]
-agp = "8.10.0"
-kotlin = "2.0.21"
-ksp = "2.0.21-1.0.28"
+agp = "9.0.0"
+kotlin = "2.1.21"
+ksp = "2.1.21-2.0.2"
 
 # AndroidX Core
 coreKtx = "1.16.0"
@@ -15,7 +15,7 @@ composeTVMaterial = "1.0.0"
 composeTVFoundation = "1.0.0-alpha11"
 
 # DI
-hilt = "2.51.1"
+hilt = "2.59.2"
 hiltNavigationCompose = "1.2.0"
 
 # Network
@@ -23,7 +23,7 @@ retrofit = "2.11.0"
 okhttp = "4.12.0"
 
 # Database
-room = "2.6.1"
+room = "2.7.2"
 
 # Storage
 datastore = "1.1.2"
