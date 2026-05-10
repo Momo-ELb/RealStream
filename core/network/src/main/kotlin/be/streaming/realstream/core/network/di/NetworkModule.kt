@@ -1,5 +1,6 @@
 package be.streaming.realstream.core.network.di
 
+import be.streaming.realstream.core.network.BuildConfig
 import be.streaming.realstream.core.network.api.RealDebridApiService
 import be.streaming.realstream.core.network.interceptor.AuthInterceptor
 import dagger.Module
@@ -32,7 +33,8 @@ object NetworkModule {
         OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
             .addInterceptor(HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BODY
+                level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
+                        else HttpLoggingInterceptor.Level.NONE
             })
             .build()
 
