@@ -41,7 +41,7 @@ object DataModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): RealStreamDatabase =
         Room.databaseBuilder(context, RealStreamDatabase::class.java, "realstream.db")
-            .fallbackToDestructiveMigration()
+            .fallbackToDestructiveMigration(true)
             .build()
 
     @Provides
