@@ -245,22 +245,6 @@ private fun DetailSuccessLayout(
                 }
             }
 
-            // Infos techniques (film uniquement)
-            if (!hasEpisodeList) {
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = torrent.filename,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "${formatBytes(torrent.bytes)} · ${torrent.status.name.lowercase().replaceFirstChar { it.uppercase() }}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall
-                )
-            }
 
             // Liste épisodes (série / multi-fichiers)
             if (hasEpisodeList) {
