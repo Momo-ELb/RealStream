@@ -1,59 +1,58 @@
 [versions]
-agp = "9.2.0"
-kotlin = "2.2.0"
+agp = "9.2.1"
+kotlin = "2.3.21"
 ksp = "2.3.7"
 
 # AndroidX Core
-coreKtx = "1.16.0"
-lifecycleRuntimeKtx = "2.8.7"
-activityCompose = "1.9.3"
-navigationCompose = "2.8.4"
+coreKtx = "1.18.0"
+lifecycleRuntimeKtx = "2.10.0"
+activityCompose = "1.13.0"
+navigationCompose = "2.9.8"
 
 # Compose
-composeBom = "2026.04.01"
-composeTVMaterial = "1.0.0"
-composeTVFoundation = "1.0.0-alpha11"
+composeBom = "2026.05.00"
+composeTVMaterial = "1.1.0"
+composeTVFoundation = "1.0.0"
 
 # DI
 hilt = "2.59.2"
-hiltNavigationCompose = "1.2.0"
+hiltNavigationCompose = "1.3.0"
 
 # Network
-retrofit = "2.11.0"
-okhttp = "4.12.0"
+retrofit = "3.0.0"
+okhttp = "5.3.2"
 
 # Database
 room = "2.8.4"
 
 # Storage
-datastore = "1.1.2"
-securityCrypto = "1.1.0-alpha06"
+datastore = "1.2.1"
+securityCrypto = "1.1.0"
 
 # Media
-media3 = "1.6.0"
+media3 = "1.10.0"
 
-tvprovider = "1.1.0"
 
 # Async
-coroutines = "1.10.2"
+coroutines = "1.11.0"
 
 # Pagination
-paging = "3.3.2"
+paging = "3.5.0"
 
 # Images
 coil = "2.7.0"
 
 # QR Code
-zxing = "3.5.3"
+zxing = "3.5.4"
 
 # Tests
 junit = "4.13.2"
-junitVersion = "1.2.1"
-espressoCore = "3.6.1"
-testCore = "1.6.1"
-mockk = "1.13.12"
-turbine = "1.2.0"
-robolectric = "4.13"
+junitVersion = "1.3.0"
+espressoCore = "3.7.0"
+testCore = "1.7.0"
+mockk = "1.14.9"
+turbine = "1.2.1"
+robolectric = "4.16.1"
 
 [libraries]
 # Core
@@ -131,7 +130,6 @@ androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "j
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 androidx-test-core = { group = "androidx.test", name = "core", version.ref = "testCore" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
-mockk-android = { group = "io.mockk", name = "mockk-android", version.ref = "mockk" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
