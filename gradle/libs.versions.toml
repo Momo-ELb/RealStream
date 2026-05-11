@@ -40,7 +40,7 @@ coroutines = "1.11.0"
 paging = "3.5.0"
 
 # Images
-coil = "2.7.0"
+coil = "3.0.4"
 
 # QR Code
 zxing = "3.5.4"
@@ -119,7 +119,8 @@ paging-runtime = { group = "androidx.paging", name = "paging-runtime", version.r
 paging-compose = { group = "androidx.paging", name = "paging-compose", version.ref = "paging" }
 
 # Images
-coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
+coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
+coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 
 # QR Code
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }

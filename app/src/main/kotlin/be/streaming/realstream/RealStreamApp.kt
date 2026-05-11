@@ -1,12 +1,16 @@
 package be.streaming.realstream
 
 import android.app.Application
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.request.crossfade
 import dagger.hilt.android.HiltAndroidApp
 import org.conscrypt.Conscrypt
 import java.security.Security
 
 @HiltAndroidApp
-class RealStreamApp : Application() {
+class RealStreamApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         // Remplace le provider Conscrypt système par la version embarquée (CA store à jour).
@@ -15,4 +19,9 @@ class RealStreamApp : Application() {
         Security.insertProviderAt(Conscrypt.newProvider(), 1)
         super.onCreate()
     }
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .crossfade(true)
+            .build()
 }
