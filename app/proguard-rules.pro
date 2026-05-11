@@ -25,8 +25,8 @@
 # ==============================================================================
 # Retrofit 2.11.0 + OkHttp 4.x
 # ==============================================================================
--keepattributes Signature
--keepattributes Exceptions
+# R8 strict full mode (AGP 9.x) — liste explicite des attributs à conserver
+-keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,RuntimeInvisibleAnnotations,RuntimeInvisibleParameterAnnotations,Signature,Exceptions
 
 # Keep the Retrofit core classes and generated adapters
 -keep class retrofit2.** { *; }
@@ -44,7 +44,7 @@
 # ==============================================================================
 # Keep Gson runtime
 -keep class com.google.gson.** { *; }
--keepattributes *Annotation*
+# Note : *Annotation* remplacé par la liste explicite dans la section Retrofit ci-dessus (R8 strict)
 
 # Keep fields annotated with @SerializedName so Gson can (de)serialize them
 -keepclassmembers,allowobfuscation class * {
@@ -55,10 +55,10 @@
 -keep class be.streaming.realstream.core.network.dto.** { *; }
 
 # ==============================================================================
-# Room 2.6.1
+# Room 2.8.x — R8 strict full mode (AGP 9.x)
 # ==============================================================================
-# Keep all classes that extend RoomDatabase (generated DAO implementations)
--keep class * extends androidx.room.RoomDatabase
+# Constructeurs explicites requis par R8 strict full mode
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
 -dontwarn androidx.room.**
 
 # ==============================================================================
