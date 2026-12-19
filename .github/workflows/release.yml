@@ -26,8 +26,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # AGP 9 ne crée plus de tâche de tests unitaires pour le build type release :
+      # les mêmes tests JVM tournent sur la variante debug (comme dans pr-check.yml).
       - name: Run tests
-        run: ./gradlew testReleaseUnitTest --no-daemon
+        run: ./gradlew testDebugUnitTest --no-daemon
 
       # Clé de production : secret KEYSTORE_B64 (keystore encodé en base64) + mots de passe.
       # Sans ces secrets, l'APK est signé avec la clé de debug (installable, mais pas publiable).
