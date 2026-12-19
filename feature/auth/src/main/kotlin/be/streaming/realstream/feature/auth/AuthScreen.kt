@@ -1,5 +1,6 @@
 package be.streaming.realstream.feature.auth
 
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -52,7 +53,7 @@ fun AuthScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showExitDialog by remember { mutableStateOf(false) }
-    val activity = LocalContext.current as? android.app.Activity
+    val activity = LocalActivity.current
 
     LaunchedEffect(Unit) { viewModel.startAuth() }
     LaunchedEffect(uiState) {
