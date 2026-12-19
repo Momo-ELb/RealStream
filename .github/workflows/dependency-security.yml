@@ -20,7 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Exige « Dependency graph » dans Settings › Code security du dépôt (à activer par le propriétaire :
+      # l'API le refuse à l'app). Tant que ce n'est pas fait, l'étape avertit sans bloquer la PR.
       - uses: actions/dependency-review-action@v4
+        continue-on-error: true
         with:
           fail-on-severity: moderate
           comment-summary-in-pr: on-failure
