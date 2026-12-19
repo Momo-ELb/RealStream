@@ -1,0 +1,172 @@
+package be.streaming.realstream.e2e
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import be.streaming.realstream.MainActivity
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import javax.inject.Inject
+
+/**
+ * Parcours de bout en bout sur l'émulateur Android TV, avec la vraie app (Hilt, Room, DataStore,
+ * Compose TV) et un faux Real-Debrid local ([FakeRealDebrid]). Rien ne sort de l'appareil.
+ *
+ * 1. Premier lancement : écran des CGU → défilement, délai, case à cocher → écran de connexion avec le
+ *    code d'activation renvoyé par l'API.
+ * 2. Déjà connecté : l'accueil liste les torrents, la fiche détail montre le bouton Lire / les épisodes.
+ * 3. Réglages : compte affiché, les 8 langues proposées, le passage en néerlandais recharge l'interface.
+ * 4. Arabe : l'interface est en miroir (RTL) et traduite.
+ */
+@HiltAndroidTest
+@RunWith(AndroidJUnit4::class)
+class RealStreamE2ETest {
+
+    @get:Rule(order = 0) val hiltRule = HiltAndroidRule(this)
+    @get:Rule(order = 1) val compose = createEmptyComposeRule()
+
+    /** EncryptedSharedPreferences de l'app (jeton Real-Debrid), fourni par AppModule. */
+    @Inject lateinit var securePrefs: SharedPreferences
+
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+    private val fake = FakeRealDebrid()
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+    @Before
+    fun setUp() {
+        fake.start()
+        FakeNetworkModule.baseUrl = fake.baseUrl
+        hiltRule.inject()
+        resetAppState()
+    }
+
+    @After
+    fun tearDown() {
+        scenario?.close()
+        resetAppState()
+        fake.shutdown()
+    }
+
+    private fun resetAppState() {
+        securePrefs.edit().clear().commit()
+        context.getSharedPreferences("realstream_terms", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("realstream_locale", Context.MODE_PRIVATE).edit().clear().commit()
+    }
+
+    private fun acceptedTerms() {
+        context.getSharedPreferences("realstream_terms", Context.MODE_PRIVATE).edit().putBoolean("terms_accepted", true).commit()
+    }
+
+    private fun loggedIn() {
+        securePrefs.edit().putString("access_token", "e2e-token").putString("refresh_token", "r").commit()
+    }
+
+    private fun language(code: String) {
+        context.getSharedPreferences("realstream_locale", Context.MODE_PRIVATE).edit().putString("language", code).commit()
+    }
+
+    private fun launch() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+    }
+
+    private fun waitForText(text: String, substring: Boolean = false, timeoutMs: Long = 15_000) {
+        compose.waitUntil(timeoutMs) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    fun firstLaunch_consentThenActivationCodeFromApi() {
+        launch()
+        waitForText("Terms of Use & Legal Notices")
+        compose.onNodeWithText("Accept & Continue").assertIsDisplayed()
+
+        // Défiler jusqu'en bas des textes légaux (action sémantique de la zone défilante)
+        compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1_000_000f) }
+        // Le compte à rebours de 5 s démarre une fois en bas, puis la case devient utilisable
+        compose.waitUntil(20_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("Please wait", substring = true)).fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNode(isToggleable()).performClick()
+        compose.onNodeWithText("Accept & Continue").performClick()
+
+        // Écran de connexion : le code d'activation vient du faux Real-Debrid
+        waitForText(FakeRealDebrid.USER_CODE)
+        compose.onNodeWithText("Connect your account").assertIsDisplayed()
+    }
+
+    @Test
+    fun loggedIn_homeListsTorrentsAndOpensDetail() {
+        acceptedTerms(); loggedIn()
+        launch()
+
+        waitForText(FakeRealDebrid.USERNAME, substring = true)
+        waitForText(FakeRealDebrid.MOVIE_FILENAME)
+        compose.onNodeWithText(FakeRealDebrid.SERIES_FILENAME).assertIsDisplayed()
+
+        // Film : un seul fichier vidéo → bouton Lire
+        compose.onNodeWithText(FakeRealDebrid.MOVIE_FILENAME).performClick()
+        waitForText("Play", substring = true)
+        compose.onNodeWithText("Back").assertIsDisplayed()
+        compose.onNodeWithText("Back").performClick()
+
+        // Série : deux fichiers → section Épisodes
+        waitForText(FakeRealDebrid.SERIES_FILENAME)
+        compose.onNodeWithText(FakeRealDebrid.SERIES_FILENAME).performClick()
+        waitForText("Episodes")
+        compose.onNodeWithText("Sintel.S01E02.1080p.mkv", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun settings_showsAccountAndEightLanguages_switchToDutch() {
+        acceptedTerms(); loggedIn()
+        launch()
+        waitForText(FakeRealDebrid.USERNAME, substring = true)
+
+        compose.onNodeWithContentDescription("Settings").performClick()
+        waitForText("Connected account")
+        compose.onNodeWithText(FakeRealDebrid.USERNAME).assertIsDisplayed()
+
+        val endonyms = listOf("Français", "English", "Nederlands", "Español", "Italiano", "Türkçe", "Русский", "العربية")
+        endonyms.forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+
+        compose.onNodeWithText("Nederlands").performClick()
+        // L'activité est recréée dans la langue choisie
+        waitForText("Instellingen")
+        compose.onNodeWithText("Systeemtaal").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun arabic_isTranslatedAndRightToLeft() {
+        acceptedTerms(); loggedIn(); language("ar")
+        launch()
+
+        waitForText("تورنتاتي")
+        val direction = compose.onRoot().fetchSemanticsNode().layoutInfo.layoutDirection
+        assertEquals(LayoutDirection.Rtl, direction)
+    }
+
+    private fun androidx.compose.ui.test.junit4.ComposeTestRule.onRoot() = onAllNodes(androidx.compose.ui.test.isRoot()).onFirst()
+}

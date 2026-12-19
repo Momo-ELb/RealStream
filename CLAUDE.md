@@ -418,3 +418,19 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
 *Adaptez les noms, responsabilités et stack technique selon votre projet.*
 *Jean-Paul Ktumba ajouté en tant que QA Engineer — Sprint 2.*
 *Céline Dubois ajoutée en tant que Conseillère Juridique PI (Belgique & UE) — Sprint 3.*
+
+---
+
+## 📦 État technique du projet RealStream (19/12/2026)
+
+- Toolchain : AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21, KSP 2.3.16, Hilt 2.61, Compose BOM 2026.05.00
+  (le BOM 2026.12 exige compileSdk 37.1 : à faire avec le passage à compileSdk 37), JDK 21 en CI, minSdk 24, target 36.
+- Langues : fr, en, nl, es, it, tr, ru, ar (RTL). Toute chaîne vit dans `values/` + 7 `values-xx/` de son module
+  (`app`, `core/designsystem`, `feature/auth|player|torrents`) ; `ResourcesConsistencyTest` (JVM) échoue sinon.
+  Les endonymes du sélecteur de langue sont dans `AppLanguages.kt`, pas dans les ressources.
+- Signature release : `keystore.properties` en local, ou variables `KEYSTORE_FILE/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD`
+  (secrets `KEYSTORE_B64` + mots de passe dans `release.yml`) ; sans rien, clé de debug (la CI compile toujours).
+- Tests : JVM (`./gradlew testDebugUnitTest`), E2E `app/src/androidTest` (Hilt test + `FakeRealDebrid` MockWebServer,
+  émulateur Android TV API 34 dans `e2e.yml`), sécurité (`codeql.yml`, `dependency-security.yml`, Dependabot).
+- Google Play : risque élevé de refus/retrait (client debrid) et de strike sur le compte commun — voir `store/play-risk.md`.
+  Fiche en 8 langues prête dans `store/metadata/`.

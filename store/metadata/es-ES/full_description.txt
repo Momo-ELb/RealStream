@@ -1,0 +1,25 @@
+RealStream es un cliente gratuito y de código abierto para Android TV dedicado a Real-Debrid, el generador de enlaces premium y servicio debrid. Pensado para tu salón, ofrece una interfaz limpia optimizada para mandos a distancia y D-pads.
+
+¿Qué es Real-Debrid?
+Real-Debrid es un servicio de pago de terceros que permite a los usuarios generar enlaces de descarga de alta velocidad desde su propia cuenta. Se necesita una suscripción válida a Real-Debrid para usar RealStream. RealStream no está afiliado a Real-Debrid ni respaldado por este servicio.
+
+Funciones
+• Autenticación segura mediante código QR de Real-Debrid, sin contraseña guardada
+• ExoPlayer integrado con compatibilidad total con el mando de Android TV
+• Seguir viendo: reanuda cualquier vídeo donde lo dejaste
+• Navegación entre episodios para series y torrents de varios archivos
+• Favoritos: mantén pulsado un título para guardarlo
+• Integración con la fila Watch Next de Android TV
+• Subtítulos con idioma recordado
+• Reproductores externos: VLC, MX Player
+• Búsqueda y ordenación de torrents (por fecha, nombre, tamaño)
+• Interfaz en 8 idiomas: francés, inglés, neerlandés, español, italiano, turco, ruso, árabe
+
+Privacidad
+RealStream no recopila ningún dato personal. Tu token de Real-Debrid se guarda únicamente en tu dispositivo y esta aplicación nunca lo transmite a terceros.
+
+Aviso legal
+RealStream es un cliente técnico neutral. No aloja, almacena, indexa ni distribuye ningún contenido multimedia. Todo el contenido es accesible exclusivamente a través de los enlaces presentes en tu propia cuenta de Real-Debrid. Eres el único responsable de asegurarte de que tu uso de cualquier contenido cumple las leyes de derechos de autor de tu país. Acceder a obras protegidas sin autorización del titular puede constituir una infracción conforme a la Directiva 2001/29/CE y a las leyes de tu país de residencia.
+
+Código abierto
+RealStream es un proyecto independiente de código abierto. Las contribuciones y comentarios son bienvenidos en el repositorio del proyecto.

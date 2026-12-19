@@ -1,0 +1,42 @@
+name: Dependency security
+
+# 1. Sur les PR : refuse toute dépendance ajoutée qui a une vulnérabilité connue (GitHub Advisory Database).
+# 2. Sur main/develop : envoie le graphe de dépendances Gradle à GitHub, ce qui alimente les alertes
+#    Dependabot pour les bibliothèques déjà présentes.
+on:
+  pull_request:
+    branches: [ main, develop ]
+  push:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    name: Dependency review (PR)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: moderate
+          comment-summary-in-pr: on-failure
+
+  dependency-submission:
+    name: Dependency graph (Gradle)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - name: Generate and submit dependency graph
+        uses: gradle/actions/dependency-submission@v4
