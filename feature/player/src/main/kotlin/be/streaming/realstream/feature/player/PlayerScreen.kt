@@ -1,3 +1,5 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package be.streaming.realstream.feature.player
 
 import android.view.LayoutInflater
@@ -160,6 +162,7 @@ fun PlayerScreen(
     val currentTitle by viewModel.currentTitle.collectAsStateWithLifecycle()
     val preferredSubtitleLanguage by viewModel.preferredSubtitleLanguage.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val genericPlaybackError = stringResource(R.string.player_error_generic)
 
     val isPlaying = uiState is PlayerUiState.Ready || uiState is PlayerUiState.Idle
     var showExitHint by remember { mutableStateOf(false) }
@@ -199,7 +202,7 @@ fun PlayerScreen(
                     if (playbackState == Player.STATE_ENDED) viewModel.onPlaybackEnded()
                 }
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                    viewModel.onPlaybackError(error.message ?: "Erreur de lecture")
+                    viewModel.onPlaybackError(error.message ?: genericPlaybackError)
                 }
                 override fun onTracksChanged(tracks: Tracks) {
                     audioTracks = tracks.audioTracks()

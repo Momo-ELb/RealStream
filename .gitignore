@@ -42,3 +42,6 @@ reports/
 # OS
 .DS_Store
 Thumbs.db
+
+# Kotlin 2.x session data
+.kotlin/

@@ -1,5 +1,6 @@
 package be.streaming.realstream.core.data.tv
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -75,7 +76,14 @@ class WatchNextManager @Inject constructor(
         return cursor.use { if (it.moveToFirst()) it.getLong(0) else null }
     }
 
-    /** Builds a [WatchNextProgram] from [WatchHistory] fields. */
+    /**
+     * Builds a [WatchNextProgram] from [WatchHistory] fields.
+     *
+     * `RestrictedApi` : les setters de `WatchNextProgram.Builder` sont hérités de `BasePreviewProgram.Builder`,
+     * annoté `@RestrictTo(LIBRARY_GROUP)` dans androidx.tvprovider 1.1.0 ; c'est l'API publique documentée
+     * par Google pour la ligne « Watch Next » (faux positif connu de lint).
+     */
+    @SuppressLint("RestrictedApi")
     private fun buildProgram(history: WatchHistory): WatchNextProgram {
         val launchIntent = context.packageManager
             .getLaunchIntentForPackage(context.packageName)

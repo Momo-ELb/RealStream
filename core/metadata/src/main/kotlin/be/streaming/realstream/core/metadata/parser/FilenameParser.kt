@@ -69,8 +69,10 @@ object FilenameParser {
 
         // 2. Anime fansub avant les autres patterns (ex: [Erai-raws] Title - 12 [1080p])
         ANIME_REGEX.find(noExt)?.let { match ->
-            val title = clean(match.groups["title"]!!.value)
-            val ep = match.groups["ep"]!!.value.toInt()
+            // Accès par index : MatchGroupCollection.get(name) exige l'API 26, et minSdk est 24
+            // (groupes : 1 = group, 2 = title, 3 = ep).
+            val title = clean(match.groupValues[2])
+            val ep = match.groupValues[3].toInt()
             return ParsedFilename.TvEpisode(
                 title = title,
                 year = null,

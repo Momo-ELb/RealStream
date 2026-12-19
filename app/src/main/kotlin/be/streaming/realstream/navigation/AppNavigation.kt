@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,6 +20,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import be.streaming.realstream.MainViewModel
+import be.streaming.realstream.R
 import be.streaming.realstream.core.domain.model.PreferredPlayer
 import be.streaming.realstream.feature.auth.AuthScreen
 import be.streaming.realstream.feature.player.PlayerScreen
@@ -59,6 +61,9 @@ fun AppNavigation(
     val navController = rememberNavController()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    // Résolus pendant la composition (lint LocalContextGetResourceValueCall) pour le toast hors composition
+    val vlcNotInstalled = stringResource(R.string.player_not_installed, "VLC")
+    val mxNotInstalled = stringResource(R.string.player_not_installed, "MX Player")
     val startDestination = when {
         !termsAccepted -> Screen.LegalConsent.route
         isAuthenticated -> Screen.Home.route
@@ -71,12 +76,12 @@ fun AppNavigation(
         }
     }
 
-    fun playExternal(link: String, title: String, torrentId: String, packages: List<String>, appName: String) {
+    fun playExternal(link: String, title: String, torrentId: String, packages: List<String>, notInstalledMessage: String) {
         coroutineScope.launch {
             val streamUrl = mainViewModel.resolveStreamUrl(link)
             if (streamUrl != null) {
                 launchExternalPlayer(context, streamUrl, packages) {
-                    Toast.makeText(context, "$appName n'est pas installé", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, notInstalledMessage, Toast.LENGTH_SHORT).show()
                     navController.navigate(Screen.Player.createRoute(link, title, torrentId))
                 }
             } else {
@@ -91,9 +96,9 @@ fun AppNavigation(
             PreferredPlayer.EXOPLAYER ->
                 navController.navigate(Screen.Player.createRoute(link, title, torrentId))
             PreferredPlayer.VLC ->
-                playExternal(link, title, torrentId, VLC_PACKAGES, "VLC")
+                playExternal(link, title, torrentId, VLC_PACKAGES, vlcNotInstalled)
             PreferredPlayer.MX_PLAYER ->
-                playExternal(link, title, torrentId, MX_PACKAGES, "MX Player")
+                playExternal(link, title, torrentId, MX_PACKAGES, mxNotInstalled)
         }
     }
 

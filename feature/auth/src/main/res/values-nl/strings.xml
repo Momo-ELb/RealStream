@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_cancel_title">Aanmelden annuleren?</string>
+    <string name="auth_cancel_body">Je keert terug naar het startscherm.</string>
+    <string name="auth_cancel_continue">Doorgaan</string>
+    <string name="auth_cancel_quit">Afsluiten</string>
+    <string name="auth_loading">Aanmelden…</string>
+    <string name="auth_connect_account">Koppel je account</string>
+    <string name="auth_go_to">Ga naar:</string>
+    <string name="auth_activation_code">Activeringscode</string>
+    <string name="auth_waiting">Wachten op bevestiging…</string>
+    <string name="auth_quick_login">Snel aanmelden</string>
+    <string name="auth_scan_phone">Scan met je telefoon</string>
+    <string name="auth_scan_opens_page">Scannen opent de pagina en toont je code</string>
+    <string name="auth_qr_description">Real-Debrid QR-code</string>
+    <string name="auth_retry">Opnieuw proberen</string>
+    <string name="auth_error_unknown">Onbekende fout</string>
+    <string name="auth_error_expired">Code verlopen. Probeer het opnieuw.</string>
+</resources>

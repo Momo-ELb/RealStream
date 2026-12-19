@@ -12,12 +12,13 @@ Android TV app for streaming your Real-Debrid torrents directly on your TV.
 - 10-foot UI designed for D-pad navigation
 - Resume playback from where you left off
 - Multi-track audio and subtitle support
+- Interface in 8 languages (fr, en, nl, es, it, tr, ru, ar — RTL for Arabic)
 
 ## Tech Stack
 
 - **UI**: Jetpack Compose for TV + Material Design 3
 - **Architecture**: Clean Architecture + MVVM (multi-module)
-- **Network**: Retrofit 2 + OkHttp 4
+- **Network**: Retrofit 3 + OkHttp 5
 - **Player**: Media3 / ExoPlayer
 - **DI**: Hilt
 - **DB**: Room
@@ -45,6 +46,20 @@ Android TV app for streaming your Real-Debrid torrents directly on your TV.
 ## Development
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for branch strategy, commit conventions, and code standards.
+
+Toolchain: AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21, JDK 21, compileSdk/targetSdk 36, minSdk 24.
+
+### Checks
+
+| Workflow | What it runs |
+|---|---|
+| `pr-check.yml` | lint, JVM unit tests (incl. `ResourcesConsistencyTest` for the 8 languages), debug APK |
+| `e2e.yml` | end-to-end scenarios on an Android TV 14 emulator with a local fake Real-Debrid (`app/src/androidTest`) |
+| `codeql.yml` | CodeQL static security analysis (java-kotlin, security-extended) |
+| `dependency-security.yml` | dependency review on PRs, Gradle dependency graph for Dependabot alerts |
+| `release.yml` | on tag `v*`: release APK, signed with `KEYSTORE_B64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` secrets when present |
+
+Store listing (8 languages, fastlane layout): `store/metadata/<locale>/`. Google Play risk assessment: `store/play-risk.md`.
 
 ## API
 

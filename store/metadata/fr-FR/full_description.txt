@@ -1,0 +1,25 @@
+RealStream est un client Android TV gratuit et open source pour Real-Debrid — le service premium de génération de liens. Conçu pour votre salon, il propose une interface épurée optimisée pour les télécommandes et les D-pads.
+
+Qu'est-ce que Real-Debrid ?
+Real-Debrid est un service tiers payant permettant aux utilisateurs de générer des liens de téléchargement à haute vitesse depuis leur propre compte. Un abonnement Real-Debrid valide est requis pour utiliser RealStream. RealStream n'est pas affilié à Real-Debrid ni endossé par ce service.
+
+Fonctionnalités
+• Authentification sécurisée via QR code Real-Debrid — aucun mot de passe stocké
+• Lecteur ExoPlayer intégré avec support complet de la télécommande Android TV
+• Continuer à regarder — reprenez n'importe quelle vidéo là où vous l'avez laissée
+• Navigation entre épisodes pour les séries et torrents multi-fichiers
+• Favoris — appui long sur un titre pour l'enregistrer
+• Intégration à la ligne Watch Next d'Android TV
+• Sous-titres avec persistance par langue
+• Support des lecteurs externes : VLC, MX Player
+• Recherche et tri de torrents (par date, nom, taille)
+• Interface en 8 langues : français, anglais, néerlandais, espagnol, italien, turc, russe, arabe
+
+Vie privée
+RealStream ne collecte aucune donnée personnelle. Votre token Real-Debrid est stocké uniquement sur votre appareil et n'est jamais transmis à un tiers par cette application.
+
+Mentions légales
+RealStream est un client technique neutre. Il n'héberge, ne stocke, n'indexe ni ne distribue aucun contenu multimédia. Tout le contenu est accessible exclusivement via les liens présents dans votre propre compte Real-Debrid. Vous êtes seul responsable de vous assurer que votre utilisation de tout contenu est conforme aux lois sur le droit d'auteur applicables dans votre pays. L'accès à des œuvres protégées sans l'autorisation de l'ayant droit peut constituer une contrefaçon au sens de la Directive 2001/29/CE et des lois de votre pays de résidence.
+
+Open source
+RealStream est un projet open source indépendant. Les contributions et retours sont les bienvenus via le dépôt du projet.

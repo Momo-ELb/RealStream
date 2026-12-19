@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_cancel_title">Отменить вход?</string>
+    <string name="auth_cancel_body">Вы вернётесь на главный экран.</string>
+    <string name="auth_cancel_continue">Продолжить</string>
+    <string name="auth_cancel_quit">Выйти</string>
+    <string name="auth_loading">Выполняется вход…</string>
+    <string name="auth_connect_account">Подключите свой аккаунт</string>
+    <string name="auth_go_to">Перейдите на:</string>
+    <string name="auth_activation_code">Код активации</string>
+    <string name="auth_waiting">Ожидание подтверждения…</string>
+    <string name="auth_quick_login">Быстрый вход</string>
+    <string name="auth_scan_phone">Отсканируйте телефоном</string>
+    <string name="auth_scan_opens_page">Сканирование откроет страницу и покажет ваш код</string>
+    <string name="auth_qr_description">QR-код Real-Debrid</string>
+    <string name="auth_retry">Повторить</string>
+    <string name="auth_error_unknown">Неизвестная ошибка</string>
+    <string name="auth_error_expired">Срок действия кода истёк. Попробуйте ещё раз.</string>
+</resources>

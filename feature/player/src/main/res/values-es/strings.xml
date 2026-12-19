@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_loading">Cargando «%s»…</string>
+    <string name="player_panel_audio">Audio</string>
+    <string name="player_panel_subtitles">Subtítulos</string>
+    <string name="player_audio_disable">Desactivar el sonido</string>
+    <string name="player_subtitles_off">Desactivados</string>
+    <string name="player_close">Cerrar</string>
+    <string name="player_back_to_exit">Pulsa Atrás otra vez para salir de la reproducción</string>
+    <string name="player_error_generic">Error de reproducción</string>
+</resources>

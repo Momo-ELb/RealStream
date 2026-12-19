@@ -1,5 +1,6 @@
 package be.streaming.realstream.feature.torrents
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +21,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import android.app.Activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,7 +54,7 @@ fun SettingsScreen(
     var showLegalDialog by remember { mutableStateOf(false) }
     var showTermsDialog by remember { mutableStateOf(false) }
     var showChangelogDialog by remember { mutableStateOf(false) }
-    val activity = LocalContext.current as? Activity
+    val activity = LocalActivity.current
 
     if (uiState is SettingsViewModel.UiState.LoggedOut) {
         LaunchedEffect(Unit) { onLogout() }
@@ -223,31 +223,27 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 SectionCard(title = stringResource(R.string.settings_section_language)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        PlayerOption(
-                            modifier = Modifier.weight(1f),
-                            label = stringResource(R.string.settings_language_system),
-                            subtitle = "",
-                            selected = language == "system",
-                            onClick = { viewModel.setLanguage("system") }
-                        )
-                        PlayerOption(
-                            modifier = Modifier.weight(1f),
-                            label = stringResource(R.string.settings_language_en),
-                            subtitle = "",
-                            selected = language == "en",
-                            onClick = { viewModel.setLanguage("en") }
-                        )
-                        PlayerOption(
-                            modifier = Modifier.weight(1f),
-                            label = stringResource(R.string.settings_language_fr),
-                            subtitle = "",
-                            selected = language == "fr",
-                            onClick = { viewModel.setLanguage("fr") }
-                        )
+                    // Langue du système + les 8 langues de l'app, 3 par ligne pour rester lisible à 3 m.
+                    val languages = listOf("system" to stringResource(R.string.settings_language_system)) +
+                        AppLanguages.supported.map { it.code to it.endonym }
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        languages.chunked(3).forEach { row ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                row.forEach { (code, label) ->
+                                    PlayerOption(
+                                        modifier = Modifier.weight(1f),
+                                        label = label,
+                                        subtitle = "",
+                                        selected = language == code,
+                                        onClick = { viewModel.setLanguage(code) }
+                                    )
+                                }
+                                repeat(3 - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+                            }
+                        }
                     }
                 }
 
@@ -255,7 +251,7 @@ fun SettingsScreen(
 
                 SectionCard(title = stringResource(R.string.settings_section_about)) {
                     Text(
-                        text = stringResource(R.string.settings_version),
+                        text = stringResource(R.string.settings_version, appVersionName()),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -389,5 +385,15 @@ private fun LegalDialog(
                 }
             }
         }
+    }
+}
+
+/** Nom de version de l'app (ex. « 1.1.0 »), lu depuis le PackageManager : le module feature n'a pas de BuildConfig d'app. */
+@Composable
+private fun appVersionName(): String {
+    val context = LocalContext.current
+    return remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+            .getOrNull() ?: "?"
     }
 }

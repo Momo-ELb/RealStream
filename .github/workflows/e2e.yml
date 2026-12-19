@@ -1,0 +1,90 @@
+name: E2E (Android TV)
+
+# Parcours de bout en bout sur un émulateur Android TV (API 34), avec un faux Real-Debrid local.
+# Déclenché sur les PR et les pushes vers develop qui touchent l'app, ou à la main.
+on:
+  pull_request:
+    branches: [ main, develop ]
+    paths: [ 'app/**', 'core/**', 'feature/**', 'gradle/**', '*.gradle.kts', '.github/workflows/e2e.yml' ]
+  push:
+    branches: [ develop ]
+    paths: [ 'app/**', 'core/**', 'feature/**', 'gradle/**', '*.gradle.kts', '.github/workflows/e2e.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-tv:
+    name: Émulateur Android TV 14
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build app and test APKs
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+
+      - name: Run E2E tests on Android TV emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          disk-size: 4096M
+          ram-size: 2048M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb shell settings put global window_animation_scale 0 || true
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace || echo "TESTS_FAILED=1" >> $GITHUB_ENV
+            adb logcat -d -s AndroidRuntime:E TestRunner:* System.err:W > logcat.txt || true
+
+      # Les échecs lisibles directement dans le journal du job (les artefacts ne sont pas toujours accessibles)
+      - name: Print test failures
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for f in sorted(glob.glob('app/build/outputs/androidTest-results/connected/**/*.xml', recursive=True)):
+              r = ET.parse(f).getroot()
+              print(f"== {r.get('name')}: {r.get('tests')} tests, {r.get('failures')} failures, {r.get('errors')} errors, {r.get('skipped')} skipped")
+              for tc in r.findall('testcase'):
+                  for kind in ('failure', 'error'):
+                      e = tc.find(kind)
+                      if e is not None:
+                          print(f"--- {tc.get('classname')}.{tc.get('name')} ({kind})")
+                          print((e.text or '')[:3000])
+          PY
+          echo "== logcat (AndroidRuntime / TestRunner) =="
+          tail -n 200 logcat.txt || true
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-e2e
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            logcat.txt
+
+      - name: Fail if tests failed
+        if: env.TESTS_FAILED == '1'
+        run: exit 1

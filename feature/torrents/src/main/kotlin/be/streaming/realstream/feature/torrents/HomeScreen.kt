@@ -467,12 +467,12 @@ private fun ContinueWatchingCard(
             text = null,
             confirmButton = {
                 TextButton(onClick = { showMenu = false; onClick() }) {
-                    Text("▶ Continuer")
+                    Text(stringResource(R.string.home_continue_item))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showMenu = false; onDelete() }) {
-                    Text("✕ Retirer de la liste")
+                    Text(stringResource(R.string.home_remove_from_list))
                 }
             }
         )

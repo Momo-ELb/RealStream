@@ -1,0 +1,25 @@
+RealStream is een gratis, open-source Android TV-client voor Real-Debrid, de premium linkgenerator en debrid-dienst. Gemaakt voor je woonkamer, met een strakke interface die is geoptimaliseerd voor afstandsbedieningen en D-pads.
+
+Wat is Real-Debrid?
+Real-Debrid is een betaalde dienst van derden waarmee gebruikers snelle downloadlinks genereren vanuit hun eigen account. Een geldig Real-Debrid-abonnement is vereist om RealStream te gebruiken. RealStream is niet verbonden met of goedgekeurd door Real-Debrid.
+
+Functies
+• Veilig aanmelden via een Real-Debrid QR-code, zonder opgeslagen wachtwoord
+• Ingebouwde ExoPlayer met volledige ondersteuning van de Android TV-afstandsbediening
+• Verder kijken: hervat elke video waar je was gebleven
+• Navigatie tussen afleveringen voor series en torrents met meerdere bestanden
+• Favorieten: houd een titel lang ingedrukt om hem te bewaren
+• Integratie met de rij Watch Next van Android TV
+• Ondertitels met onthouden taal
+• Externe spelers: VLC, MX Player
+• Torrents zoeken en sorteren (op datum, naam, grootte)
+• Interface in 8 talen: Frans, Engels, Nederlands, Spaans, Italiaans, Turks, Russisch, Arabisch
+
+Privacy
+RealStream verzamelt geen persoonsgegevens. Je Real-Debrid-token wordt alleen op je apparaat bewaard en wordt door deze app nooit aan derden doorgegeven.
+
+Juridische informatie
+RealStream is een neutrale technische client. De app host, bewaart, indexeert of verspreidt geen media-inhoud. Alle inhoud is uitsluitend toegankelijk via de links in je eigen Real-Debrid-account. Je bent als enige verantwoordelijk om ervoor te zorgen dat je gebruik van inhoud in overeenstemming is met het auteursrecht van je land. Toegang tot beschermde werken zonder toestemming van de rechthebbende kan een inbreuk vormen volgens Richtlijn 2001/29/EG en de wetten van je land van verblijf.
+
+Open source
+RealStream is een onafhankelijk open-sourceproject. Bijdragen en feedback zijn welkom via de projectrepository.

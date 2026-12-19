@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_loading">«%s» yükleniyor…</string>
+    <string name="player_panel_audio">Ses</string>
+    <string name="player_panel_subtitles">Altyazılar</string>
+    <string name="player_audio_disable">Sesi kapat</string>
+    <string name="player_subtitles_off">Kapalı</string>
+    <string name="player_close">Kapat</string>
+    <string name="player_back_to_exit">Oynatmadan çıkmak için Geri tuşuna tekrar basın</string>
+    <string name="player_error_generic">Oynatma hatası</string>
+</resources>

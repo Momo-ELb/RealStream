@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_cancel_title">Giriş iptal edilsin mi?</string>
+    <string name="auth_cancel_body">Ana ekrana döneceksiniz.</string>
+    <string name="auth_cancel_continue">Devam et</string>
+    <string name="auth_cancel_quit">Çık</string>
+    <string name="auth_loading">Giriş yapılıyor…</string>
+    <string name="auth_connect_account">Hesabınızı bağlayın</string>
+    <string name="auth_go_to">Şu adrese gidin:</string>
+    <string name="auth_activation_code">Etkinleştirme kodu</string>
+    <string name="auth_waiting">Onay bekleniyor…</string>
+    <string name="auth_quick_login">Hızlı giriş</string>
+    <string name="auth_scan_phone">Telefonunuzla tarayın</string>
+    <string name="auth_scan_opens_page">Tarama sayfayı açar ve kodunuzu gösterir</string>
+    <string name="auth_qr_description">Real-Debrid QR kodu</string>
+    <string name="auth_retry">Tekrar deneyin</string>
+    <string name="auth_error_unknown">Bilinmeyen hata</string>
+    <string name="auth_error_expired">Kodun süresi doldu. Lütfen tekrar deneyin.</string>
+</resources>

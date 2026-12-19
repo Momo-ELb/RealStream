@@ -5,6 +5,8 @@
     <string name="home_settings">Paramètres</string>
     <string name="home_favorites">Mes favoris</string>
     <string name="home_continue_watching">Continuer à regarder</string>
+    <string name="home_continue_item">&#9658; Continuer</string>
+    <string name="home_remove_from_list">&#10005; Retirer de la liste</string>
     <string name="home_loading">Chargement&#8230;</string>
     <string name="home_no_torrents">Aucun torrent trouvé</string>
     <string name="home_back_to_exit">Appuyez à nouveau sur Retour pour quitter RealStream</string>
@@ -28,10 +30,8 @@
     <string name="settings_player_selected">&#10003; Sélectionné</string>
     <string name="settings_section_language">Langue</string>
     <string name="settings_language_system">Langue du système</string>
-    <string name="settings_language_en">English</string>
-    <string name="settings_language_fr">Français</string>
     <string name="settings_section_about">À propos</string>
-    <string name="settings_version">RealStream v1.0</string>
+    <string name="settings_version">RealStream v%1$s</string>
     <string name="settings_legal">Mentions légales</string>
     <string name="settings_terms">Conditions d\'utilisation</string>
     <string name="dialog_close">Fermer</string>
@@ -65,5 +65,5 @@
     <string name="sort_size">Taille ↓</string>
     <string name="settings_changelog">Nouveautés</string>
     <string name="changelog_title">Nouveautés RealStream</string>
-    <string name="changelog_content">v1.0\n\n• Authentification Real-Debrid\n• Lecteur ExoPlayer intégré avec contrôles TV\n• Historique de visionnage et reprise automatique\n• Navigation entre épisodes\n• Favoris (appui long)\n• Synchronisation Watch Next Android TV\n• Deep link Watch Next vers la vidéo\n• Recherche dans mes torrents\n• Sous-titres avec persistance de la langue\n• Multilangue EN/FR\n• Lecteur externe&#160;: VLC / MX Player</string>
+    <string name="changelog_content">v1.1\n\n• Interface en 8 langues : français, English, Nederlands, español, italiano, Türkçe, русский, العربية\n• Renforcement de la sécurité et contrôles automatisés\n\nv1.0\n\n• Authentification Real-Debrid\n• Lecteur ExoPlayer intégré avec contrôles TV\n• Historique de visionnage et reprise automatique\n• Navigation entre épisodes\n• Favoris (appui long)\n• Synchronisation Watch Next Android TV\n• Deep link Watch Next vers la vidéo\n• Recherche dans mes torrents\n• Sous-titres avec persistance de la langue\n• Multilangue EN/FR\n• Lecteur externe&#160;: VLC / MX Player</string>
 </resources>
