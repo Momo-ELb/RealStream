@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_not_installed">%1$s yüklü değil</string>
+</resources>

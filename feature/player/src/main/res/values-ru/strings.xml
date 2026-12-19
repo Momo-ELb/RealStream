@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_loading">Загрузка «%s»…</string>
+    <string name="player_panel_audio">Звук</string>
+    <string name="player_panel_subtitles">Субтитры</string>
+    <string name="player_audio_disable">Отключить звук</string>
+    <string name="player_subtitles_off">Выкл.</string>
+    <string name="player_close">Закрыть</string>
+    <string name="player_back_to_exit">Нажмите «Назад» ещё раз, чтобы выйти из воспроизведения</string>
+    <string name="player_error_generic">Ошибка воспроизведения</string>
+</resources>

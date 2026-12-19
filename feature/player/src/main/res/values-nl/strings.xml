@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_loading">«%s» laden…</string>
+    <string name="player_panel_audio">Audio</string>
+    <string name="player_panel_subtitles">Ondertitels</string>
+    <string name="player_audio_disable">Geluid uitschakelen</string>
+    <string name="player_subtitles_off">Uit</string>
+    <string name="player_close">Sluiten</string>
+    <string name="player_back_to_exit">Druk nogmaals op Terug om het afspelen te stoppen</string>
+    <string name="player_error_generic">Afspeelfout</string>
+</resources>

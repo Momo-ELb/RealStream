@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_loading">جارٍ تحميل «%s»…</string>
+    <string name="player_panel_audio">الصوت</string>
+    <string name="player_panel_subtitles">الترجمة</string>
+    <string name="player_audio_disable">كتم الصوت</string>
+    <string name="player_subtitles_off">إيقاف</string>
+    <string name="player_close">إغلاق</string>
+    <string name="player_back_to_exit">اضغط على «رجوع» مرة أخرى للخروج من التشغيل</string>
+    <string name="player_error_generic">خطأ في التشغيل</string>
+</resources>
