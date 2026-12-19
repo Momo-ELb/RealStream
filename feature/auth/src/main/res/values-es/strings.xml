@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_cancel_title">¿Cancelar el inicio de sesión?</string>
+    <string name="auth_cancel_body">Volverás a la pantalla de inicio.</string>
+    <string name="auth_cancel_continue">Continuar</string>
+    <string name="auth_cancel_quit">Salir</string>
+    <string name="auth_loading">Iniciando sesión…</string>
+    <string name="auth_connect_account">Conecta tu cuenta</string>
+    <string name="auth_go_to">Ve a:</string>
+    <string name="auth_activation_code">Código de activación</string>
+    <string name="auth_waiting">Esperando confirmación…</string>
+    <string name="auth_quick_login">Inicio rápido</string>
+    <string name="auth_scan_phone">Escanea con tu móvil</string>
+    <string name="auth_scan_opens_page">Al escanear se abre la página y se muestra tu código</string>
+    <string name="auth_qr_description">Código QR de Real-Debrid</string>
+    <string name="auth_retry">Reintentar</string>
+    <string name="auth_error_unknown">Error desconocido</string>
+    <string name="auth_error_expired">Código caducado. Inténtalo de nuevo.</string>
+</resources>

@@ -7,10 +7,21 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Signature release : keystore.properties (poste de dev) ou variables d'environnement (CI).
+// Sans l'un ni l'autre, la release est signée avec la clé de debug pour que la CI puisse compiler
+// (le fichier vide faisait planter la configuration : « Cannot convert '' to File »).
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
-    if (f.exists()) load(f.inputStream())
+    if (f.exists()) f.inputStream().use { load(it) }
 }
+val releaseStoreFile: File? = (keystoreProps.getProperty("storeFile") ?: System.getenv("KEYSTORE_FILE"))
+    ?.takeIf { it.isNotBlank() }
+    ?.let { rootProject.file(it) }
+    ?.takeIf { it.exists() }
+val releaseStorePassword = keystoreProps.getProperty("storePassword") ?: System.getenv("KEYSTORE_PASSWORD")
+val releaseKeyAlias = keystoreProps.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS")
+val releaseKeyPassword = keystoreProps.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
+val hasReleaseKey = releaseStoreFile != null && !releaseStorePassword.isNullOrBlank() && !releaseKeyAlias.isNullOrBlank()
 
 android {
     namespace = "be.streaming.realstream"
@@ -20,17 +31,19 @@ android {
         applicationId = "be.streaming.realstream"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        versionCode = 2
+        versionName = "1.1.0"
+        testInstrumentationRunner = "be.streaming.realstream.HiltTestRunner"
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = rootProject.file(keystoreProps.getProperty("storeFile", ""))
-            storePassword = keystoreProps.getProperty("storePassword", "")
-            keyAlias = keystoreProps.getProperty("keyAlias", "")
-            keyPassword = keystoreProps.getProperty("keyPassword", "")
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword ?: releaseStorePassword
+            }
         }
     }
 
@@ -38,7 +51,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -94,4 +107,20 @@ dependencies {
     testImplementation(libs.turbine)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+
+    // E2E (émulateur Android TV) : Hilt de test, Compose UI test, vrai serveur HTTP local qui joue Real-Debrid
+    androidTestImplementation(project(":core:network"))
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.hilt.android.testing)
+    kspAndroidTest(libs.hilt.android.compiler)
+    androidTestImplementation(platform(libs.okhttp.bom))
+    androidTestImplementation(libs.okhttp)
+    androidTestImplementation(libs.okhttp.logging.interceptor)
+    androidTestImplementation(libs.mockwebserver)
+    androidTestImplementation(libs.retrofit)
+    androidTestImplementation(libs.retrofit.converter.gson)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

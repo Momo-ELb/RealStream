@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">RealStream</string>
+    <string name="app_name" translatable="false">RealStream</string>
+    <string name="player_not_installed">%1$s is not installed</string>
 </resources>

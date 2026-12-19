@@ -3,6 +3,7 @@
 .gradle/
 local.properties
 build/
+app/release/
 captures/
 *.apk
 *.aab
@@ -41,3 +42,6 @@ reports/
 # OS
 .DS_Store
 Thumbs.db
+
+# Kotlin 2.x session data
+.kotlin/
