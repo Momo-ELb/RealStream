@@ -9,6 +9,7 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -102,7 +103,8 @@ class RealStreamE2ETest {
         launch()
         waitForText("Terms of Use & Legal Notices")
         // Tant qu'on n'a pas défilé jusqu'en bas, le bouton affiche l'invite de défilement
-        compose.onNodeWithText("Scroll to the bottom to continue", substring = true).assertIsDisplayed()
+        // (texte présent deux fois : l'indication sous le texte et le libellé du bouton)
+        compose.onAllNodesWithText("Scroll to the bottom to continue", substring = true).onFirst().assertIsDisplayed()
 
         // Défiler jusqu'en bas des textes légaux (action sémantique de la zone défilante)
         compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1_000_000f) }
@@ -163,9 +165,8 @@ class RealStreamE2ETest {
         launch()
 
         waitForText("تورنتاتي")
-        val direction = compose.onRoot().fetchSemanticsNode().layoutInfo.layoutDirection
+        // Le nœud du titre arabe est mis en page de droite à gauche
+        val direction = compose.onAllNodesWithText("تورنتاتي").onFirst().fetchSemanticsNode().layoutInfo.layoutDirection
         assertEquals(LayoutDirection.Rtl, direction)
     }
-
-    private fun androidx.compose.ui.test.junit4.ComposeTestRule.onRoot() = onAllNodes(androidx.compose.ui.test.isRoot()).onFirst()
 }

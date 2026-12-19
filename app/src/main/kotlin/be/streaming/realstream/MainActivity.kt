@@ -3,12 +3,17 @@ package be.streaming.realstream
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
+import android.text.TextUtils
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import be.streaming.realstream.core.data.tv.WatchNextManager
 import be.streaming.realstream.core.designsystem.theme.RealStreamTheme
 import be.streaming.realstream.navigation.AppNavigation
@@ -37,7 +42,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val playLink  = intent?.getStringExtra(WatchNextManager.EXTRA_PLAY_LINK)
         val playTitle = intent?.getStringExtra(WatchNextManager.EXTRA_PLAY_TITLE)
+        // Sens de lecture suivant la langue choisie dans l'app (arabe = droite à gauche) : la fenêtre a été
+        // créée avant que la locale forcée par attachBaseContext soit prise en compte par le DecorView.
+        val rtl = TextUtils.getLayoutDirectionFromLocale(resources.configuration.locales[0]) == View.LAYOUT_DIRECTION_RTL
+        window.decorView.layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
             RealStreamTheme {
                 AppNavigation(
                     modifier = Modifier
@@ -46,6 +56,7 @@ class MainActivity : ComponentActivity() {
                     initialPlayLink  = playLink,
                     initialPlayTitle = playTitle
                 )
+            }
             }
         }
     }
