@@ -101,15 +101,14 @@ class RealStreamE2ETest {
     fun firstLaunch_consentThenActivationCodeFromApi() {
         launch()
         waitForText("Terms of Use & Legal Notices")
-        compose.onNodeWithText("Accept & Continue").assertIsDisplayed()
+        // Tant qu'on n'a pas défilé jusqu'en bas, le bouton affiche l'invite de défilement
+        compose.onNodeWithText("Scroll to the bottom to continue", substring = true).assertIsDisplayed()
 
         // Défiler jusqu'en bas des textes légaux (action sémantique de la zone défilante)
         compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1_000_000f) }
-        // Le compte à rebours de 5 s démarre une fois en bas, puis la case devient utilisable
-        compose.waitUntil(20_000) {
-            compose.onAllNodes(androidx.compose.ui.test.hasText("Please wait", substring = true)).fetchSemanticsNodes().isEmpty()
-        }
         compose.onNode(isToggleable()).performClick()
+        // Compte à rebours de 5 s une fois en bas, puis le bouton devient « Accept & Continue »
+        waitForText("Accept & Continue", timeoutMs = 25_000)
         compose.onNodeWithText("Accept & Continue").performClick()
 
         // Écran de connexion : le code d'activation vient du faux Real-Debrid

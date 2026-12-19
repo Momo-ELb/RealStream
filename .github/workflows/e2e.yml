@@ -56,6 +56,25 @@ jobs:
             ./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace || echo "TESTS_FAILED=1" >> $GITHUB_ENV
             adb logcat -d -s AndroidRuntime:E TestRunner:* System.err:W > logcat.txt || true
 
+      # Les échecs lisibles directement dans le journal du job (les artefacts ne sont pas toujours accessibles)
+      - name: Print test failures
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for f in sorted(glob.glob('app/build/outputs/androidTest-results/connected/**/*.xml', recursive=True)):
+              r = ET.parse(f).getroot()
+              print(f"== {r.get('name')}: {r.get('tests')} tests, {r.get('failures')} failures, {r.get('errors')} errors, {r.get('skipped')} skipped")
+              for tc in r.findall('testcase'):
+                  for kind in ('failure', 'error'):
+                      e = tc.find(kind)
+                      if e is not None:
+                          print(f"--- {tc.get('classname')}.{tc.get('name')} ({kind})")
+                          print((e.text or '')[:3000])
+          PY
+          echo "== logcat (AndroidRuntime / TestRunner) =="
+          tail -n 200 logcat.txt || true
+
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
