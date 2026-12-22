@@ -57,4 +57,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: app/build/outputs/apk/release/*.apk
+          body_path: store/release-notes.md # à réécrire à chaque version
           generate_release_notes: true
