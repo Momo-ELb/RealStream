@@ -32,11 +32,22 @@ object NetworkModule {
     fun provideOkHttpClient(authInterceptor: AuthInterceptor): OkHttpClient =
         OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
-            .addInterceptor(HttpLoggingInterceptor().apply {
-                level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
-                        else HttpLoggingInterceptor.Level.NONE
-            })
+            .addInterceptor(httpLogging())
             .build()
+
+    /**
+     * Journal HTTP du build debug : méthode, adresse et en-têtes, sans jamais le jeton, les codes OAuth
+     * ni le corps des réponses (il contient `access_token` et `client_secret`).
+     */
+    internal fun httpLogging(
+        logger: HttpLoggingInterceptor.Logger = HttpLoggingInterceptor.Logger.DEFAULT
+    ): HttpLoggingInterceptor =
+        HttpLoggingInterceptor(logger).apply {
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.HEADERS
+                    else HttpLoggingInterceptor.Level.NONE
+            redactHeader("Authorization")
+            redactQueryParams("client_id", "code")
+        }
 
     @Provides
     @Singleton

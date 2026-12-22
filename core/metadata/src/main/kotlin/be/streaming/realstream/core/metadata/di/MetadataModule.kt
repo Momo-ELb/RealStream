@@ -39,12 +39,19 @@ object MetadataModule {
         return OkHttpClient.Builder()
             .cache(cache)
             .addInterceptor(TmdbApiKeyInterceptor(BuildConfig.TMDB_API_KEY))
-            .addInterceptor(HttpLoggingInterceptor().apply {
-                level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
-                        else HttpLoggingInterceptor.Level.NONE
-            })
+            .addInterceptor(httpLogging())
             .build()
     }
+
+    /** Journal HTTP du build debug, sans la clé TMDB. */
+    internal fun httpLogging(
+        logger: HttpLoggingInterceptor.Logger = HttpLoggingInterceptor.Logger.DEFAULT
+    ): HttpLoggingInterceptor =
+        HttpLoggingInterceptor(logger).apply {
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
+                    else HttpLoggingInterceptor.Level.NONE
+            redactQueryParams("api_key")
+        }
 
     @Provides
     @Singleton

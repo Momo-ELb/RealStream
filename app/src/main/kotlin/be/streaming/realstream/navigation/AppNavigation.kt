@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -28,8 +29,6 @@ import be.streaming.realstream.feature.torrents.HomeScreen
 import be.streaming.realstream.feature.torrents.LegalConsentScreen
 import be.streaming.realstream.feature.torrents.SettingsScreen
 import be.streaming.realstream.feature.torrents.TorrentDetailScreen
-import java.net.URLDecoder
-import java.net.URLEncoder
 
 sealed class Screen(val route: String) {
     object LegalConsent : Screen("legal_consent")
@@ -41,9 +40,25 @@ sealed class Screen(val route: String) {
     object Settings : Screen("settings")
     object Player : Screen("player?link={link}&title={title}&torrentId={torrentId}") {
         fun createRoute(link: String, title: String, torrentId: String = "") =
-            "player?link=${URLEncoder.encode(link, "UTF-8")}&title=${URLEncoder.encode(title, "UTF-8")}&torrentId=${URLEncoder.encode(torrentId, "UTF-8")}"
+            "player?link=${Uri.encode(link)}&title=${Uri.encode(title)}&torrentId=${Uri.encode(torrentId)}"
+
+        val arguments = listOf(
+            navArgument("link") { type = NavType.StringType },
+            navArgument("title") { type = NavType.StringType; defaultValue = "" },
+            navArgument("torrentId") { type = NavType.StringType; defaultValue = "" }
+        )
     }
 }
+
+/**
+ * Lien, titre et torrent de la route du lecteur. Navigation a déjà décodé les arguments : les décoder une 2e fois
+ * plantait sur un titre avec « % » et changeait « + » en espace.
+ */
+internal fun NavBackStackEntry.playerArguments(): Triple<String, String, String> = Triple(
+    arguments?.getString("link").orEmpty(),
+    arguments?.getString("title").orEmpty(),
+    arguments?.getString("torrentId").orEmpty()
+)
 
 private val VLC_PACKAGES = listOf("org.videolan.vlc")
 private val MX_PACKAGES = listOf("com.mxtech.videoplayer.pro", "com.mxtech.videoplayer.ad")
@@ -164,21 +179,9 @@ fun AppNavigation(
 
         composable(
             route = Screen.Player.route,
-            arguments = listOf(
-                navArgument("link") { type = NavType.StringType },
-                navArgument("title") { type = NavType.StringType; defaultValue = "" },
-                navArgument("torrentId") { type = NavType.StringType; defaultValue = "" }
-            )
+            arguments = Screen.Player.arguments
         ) { backStackEntry ->
-            val link = URLDecoder.decode(
-                backStackEntry.arguments?.getString("link") ?: "", "UTF-8"
-            )
-            val title = URLDecoder.decode(
-                backStackEntry.arguments?.getString("title") ?: "", "UTF-8"
-            )
-            val torrentId = URLDecoder.decode(
-                backStackEntry.arguments?.getString("torrentId") ?: "", "UTF-8"
-            )
+            val (link, title, torrentId) = backStackEntry.playerArguments()
             PlayerScreen(
                 torrentLink = link,
                 title = title,

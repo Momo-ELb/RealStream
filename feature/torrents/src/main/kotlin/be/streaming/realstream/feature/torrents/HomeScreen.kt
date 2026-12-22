@@ -33,6 +33,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
@@ -348,6 +350,7 @@ private fun SearchBar(
     modifier: Modifier = Modifier
 ) {
     val hint = stringResource(R.string.home_search_hint)
+    val cancel = stringResource(R.string.settings_cancel)
     val focusRequester = remember { FocusRequester() }
     var isActive by remember { mutableStateOf(false) }
 
@@ -373,7 +376,9 @@ private fun SearchBar(
                 text = "🔍",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                modifier = Modifier
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .clearAndSetSemantics { contentDescription = hint } // TalkBack lirait « loupe »
             )
         }
 
@@ -415,7 +420,9 @@ private fun SearchBar(
                     text = "✕",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
+                    modifier = Modifier
+                        .padding(horizontal = 6.dp, vertical = 8.dp)
+                        .clearAndSetSemantics { contentDescription = cancel }
                 )
             }
         }

@@ -1,0 +1,213 @@
+package be.streaming.realstream.core.data.integration
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.paging.testing.asSnapshot
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import be.streaming.realstream.core.data.local.RealStreamDatabase
+import be.streaming.realstream.core.data.repository.AuthRepositoryImpl
+import be.streaming.realstream.core.data.repository.StreamRepositoryImpl
+import be.streaming.realstream.core.data.repository.TorrentRepositoryImpl
+import be.streaming.realstream.core.domain.model.TorrentSort
+import be.streaming.realstream.core.network.api.RealDebridApiService
+import be.streaming.realstream.core.network.interceptor.AuthInterceptor
+import kotlinx.coroutines.test.runTest
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
+
+/**
+ * Intégration de la couche données : vrai client HTTP (OkHttp, AuthInterceptor, Retrofit, Gson), vraie base Room et
+ * vrais dépôts, face à un serveur local qui répond comme Real-Debrid. Rien n'est simulé côté app.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class RealDebridStackTest {
+
+    private val server = MockWebServer()
+    private lateinit var prefs: SharedPreferences
+    private lateinit var db: RealStreamDatabase
+    private lateinit var auth: AuthRepositoryImpl
+    private lateinit var torrents: TorrentRepositoryImpl
+    private lateinit var streams: StreamRepositoryImpl
+
+    /** Réponse par chemin ; un chemin absent donne 404. */
+    private val routes = mutableMapOf<String, (RecordedRequest) -> MockResponse>()
+
+    @Before
+    fun setUp() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                routes[request.requestUrl!!.encodedPath]?.invoke(request) ?: MockResponse().setResponseCode(404)
+        }
+        server.start()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        prefs = context.getSharedPreferences("stack_test", Context.MODE_PRIVATE)
+        db = Room.inMemoryDatabaseBuilder(context, RealStreamDatabase::class.java).allowMainThreadQueries().build()
+
+        lateinit var tokens: AuthRepositoryImpl
+        val client = OkHttpClient.Builder()
+            .readTimeout(500, TimeUnit.MILLISECONDS)
+            .addInterceptor(AuthInterceptor({ tokens.getToken() }, { tokens.clearToken() }))
+            .build()
+        val api = Retrofit.Builder()
+            .baseUrl(server.url("/"))
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(RealDebridApiService::class.java)
+        tokens = AuthRepositoryImpl(api, prefs)
+        auth = tokens
+        torrents = TorrentRepositoryImpl(api, db.torrentDao())
+        streams = StreamRepositoryImpl(api)
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+        server.shutdown()
+    }
+
+    private fun json(body: String, code: Int = 200) = MockResponse().setResponseCode(code).setBody(body)
+
+    private fun torrentJson(id: Int, filename: String = "Film.$id.mkv") =
+        """{"id":"T$id","hash":"h$id","filename":"$filename","bytes":$id,"status":"downloaded","progress":100,
+            "seeders":0,"speed":0,"added":"2026-01-01","links":["https://rd/$id"]}"""
+
+    /** Sert [all] comme Real-Debrid : `page` commence à 1, 204 sans corps après la dernière page. */
+    private fun serveTorrents(all: List<String>) {
+        routes["/rest/1.0/torrents"] = { request ->
+            val page = request.requestUrl!!.queryParameter("page")!!.toInt()
+            val limit = request.requestUrl!!.queryParameter("limit")!!.toInt()
+            val slice = all.drop((page - 1) * limit).take(limit)
+            if (slice.isEmpty()) MockResponse().setResponseCode(204) else json(slice.joinToString(",", "[", "]"))
+        }
+    }
+
+    private suspend fun allTorrentIds() =
+        torrents.getTorrents(TorrentSort.DATE_DESC).asSnapshot { appendScrollWhile { true } }.map { it.id }
+
+    // ── Connexion ─────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `device flow stores the token, then logout erases every secret`() = runTest {
+        routes["/oauth/v2/device/credentials"] = { json("""{"client_id":"cid-value","client_secret":"key-value"}""") }
+        routes["/oauth/v2/token"] =
+            { json("""{"access_token":"access-value","expires_in":3600,"refresh_token":"refresh-value","token_type":"Bearer"}""") }
+
+        assertTrue(auth.pollToken("device-code-value").isSuccess)
+        assertEquals("access-value", auth.getToken())
+
+        auth.logout()
+        assertFalse(auth.hasToken())
+        assertEquals("Il reste des secrets après la déconnexion", emptyMap<String, Any>(), prefs.all)
+    }
+
+    @Test
+    fun `login leaves no secret in logcat`() = runTest {
+        routes["/oauth/v2/device/credentials"] = { json("""{"client_id":"cid-value","client_secret":"key-value"}""") }
+        routes["/oauth/v2/token"] =
+            { json("""{"access_token":"access-value","expires_in":3600,"refresh_token":"refresh-value","token_type":"Bearer"}""") }
+
+        val token = auth.pollToken("device-code-value").getOrThrow()
+
+        val logcat = ShadowLog.getLogs().joinToString("\n") { "${it.msg} ${it.throwable}" } + "\n$token"
+        listOf("cid-value", "key-value", "access-value", "refresh-value", "device-code-value").forEach {
+            assertFalse("« $it » est dans logcat ou dans AuthToken.toString()", it in logcat)
+        }
+    }
+
+    @Test
+    fun `login waits while the user has not confirmed the code`() = runTest {
+        routes["/oauth/v2/device/credentials"] = { json("""{"error":null}""", 403) }
+        val error = auth.pollToken("device-code-value").exceptionOrNull()
+        assertEquals("authorization_pending", error?.message)
+        assertFalse(auth.hasToken())
+    }
+
+    @Test
+    fun `expired token is forgotten after a 401`() = runTest {
+        prefs.edit().putString("access_token", "expired").commit()
+        routes["/rest/1.0/user"] = { json("""{"error":"bad_token","error_code":8}""", 401) }
+
+        assertTrue(streams.getUser().isFailure)
+        assertNull(auth.getToken())
+    }
+
+    // ── Liste des torrents ────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `every page is loaded once, in order`() = runTest {
+        serveTorrents((1..320).map { torrentJson(it) })
+        assertEquals((1..320).map { "T$it" }, allTorrentIds())
+    }
+
+    @Test
+    fun `a non video file in a full page does not hide the next pages`() = runTest {
+        serveTorrents((1..320).map { if (it == 10) torrentJson(it, "Notice.pdf") else torrentJson(it) })
+        assertEquals((1..320).filter { it != 10 }.map { "T$it" }, allTorrentIds())
+    }
+
+    @Test
+    fun `an account without torrents gives an empty list`() = runTest {
+        serveTorrents(emptyList())
+        assertEquals(emptyList<String>(), allTorrentIds())
+    }
+
+    @Test
+    fun `loaded torrents are cached in the database with their links`() = runTest {
+        serveTorrents(listOf(torrentJson(1)))
+        allTorrentIds()
+        val cached = db.torrentDao().getById("T1")
+        assertNotNull(cached)
+        assertEquals("https://rd/1", cached!!.links)
+    }
+
+    // ── Pannes ────────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `server failures give a failed result, never a crash`() = runTest {
+        val failures = mapOf(
+            "500" to json("oops", 500),
+            "page HTML à la place du JSON" to json("<html>maintenance</html>"),
+            "JSON tronqué" to json("""{"id":1,"username":"""),
+            "réponse vide" to json(""),
+            "aucune réponse avant le délai" to MockResponse().setBodyDelay(2, TimeUnit.SECONDS).setBody("{}")
+                .setHeadersDelay(2, TimeUnit.SECONDS)
+        )
+        failures.forEach { (name, response) ->
+            routes["/rest/1.0/user"] = { response }
+            assertTrue(name, streams.getUser().isFailure)
+        }
+    }
+
+    @Test
+    fun `a video link with special characters reaches the server unchanged`() = runTest {
+        val link = "https://real-debrid.com/d/A&B=C?x=1+2%20é"
+        var received: String? = null
+        routes["/rest/1.0/unrestrict/link"] = { request ->
+            received = request.body.readUtf8()
+            json("""{"id":"1","filename":"f.mkv","mimeType":"video/x-matroska","filesize":1,"link":"l","host":"h","download":"https://d/f.mkv"}""")
+        }
+        assertEquals("https://d/f.mkv", streams.unrestrictLink(link).getOrThrow().download)
+        assertEquals(link, java.net.URLDecoder.decode(received!!.substringAfter("link=").substringBefore("&"), "UTF-8"))
+    }
+}

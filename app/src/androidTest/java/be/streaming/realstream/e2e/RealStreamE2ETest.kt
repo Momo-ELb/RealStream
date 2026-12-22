@@ -2,9 +2,12 @@ package be.streaming.realstream.e2e
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,15 +21,18 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import be.streaming.realstream.MainActivity
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import javax.inject.Inject
 
 /**
@@ -38,6 +44,8 @@ import javax.inject.Inject
  * 2. Déjà connecté : l'accueil liste les torrents, la fiche détail montre le bouton Lire / les épisodes.
  * 3. Réglages : compte affiché, les 8 langues proposées, le passage en néerlandais recharge l'interface.
  * 4. Arabe : l'interface est en miroir (RTL) et traduite.
+ * 5. Connexion complète : jeton chiffré sur le disque, effacé à la déconnexion.
+ * 6. Télécommande seule : de l'accueil à la fiche d'un film, puis Retour.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -168,5 +176,58 @@ class RealStreamE2ETest {
         // Le nœud du titre arabe est mis en page de droite à gauche
         val direction = compose.onAllNodesWithText("تورنتاتي").onFirst().fetchSemanticsNode().layoutInfo.layoutDirection
         assertEquals(LayoutDirection.Rtl, direction)
+    }
+
+    /** Connexion complète, puis lecture des fichiers de l'app : aucun secret en clair sur le disque. */
+    @Test
+    fun login_storesTokenEncrypted_logoutErasesIt() {
+        acceptedTerms()
+        fake.pendingAuthorization = false
+        launch()
+        waitForText(FakeRealDebrid.USERNAME, substring = true, timeoutMs = 30_000)
+
+        assertEquals("e2e-token", securePrefs.getString("access_token", null))
+        val stored = listOf("shared_prefs", "databases", "files", "cache")
+            .flatMap { File(context.applicationInfo.dataDir, it).walkTopDown() }
+            .filter { it.isFile }
+        assertTrue("Le fichier du jeton est introuvable", stored.any { it.name == "realstream_secure_prefs.xml" })
+        listOf("e2e-token", "SECRET", "access_token").forEach { secret ->
+            val leaks = stored.filter { secret in it.readBytes().toString(Charsets.ISO_8859_1) }
+            assertEquals("« $secret » est en clair dans $leaks", emptyList<File>(), leaks)
+        }
+
+        compose.onNodeWithContentDescription("Settings").performClick()
+        waitForText("Log out")
+        compose.onNodeWithText("Log out").performClick()
+        waitForText("Confirm")
+        compose.onNodeWithText("Confirm").performClick()
+        waitForText(FakeRealDebrid.USER_CODE)
+        assertEquals(emptySet<String>(), securePrefs.all.keys)
+    }
+
+    /** De l'accueil à la fiche d'un film avec les seules touches de la télécommande, puis Retour. */
+    @Test
+    fun remoteOnly_homeToDetailAndBack() {
+        acceptedTerms(); loggedIn()
+        launch()
+        waitForText(FakeRealDebrid.MOVIE_FILENAME)
+
+        val movieFocused = hasText(FakeRealDebrid.MOVIE_FILENAME) and isFocused()
+        var presses = 0
+        while (compose.onAllNodes(movieFocused).fetchSemanticsNodes().isEmpty()) {
+            check(presses < 20) { "La carte du film n'est jamais atteinte à la télécommande" }
+            // Descendre jusqu'aux cartes, puis revenir vers la première
+            press(if (presses < 6) KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_LEFT)
+            presses++
+        }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitForText("Play", substring = true)
+        press(KeyEvent.KEYCODE_BACK)
+        waitForText(FakeRealDebrid.SERIES_FILENAME)
+    }
+
+    private fun press(keyCode: Int) {
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
+        compose.waitForIdle()
     }
 }
