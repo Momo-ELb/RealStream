@@ -1,0 +1,67 @@
+name: SonarQube
+
+# Bonnes pratiques, bugs, vulnérabilités, duplication et couverture de code (SonarQube Community Build).
+# Le serveur est créé pour l'analyse puis jeté : ni compte SonarCloud, ni secret à configurer. Le résultat est dans le
+# résumé du job et dans l'artefact « sonarqube ». Règles et seuils : .github/scripts/sonarqube.py.
+on:
+  pull_request:
+    branches: [ main, develop ]
+  push:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonarqube-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sonarqube:
+    name: Quality gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      sonarqube:
+        image: sonarqube:26.12.0.136340-community@sha256:823d10b1fb7b1524c9abd339f13caefbe52a5d1e26f5b3d436099b0aa7e941dc
+        env:
+          SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+        ports: [ "9000:9000" ]
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0 # SonarQube date chaque ligne avec l'historique git
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Tests JVM avec couverture
+        run: ./gradlew -Pcoverage createDebugUnitTestCoverageReport :core:domain:jacocoTestReport --no-daemon
+
+      - name: Régler SonarQube (règles, quality gate)
+        run: |
+          echo "SONAR_TOKEN_FILE=$RUNNER_TEMP/sonar-token" >> "$GITHUB_ENV"
+          SONAR_TOKEN_FILE="$RUNNER_TEMP/sonar-token" python3 .github/scripts/sonarqube.py setup
+
+      - name: Analyser
+        run: SONAR_TOKEN="$(cat "$SONAR_TOKEN_FILE")" ./gradlew -Pcoverage sonar -Dsonar.host.url=http://localhost:9000 --no-daemon
+
+      - name: Résultat
+        run: python3 .github/scripts/sonarqube.py report build/sonarqube
+
+      - name: Résumé
+        if: always()
+        run: cat build/sonarqube/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: sonarqube
+          path: build/sonarqube/
+          if-no-files-found: ignore

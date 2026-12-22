@@ -31,6 +31,8 @@ securityCrypto = "1.1.0"
 
 # Media
 media3 = "1.10.0"
+# Amenée par Media3 en 33.3.1 : CVE-2026-102554, corrigée en 33.7.2
+guava = "33.7.2-android"
 
 
 # Async
@@ -44,6 +46,10 @@ coil = "3.0.4"
 
 # QR Code
 zxing = "3.5.4"
+
+# Analyse
+sonarqube = "7.6.0.18749"
+jacoco = "0.8.16"
 
 # Tests
 junit = "4.13.2"
@@ -108,6 +114,7 @@ media3-exoplayer-hls = { group = "androidx.media3", name = "media3-exoplayer-hls
 media3-exoplayer-dash = { group = "androidx.media3", name = "media3-exoplayer-dash", version.ref = "media3" }
 media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
 media3-session = { group = "androidx.media3", name = "media3-session", version.ref = "media3" }
+guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
 
 # Coroutines
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -117,6 +124,7 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 # Paging
 paging-common = { group = "androidx.paging", name = "paging-common", version.ref = "paging" }
 paging-runtime = { group = "androidx.paging", name = "paging-runtime", version.ref = "paging" }
+paging-testing = { group = "androidx.paging", name = "paging-testing", version.ref = "paging" }
 paging-compose = { group = "androidx.paging", name = "paging-compose", version.ref = "paging" }
 
 # Images
@@ -142,6 +150,7 @@ robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "
 room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
 
 [plugins]
+sonarqube = { id = "org.sonarqube", version.ref = "sonarqube" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

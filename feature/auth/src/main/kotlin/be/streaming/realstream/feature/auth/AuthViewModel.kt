@@ -53,13 +53,13 @@ class AuthViewModel @Inject constructor(
         var currentInterval = intervalSeconds
         pollingJob = viewModelScope.launch {
             _uiState.value = AuthUiState.Polling(userCode = userCode, verificationUrl = verificationUrl)
-            Log.d(TAG, "Polling démarré — deviceCode=$deviceCode interval=${currentInterval}s")
+            Log.d(TAG, "Polling démarré — interval=${currentInterval}s")
             repeat(60) { attempt ->
                 delay(currentInterval * 1000L)
                 Log.d(TAG, "Poll #${attempt + 1} — appel pollAuthToken...")
                 pollAuthToken(deviceCode).fold(
-                    onSuccess = { token ->
-                        Log.d(TAG, "✅ Token obtenu — accessToken=${token.accessToken.take(10)}...")
+                    onSuccess = {
+                        Log.d(TAG, "✅ Token obtenu")
                         _uiState.value = AuthUiState.Authenticated
                         return@launch
                     },

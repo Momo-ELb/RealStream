@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- HTTPS partout, y compris sur Android 7 à 8.1 où le HTTP en clair est permis par défaut. Seules les autorités du
+     système sont acceptées : un certificat ajouté par l'utilisateur ne permet pas d'intercepter le trafic. -->
 <network-security-config>
-    <domain-config cleartextTrafficPermitted="false">
-        <domain includeSubdomains="true">themoviedb.org</domain>
-        <domain includeSubdomains="true">tmdb.org</domain>
+    <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system"/>
-            <certificates src="user"/>
         </trust-anchors>
-    </domain-config>
+    </base-config>
 </network-security-config>

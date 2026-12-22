@@ -88,3 +88,11 @@
 # ==============================================================================
 -dontwarn org.conscrypt.**
 -keep class org.conscrypt.** { *; }
+
+# ==============================================================================
+# Logs de debug (noms de fichiers, états de connexion) : retirés de la release
+# ==============================================================================
+-assumenosideeffects class android.util.Log {
+    public static int d(...);
+    public static int v(...);
+}

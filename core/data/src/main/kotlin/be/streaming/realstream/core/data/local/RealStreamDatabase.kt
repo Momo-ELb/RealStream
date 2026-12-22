@@ -2,6 +2,7 @@ package be.streaming.realstream.core.data.local
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import be.streaming.realstream.core.data.local.dao.FavoriteDao
 import be.streaming.realstream.core.data.local.dao.MetadataCacheDao
 import be.streaming.realstream.core.data.local.dao.TorrentDao
@@ -19,9 +20,27 @@ import be.streaming.realstream.core.data.local.entity.WatchHistoryEntity
         FavoriteEntity::class,
     ],
     version = 3,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class RealStreamDatabase : RoomDatabase() {
+
+    companion object {
+        /** Schémas d'avant la première version publiée (1.1.0 = schéma 3) : jamais distribués, donc effaçables. */
+        val UNPUBLISHED_VERSIONS = intArrayOf(1, 2)
+
+        /**
+         * Migrations depuis les schémas publiés. Monter `version` exige d'en ajouter une ici, sinon
+         * `DatabaseMigrationTest` échoue : sans elle, les favoris et la reprise de lecture seraient perdus.
+         */
+        val MIGRATIONS: Array<Migration> = emptyArray()
+
+        /** Réglages communs à l'app et aux tests de migration. */
+        fun Builder<RealStreamDatabase>.withMigrationPolicy(): Builder<RealStreamDatabase> =
+            addMigrations(*MIGRATIONS)
+                .fallbackToDestructiveMigrationFrom(true, *UNPUBLISHED_VERSIONS)
+                .fallbackToDestructiveMigrationOnDowngrade(true)
+    }
+
     abstract fun torrentDao(): TorrentDao
     abstract fun watchHistoryDao(): WatchHistoryDao
     abstract fun metadataCacheDao(): MetadataCacheDao

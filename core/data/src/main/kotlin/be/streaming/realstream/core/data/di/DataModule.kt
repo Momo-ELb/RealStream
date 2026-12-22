@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import be.streaming.realstream.core.data.local.RealStreamDatabase
+import be.streaming.realstream.core.data.local.RealStreamDatabase.Companion.withMigrationPolicy
 import be.streaming.realstream.core.data.local.dao.FavoriteDao
 import be.streaming.realstream.core.data.local.dao.MetadataCacheDao
 import be.streaming.realstream.core.data.local.dao.TorrentDao
@@ -41,7 +42,7 @@ object DataModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): RealStreamDatabase =
         Room.databaseBuilder(context, RealStreamDatabase::class.java, "realstream.db")
-            .fallbackToDestructiveMigration(true)
+            .withMigrationPolicy()
             .build()
 
     @Provides

@@ -41,6 +41,11 @@ dependencies {
     implementation(libs.media3.exoplayer.dash)
     implementation(libs.media3.ui)
     implementation(libs.media3.session)
+    constraints {
+        implementation(libs.guava) {
+            because("Media3 1.10 amène guava 33.3.1, vulnérable (CVE-2026-102554)")
+        }
+    }
 
     implementation(libs.hilt.android)
     implementation(libs.hilt.navigation.compose)

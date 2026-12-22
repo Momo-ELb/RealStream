@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private const val TORRENTS_PAGE_SIZE = 50
+
 @Singleton
 class TorrentRepositoryImpl @Inject constructor(
     private val api: RealDebridApiService,
@@ -24,7 +26,13 @@ class TorrentRepositoryImpl @Inject constructor(
 
     override fun getTorrents(sort: TorrentSort): Flow<PagingData<Torrent>> =
         Pager(
-            config = PagingConfig(pageSize = 50, enablePlaceholders = false),
+            // initialLoadSize = pageSize : l'API pagine par numéro de page. Avec la valeur par défaut (3 × pageSize),
+            // « page 2, limit 50 » redonnait des torrents déjà reçus dans « page 1, limit 150 ».
+            config = PagingConfig(
+                pageSize = TORRENTS_PAGE_SIZE,
+                initialLoadSize = TORRENTS_PAGE_SIZE,
+                enablePlaceholders = false
+            ),
             pagingSourceFactory = { TorrentPagingSource(api, torrentDao, sort) }
         ).flow
 

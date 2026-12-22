@@ -5,7 +5,9 @@ import com.google.gson.annotations.SerializedName
 data class DeviceCredentialsDto(
     @SerializedName("client_id") val clientId: String,
     @SerializedName("client_secret") val clientSecret: String
-)
+) {
+    override fun toString(): String = "DeviceCredentialsDto(masqué)"
+}
 
 data class DeviceCodeDto(
     @SerializedName("device_code") val deviceCode: String,
@@ -20,7 +22,9 @@ data class TokenDto(
     @SerializedName("expires_in") val expiresIn: Long,
     @SerializedName("refresh_token") val refreshToken: String?,
     @SerializedName("token_type") val tokenType: String
-)
+) {
+    override fun toString(): String = "TokenDto(expiresIn=$expiresIn, tokenType=$tokenType, tokens masqués)"
+}
 
 data class UserDto(
     @SerializedName("id") val id: Long,

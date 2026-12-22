@@ -56,7 +56,8 @@ Toolchain: AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21, JDK 21, compileSdk/targetSdk 
 | `pr-check.yml` | lint, JVM unit tests (incl. `ResourcesConsistencyTest` for the 8 languages), debug APK |
 | `e2e.yml` | end-to-end scenarios on an Android TV 14 emulator with a local fake Real-Debrid (`app/src/androidTest`) |
 | `codeql.yml` | CodeQL static security analysis (java-kotlin, security-extended) |
-| `dependency-security.yml` | dependency review on PRs, Gradle dependency graph for Dependabot alerts |
+| `sonarqube.yml` | SonarQube Community Build on a throwaway server: bugs, vulnerabilities, code smells, duplication, coverage; rules and thresholds in `.github/scripts/sonarqube.py` |
+| `security.yml` | gitleaks on the whole git history, OSV check of every shipped dependency, audit of the release APK (`.github/scripts/apk_audit.py`) |
 | `release.yml` | on tag `v*`: release APK, signed with `KEYSTORE_B64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` secrets when present |
 
 Store listing (8 languages, fastlane layout): `store/metadata/<locale>/`. Google Play risk assessment: `store/play-risk.md`.

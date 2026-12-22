@@ -1,12 +1,16 @@
 package be.streaming.realstream.feature.auth
 
+import android.util.Log
 import app.cash.turbine.test
 import be.streaming.realstream.core.domain.model.AuthToken
 import be.streaming.realstream.core.domain.model.DeviceCode
 import be.streaming.realstream.core.domain.usecase.GetDeviceCodeUseCase
 import be.streaming.realstream.core.domain.usecase.PollAuthTokenUseCase
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -114,6 +118,29 @@ class AuthViewModelTest {
             viewModel.retry()
             awaitItem() // Loading (from retry)
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `login writes neither the device code nor the tokens to logcat`() = runTest {
+        val lines = mutableListOf<String>()
+        mockkStatic(Log::class)
+        try {
+            every { Log.d(any(), capture(lines)) } returns 0
+            every { Log.w(any(), capture(lines)) } returns 0
+            every { Log.e(any(), capture(lines)) } returns 0
+            coEvery { getDeviceCode() } returns Result.success(fakeDeviceCode)
+            coEvery { pollAuthToken(any()) } returns Result.success(fakeToken)
+
+            viewModel.startAuth()
+            testDispatcher.scheduler.advanceUntilIdle()
+        } finally {
+            unmockkStatic(Log::class)
+        }
+        assertEquals(AuthUiState.Authenticated, viewModel.uiState.value)
+        assertTrue(lines.isNotEmpty())
+        listOf("device_abc", "access_xyz", "refresh_xyz", "access_xyz".take(4)).forEach { secret ->
+            assertTrue("« $secret » dans logcat : $lines", lines.none { secret in it })
         }
     }
 }

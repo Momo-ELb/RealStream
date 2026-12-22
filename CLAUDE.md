@@ -430,7 +430,17 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
   Les endonymes du sélecteur de langue sont dans `AppLanguages.kt`, pas dans les ressources.
 - Signature release : `keystore.properties` en local, ou variables `KEYSTORE_FILE/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD`
   (secrets `KEYSTORE_B64` + mots de passe dans `release.yml`) ; sans rien, clé de debug (la CI compile toujours).
-- Tests : JVM (`./gradlew testDebugUnitTest`), E2E `app/src/androidTest` (Hilt test + `FakeRealDebrid` MockWebServer,
-  émulateur Android TV API 34 dans `e2e.yml`), sécurité (`codeql.yml`, `dependency-security.yml`, Dependabot).
+- Tests JVM (`./gradlew testDebugUnitTest`, avec `LANG=C.UTF-8`) :
+  - Intégration : `RealDebridStackTest` (`core/data`) = vrai client HTTP + vraie base Room face à un faux Real-Debrid.
+  - Base : `DatabaseMigrationTest`, `DatabaseRobustnessTest`. Monter `version` dans `RealStreamDatabase` exige une entrée
+    dans `MIGRATIONS` et le nouveau schéma `core/data/schemas/…/N.json` commité (généré à la compilation).
+  - Secrets : `NetworkSecretsTest`, `MetadataModuleTest`, `AuthViewModelTest` : ni jeton, ni code OAuth, ni clé TMDB dans un log.
+  - UX : `ScreensUxTest` (`app`) = chaque écran dans les 8 langues sur un téléviseur 960 × 540 dp, à la télécommande.
+    Un nouvel écran s'y ajoute. `AppSecurityTest` : permissions et composants ouverts du manifeste fusionné.
+- E2E : `app/src/androidTest` (Hilt test + `FakeRealDebrid` MockWebServer, émulateur Android TV API 34 dans `e2e.yml`).
+- Sécurité et qualité en CI : `codeql.yml`, `security.yml` (gitleaks, OSV avec exceptions dans `.github/osv-ignore.txt`,
+  contrôle de l'APK de release), `sonarqube.yml` (serveur jetable, sans compte ; seuils dans `.github/scripts/sonarqube.py`,
+  à resserrer quand le code s'améliore), Dependabot. Une permission ou un composant ouvert en plus se déclare dans
+  `AppSecurityTest` et dans `.github/scripts/apk_audit.py`.
 - Google Play : risque élevé de refus/retrait (client debrid) et de strike sur le compte commun — voir `store/play-risk.md`.
   Fiche en 8 langues prête dans `store/metadata/`.
