@@ -1,22 +1,25 @@
 name: E2E (Android TV)
 
 # Parcours de bout en bout sur un émulateur Android TV (API 34), avec un faux Real-Debrid local.
-# Déclenché sur les PR et les pushes vers develop qui touchent l'app, ou à la main.
+# Déclenché sur les PR qui touchent l'app, ou à la main.
 on:
   pull_request:
     branches: [ main, develop ]
-    paths: [ 'app/**', 'core/**', 'feature/**', 'gradle/**', '*.gradle.kts', '.github/workflows/e2e.yml' ]
-  push:
-    branches: [ develop ]
     paths: [ 'app/**', 'core/**', 'feature/**', 'gradle/**', '*.gradle.kts', '.github/workflows/e2e.yml' ]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   e2e-tv:
     name: Émulateur Android TV 14
+    # Ramener main dans develop n'apporte aucun code nouveau.
+    if: github.head_ref != 'main' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 45
 

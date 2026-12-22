@@ -77,7 +77,11 @@ git push origin main --tags
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| `pr-check.yml` | PR to `main`/`develop` + push to `develop` | Lint + unit tests + build APK debug |
+| `pr-check.yml` | PR to `main`/`develop` | Lint + build APK debug |
+| `sonarqube.yml` | PR to `main`/`develop` | JVM unit tests with coverage + SonarQube quality gate |
+| `e2e.yml` | PR to `main`/`develop` that touches the app | End-to-end tests on an Android TV emulator |
+| `security.yml` | PR, push to `main`, every Monday | Secrets, dependencies, release APK |
+| `codeql.yml` | PR, push to `main`/`develop` (reference for Code scanning), every Monday | CodeQL |
 | `release.yml` | Push tag `v*` | Build signed release APK + GitHub Release |
 
 ## Branch Protection Rules (to apply on GitHub UI)

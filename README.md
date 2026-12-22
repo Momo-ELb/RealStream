@@ -53,12 +53,14 @@ Toolchain: AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21, JDK 21, compileSdk/targetSdk 
 
 | Workflow | What it runs |
 |---|---|
-| `pr-check.yml` | lint, JVM unit tests (incl. `ResourcesConsistencyTest` for the 8 languages), debug APK |
+| `pr-check.yml` | lint, debug APK |
 | `e2e.yml` | end-to-end scenarios on an Android TV 14 emulator with a local fake Real-Debrid (`app/src/androidTest`) |
 | `codeql.yml` | CodeQL static security analysis (java-kotlin, security-extended) |
-| `sonarqube.yml` | SonarQube Community Build on a throwaway server: bugs, vulnerabilities, code smells, duplication, coverage; rules and thresholds in `.github/scripts/sonarqube.py` |
+| `sonarqube.yml` | JVM unit tests with coverage (incl. `ResourcesConsistencyTest` for the 8 languages), then SonarQube Community Build on a throwaway server: bugs, vulnerabilities, code smells, duplication, coverage; rules and thresholds in `.github/scripts/sonarqube.py` |
 | `security.yml` | gitleaks on the whole git history, OSV check of every shipped dependency, audit of the release APK (`.github/scripts/apk_audit.py`) |
 | `release.yml` | on tag `v*`: release APK, signed with `KEYSTORE_B64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` secrets when present |
+
+Each check runs once, on the pull request; a merge back from `main` to `develop` is not checked again. Merge only when green.
 
 Store listing (8 languages, fastlane layout): `store/metadata/<locale>/`. Google Play risk assessment: `store/play-risk.md`.
 
