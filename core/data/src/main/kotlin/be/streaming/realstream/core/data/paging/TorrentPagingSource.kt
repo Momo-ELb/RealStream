@@ -87,8 +87,9 @@ class TorrentPagingSource(
             }
             dao.insertAll(sorted.map { it.toEntity() })
 
-            // Si la page est partielle (< loadSize), c'est la dernière → pas de nextKey
-            val nextKey = if (sorted.size < params.loadSize) null else page + 1
+            // Page partielle (< loadSize) = la dernière. On compte ce que l'API a renvoyé, pas ce qui reste
+            // après filtrage : un seul PDF dans une page pleine cachait sinon toutes les pages suivantes.
+            val nextKey = if (dtos.size < params.loadSize) null else page + 1
             LoadResult.Page(
                 data = sorted,
                 prevKey = if (page == FIRST_PAGE) null else page - 1,

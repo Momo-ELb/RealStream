@@ -62,7 +62,7 @@ class AuthRepositoryImpl @Inject constructor(
             error(errBody)
         }
         val creds = credsResponse.body() ?: error("Empty credentials response")
-        Log.d(TAG, "✅ Credentials obtenus — clientId=${creds.clientId}")
+        Log.d(TAG, "✅ Credentials obtenus")
         prefs.edit()
             .putString(KEY_CLIENT_ID, creds.clientId)
             .putString(KEY_CLIENT_SECRET, creds.clientSecret)

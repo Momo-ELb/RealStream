@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Contrôle de sécurité de l'APK de release, tel qu'il est distribué (après R8 et fusion des manifestes).
+
+Échoue si l'APK est débogable, demande une permission ou ouvre un composant hors liste, contient une clé ou un
+keystore, garde les logs de debug, ou n'a pas une signature v2 au moins.
+
+Usage : python3 .github/scripts/apk_audit.py app/build/outputs/apk/release/app-release.apk
+"""
+import glob
+import os
+import re
+import subprocess
+import sys
+import zipfile
+
+PACKAGE = "be.streaming.realstream"
+
+PERMISSIONS = {
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",  # Media3
+    "android.permission.WAKE_LOCK",  # Media3
+    "com.android.providers.tv.permission.READ_EPG_DATA",  # ligne « Continuer à regarder »
+    "com.android.providers.tv.permission.WRITE_EPG_DATA",
+    f"{PACKAGE}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",  # androidx.core, interne
+}
+EXPORTED = {
+    f"{PACKAGE}.MainActivity",
+    "androidx.profileinstaller.ProfileInstallReceiver",  # réservé au système (permission DUMP)
+}
+COMPONENTS = ("activity", "activity-alias", "service", "receiver", "provider")
+SECRETS = {
+    "clé privée": rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----",
+    "clé Google": rb"AIza[0-9A-Za-z_-]{35}",
+    "jeton GitHub": rb"gh[pousr]_[0-9A-Za-z]{36}",
+    "clé AWS": rb"AKIA[0-9A-Z]{16}",
+}
+FORBIDDEN_FILES = re.compile(r"\.(jks|keystore|p12|pfx|pem|env)$|(^|/)(local|keystore)\.properties$", re.I)
+DEBUG_LOGS = ("Compte connecté", "Polling démarré", "cache MISS")
+
+
+def tool(name):
+    home = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or ""
+    found = sorted(glob.glob(os.path.join(home, "build-tools", "*", name)))
+    if not found:
+        sys.exit(f"::error::{name} introuvable dans {home}/build-tools")
+    return found[-1]
+
+
+def run(*args):
+    return subprocess.run(args, check=True, capture_output=True, text=True).stdout
+
+
+def manifest_tags(apk):
+    """(balise, attributs) pour chaque élément du manifeste fusionné."""
+    tree = run(tool("aapt2"), "dump", "xmltree", "--file", "AndroidManifest.xml", apk)
+    for block in re.split(r"\n\s*(?=E: )", tree):
+        tag = re.match(r"\s*E: (\S+)", block)
+        if tag:
+            yield tag[1], dict(re.findall(r"A: (?:\S+:)?(\w+)\(0x\w+\)=\"?([^\"\s]+)", block))
+
+
+def manifest_problems(apk):
+    tags = list(manifest_tags(apk))
+    if not any(attributes.get("name") == f"{PACKAGE}.MainActivity" for _, attributes in tags):
+        yield "manifeste illisible : MainActivity introuvable"
+    application = next((attributes for tag, attributes in tags if tag == "application"), {})
+    for flag in ("debuggable", "testOnly", "usesCleartextTraffic"):
+        if application.get(flag) == "true":
+            yield f"l'application est marquée {flag}"
+    requested = {attributes["name"] for tag, attributes in tags if tag == "uses-permission"}
+    for name in sorted(requested - PERMISSIONS):
+        yield f"permission hors liste : {name}"
+    exported = {attributes["name"] for tag, attributes in tags
+                if tag in COMPONENTS and attributes.get("exported") == "true"}
+    for name in sorted(exported - EXPORTED):
+        yield f"composant ouvert aux autres apps : {name}"
+
+
+def entry_problems(entry, data):
+    if FORBIDDEN_FILES.search(entry):
+        yield f"fichier interdit : {entry}"
+    for label, pattern in SECRETS.items():
+        if re.search(pattern, data):
+            yield f"{label} dans {entry}"
+    if entry.endswith(".dex"):
+        for log in DEBUG_LOGS:
+            if log.encode() in data:
+                yield f"log de debug encore présent dans {entry} : « {log} »"
+
+
+def content_problems(apk):
+    with zipfile.ZipFile(apk) as archive:
+        for entry in archive.namelist():
+            yield from entry_problems(entry, archive.read(entry))
+
+
+def signature_problems(apk):
+    output = run(tool("apksigner"), "verify", "--verbose", apk)
+    if not re.search(r"using v[23] scheme .*: true", output):
+        yield "aucune signature v2 ou v3"
+
+
+def main():
+    apk = sys.argv[1]
+    problems = [*manifest_problems(apk), *content_problems(apk), *signature_problems(apk)]
+    for problem in problems:
+        print(f"::error::{problem}")
+    if problems:
+        sys.exit(1)
+    print(f"{os.path.basename(apk)} : aucun problème de sécurité ({os.path.getsize(apk) / 1e6:.1f} Mo).")
+
+
+if __name__ == "__main__":
+    main()

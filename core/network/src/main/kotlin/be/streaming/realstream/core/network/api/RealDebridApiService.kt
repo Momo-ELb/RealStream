@@ -16,6 +16,10 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
+/** Identifiant fixé par OAuth pour le Device Flow : un nom, pas une adresse contactée. */
+@Suppress("kotlin:S5332")
+private const val DEVICE_GRANT_TYPE = "http://oauth.net/grant_type/device/1.0"
+
 interface RealDebridApiService {
 
     @GET("oauth/v2/device/code")
@@ -38,7 +42,7 @@ interface RealDebridApiService {
         @Field("client_id") clientId: String,
         @Field("client_secret") clientSecret: String,
         @Field("code") code: String,
-        @Field("grant_type") grantType: String = "http://oauth.net/grant_type/device/1.0"
+        @Field("grant_type") grantType: String = DEVICE_GRANT_TYPE
     ): Response<TokenDto>
 
     @FormUrlEncoded
@@ -47,7 +51,7 @@ interface RealDebridApiService {
         @Field("client_id") clientId: String,
         @Field("client_secret") clientSecret: String,
         @Field("code") refreshToken: String,
-        @Field("grant_type") grantType: String = "http://oauth.net/grant_type/device/1.0"
+        @Field("grant_type") grantType: String = DEVICE_GRANT_TYPE
     ): Response<TokenDto>
 
     @GET("rest/1.0/user")

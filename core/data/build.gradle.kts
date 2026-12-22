@@ -18,10 +18,17 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
+    // Schémas Room exportés : MigrationTestHelper les lit comme assets des tests JVM.
+    sourceSets.getByName("test").assets.srcDir("$projectDir/schemas")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -49,6 +56,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.robolectric)
+    testImplementation(libs.mockwebserver)
+    testImplementation(libs.paging.testing)
     testImplementation(libs.room.testing)
     testImplementation(libs.androidx.test.core)
 }

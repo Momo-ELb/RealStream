@@ -101,8 +101,8 @@ class TorrentsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             torrentRepository.getUserInfo().fold(
-                onSuccess = { (username, email, type) ->
-                    Log.d(TAG, "Compte connecté : $username ($email) — type=$type")
+                onSuccess = { (username, _, type) ->
+                    Log.d(TAG, "Compte connecté — type=$type")
                     _username.value = username
                 },
                 onFailure = { Log.e(TAG, "getUser erreur: ${it.message}") }

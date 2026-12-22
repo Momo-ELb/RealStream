@@ -45,6 +45,10 @@ coil = "3.0.4"
 # QR Code
 zxing = "3.5.4"
 
+# Analyse
+sonarqube = "7.6.0.18749"
+jacoco = "0.8.16"
+
 # Tests
 junit = "4.13.2"
 uiautomator = "2.3.0"
@@ -117,6 +121,7 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 # Paging
 paging-common = { group = "androidx.paging", name = "paging-common", version.ref = "paging" }
 paging-runtime = { group = "androidx.paging", name = "paging-runtime", version.ref = "paging" }
+paging-testing = { group = "androidx.paging", name = "paging-testing", version.ref = "paging" }
 paging-compose = { group = "androidx.paging", name = "paging-compose", version.ref = "paging" }
 
 # Images
@@ -142,6 +147,7 @@ robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "
 room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
 
 [plugins]
+sonarqube = { id = "org.sonarqube", version.ref = "sonarqube" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
