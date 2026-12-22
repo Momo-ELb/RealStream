@@ -13,9 +13,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   analyze:
     name: CodeQL (java-kotlin)
+    # Ramener main dans develop n'apporte aucun code nouveau.
+    if: github.head_ref != 'main' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
