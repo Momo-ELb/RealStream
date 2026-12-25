@@ -1,5 +1,6 @@
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.LibraryExtension
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
     alias(libs.plugins.android.application) apply false
@@ -10,6 +11,13 @@ plugins {
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.sonarqube)
+}
+
+// Un test JVM en échec écrit son message dans le journal, pas seulement le numéro de ligne.
+subprojects {
+    tasks.withType<Test>().configureEach {
+        testLogging { exceptionFormat = TestExceptionFormat.FULL }
+    }
 }
 
 // ── Couverture (-Pcoverage) : mesurée pour SonarQube seulement, les autres builds restent tels quels ─────────────
