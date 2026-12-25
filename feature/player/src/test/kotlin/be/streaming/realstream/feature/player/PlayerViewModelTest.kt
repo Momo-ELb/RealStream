@@ -383,6 +383,27 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun `retry reloads the episode that failed, not the one the player was opened with`() = runTest {
+        coEvery { getTorrentInfo("t1") } returns Result.success(fakeTorrent(listOf("link1", "link2"), listOf("S01E01.mkv", "S01E02.mkv")))
+        coEvery { getStreamUrl("link1") } returns Result.success(fakeStreamLink)
+        coEvery { getStreamUrl("link2") } returns Result.failure(IllegalStateException("HTTP 503"))
+        viewModel.loadStream("link1", "S01E01.mkv")
+        viewModel.loadEpisodeContext("t1", "link1")
+        advanceUntilIdle()
+        viewModel.onPlaybackEnded(durationMs = 100_000L)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value is PlayerUiState.Error)
+
+        val episode2 = fakeStreamLink.copy(filename = "S01E02.mkv", download = "https://cdn.rd.com/ep2.mp4")
+        coEvery { getStreamUrl("link2") } returns Result.success(episode2)
+        viewModel.retry()
+        advanceUntilIdle()
+
+        assertEquals(episode2.download, viewModel.streamUrl.value)
+        assertEquals("S01E02.mkv", viewModel.currentTitle.value)
+    }
+
+    @Test
     fun `onPlaybackEnded emits Ended when no next episode`() = runTest {
         // No torrent context loaded — episode list is empty, so Ended is emitted
         coEvery { getStreamUrl("link") } returns Result.success(fakeStreamLink)

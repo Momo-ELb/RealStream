@@ -49,6 +49,7 @@ class PlayerViewModel @Inject constructor(
 
     /** Vidéo dont le flux est prêt : tant qu'une autre se charge, aucune position n'est enregistrée. */
     private var playing: Playing? = null
+    private var requestedLink = ""
     private var torrentId = ""
 
     private data class Playing(val link: String, val filename: String)
@@ -71,6 +72,7 @@ class PlayerViewModel @Inject constructor(
     val currentTitle: StateFlow<String> = _currentTitle.asStateFlow()
 
     fun loadStream(torrentLink: String, title: String) {
+        requestedLink = torrentLink
         _currentTitle.value = title
         _streamUrl.value = null  // Reset so LaunchedEffect(streamUrl) re-fires on episode change
         playing = null
@@ -101,7 +103,7 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    /** Appelé toutes les 10 s par PlayerScreen, et une dernière fois quand on quitte le lecteur. */
+    /** Appelé toutes les 10 s par PlayerScreen, et une dernière fois quand on quitte le lecteur ou l'app. */
     fun onProgressTick(positionMs: Long, durationMs: Long) {
         val video = playing ?: return
         if (positionMs <= 0L || durationMs <= 0L) return
@@ -141,9 +143,8 @@ class PlayerViewModel @Inject constructor(
         _uiState.value = PlayerUiState.Error(message.toPlaybackUserMessage(), canRetry = true)
     }
 
-    fun retry(torrentLink: String, title: String) {
-        loadStream(torrentLink, title)
-    }
+    /** Relance la vidéo en erreur : l'épisode en cours, pas celui par lequel on est entré dans le lecteur. */
+    fun retry() = loadStream(requestedLink, _currentTitle.value)
 
     /**
      * "Recommencer du début" : delete l'entrée et reset la position.

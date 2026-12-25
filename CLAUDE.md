@@ -438,6 +438,7 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
   - UX : `ScreensUxTest` (`app`) = chaque écran dans les 8 langues sur un téléviseur 960 × 540 dp, à la télécommande.
     Un nouvel écran s'y ajoute. `AppSecurityTest` : permissions et composants ouverts du manifeste fusionné.
 - E2E : `app/src/androidTest` (Hilt test + `FakeRealDebrid` MockWebServer, émulateur Android TV API 34 dans `e2e.yml`).
+  `PlayerE2ETest` lit une vraie vidéo : `assets/video.mp4`, mire de 60 s avec 2 pistes audio et 2 de sous-titres (fr, en).
 - Sécurité et qualité en CI : `codeql.yml`, `security.yml` (gitleaks, OSV avec exceptions dans `.github/osv-ignore.txt`,
   contrôle de l'APK de release), `sonarqube.yml` (serveur jetable, sans compte ; seuils dans `.github/scripts/sonarqube.py`,
   à resserrer quand le code s'améliore), Dependabot. Une permission ou un composant ouvert en plus se déclare dans

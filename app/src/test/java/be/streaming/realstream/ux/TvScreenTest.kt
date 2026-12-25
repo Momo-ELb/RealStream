@@ -26,7 +26,7 @@ import org.robolectric.RuntimeEnvironment
  * Base des tests UX : l'écran est rendu comme sur un téléviseur 1080p (960 × 540 dp) dans la langue [language], et on
  * le pilote à la télécommande. L'application Hilt est remplacée : chaque test fournit ses ViewModels.
  */
-abstract class TvScreenTest(private val language: String) {
+abstract class TvScreenTest(protected val language: String) {
 
     @get:Rule(order = 0)
     val television = object : ExternalResource() {

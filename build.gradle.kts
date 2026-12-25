@@ -52,8 +52,12 @@ sonar {
         property("sonar.projectKey", "realstream")
         property("sonar.projectName", "RealStream")
         property("sonar.sourceEncoding", "UTF-8")
-        // Écrans et injection de dépendances : vérifiés par les tests E2E, que JaCoCo ne mesure pas ici.
-        property("sonar.coverage.exclusions", "**/di/**,**/*Screen.kt,**/MainActivity.kt,**/RealStreamApp.kt")
+        // Écrans (et vues du lecteur) et injection de dépendances : vérifiés par les tests E2E, que JaCoCo ne mesure pas ici.
+        property(
+            "sonar.coverage.exclusions",
+            "**/di/**,**/*Screen.kt,**/MainActivity.kt,**/RealStreamApp.kt," +
+                "**/player/VideoView.kt,**/player/TrackPanel.kt,**/player/ExoPlayerFactory.kt"
+        )
         // Traductions : le même texte dans 8 fichiers n'est pas du code dupliqué.
         property("sonar.cpd.exclusions", "**/res/values*/**")
     }

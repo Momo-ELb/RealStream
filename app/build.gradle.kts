@@ -140,6 +140,7 @@ dependencies {
     androidTestImplementation(libs.okhttp)
     androidTestImplementation(libs.okhttp.logging.interceptor)
     androidTestImplementation(libs.mockwebserver)
+    androidTestImplementation(libs.media3.ui) // interroger le lecteur affiché à l'écran
     androidTestImplementation(libs.retrofit)
     androidTestImplementation(libs.retrofit.converter.gson)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

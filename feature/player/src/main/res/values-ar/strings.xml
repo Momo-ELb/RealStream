@@ -8,4 +8,7 @@
     <string name="player_close">إغلاق</string>
     <string name="player_back_to_exit">اضغط على «رجوع» مرة أخرى للخروج من التشغيل</string>
     <string name="player_error_generic">خطأ في التشغيل</string>
+    <string name="player_restart">البدء من جديد</string>
+    <string name="player_previous_episode">الحلقة السابقة</string>
+    <string name="player_next_episode">الحلقة التالية</string>
 </resources>

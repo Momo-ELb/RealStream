@@ -26,18 +26,25 @@ import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.repository.StreamRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
+import be.streaming.realstream.core.domain.usecase.DeleteWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.GetDeviceCodeUseCase
+import be.streaming.realstream.core.domain.usecase.GetStreamUrlUseCase
 import be.streaming.realstream.core.domain.usecase.GetTorrentInfoUseCase
 import be.streaming.realstream.core.domain.usecase.GetTorrentsUseCase
+import be.streaming.realstream.core.domain.usecase.GetWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.PollAuthTokenUseCase
+import be.streaming.realstream.core.domain.usecase.SaveWatchProgressUseCase
 import be.streaming.realstream.feature.auth.AuthScreen
 import be.streaming.realstream.feature.auth.AuthViewModel
+import be.streaming.realstream.feature.player.PlayerScreen
+import be.streaming.realstream.feature.player.PlayerViewModel
 import be.streaming.realstream.feature.torrents.HomeScreen
 import be.streaming.realstream.feature.torrents.LegalConsentScreen
 import be.streaming.realstream.feature.torrents.SettingsScreen
 import be.streaming.realstream.feature.torrents.SettingsViewModel
 import be.streaming.realstream.feature.torrents.TorrentsViewModel
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
@@ -45,6 +52,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
+import java.io.IOException
+import be.streaming.realstream.core.designsystem.R as DesignR
 import be.streaming.realstream.feature.auth.R as AuthR
 import be.streaming.realstream.feature.torrents.R as TorrentsR
 
@@ -158,6 +167,36 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
         val metadata = mockk<MetadataRepository> { coEvery { resolveMetadata(any()) } returns Result.success(null) }
         return TorrentsViewModel(
             GetTorrentsUseCase(torrents), GetTorrentInfoUseCase(torrents), torrents, metadata, history, favorites
+        )
+    }
+
+    // ── Lecteur (la lecture elle-même est testée sur l'émulateur : PlayerE2ETest) ────────────────
+
+    @Test
+    fun `a video that does not open can be retried or left with the remote only`() {
+        var left = 0
+        val streams = mockk<StreamRepository> { coEvery { unrestrictLink(any()) } returns Result.failure(IOException("HTTP 503")) }
+        val viewModel = playerViewModel(streams)
+        show { PlayerScreen(torrentLink = "link", title = "Sintel", onBack = { left++ }, viewModel = viewModel) }
+        compose.waitForIdle()
+
+        compose.onNodeWithText(string(DesignR.string.error_retry)).assertIsFocused()
+        assertUsable("Lecteur en erreur")
+        press(Key.DirectionCenter)
+        coVerify(exactly = 2) { streams.unrestrictLink("link") }
+
+        press(if (language == "ar") Key.DirectionLeft else Key.DirectionRight)
+        compose.onNodeWithText(string(DesignR.string.error_back)).assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(1, left)
+    }
+
+    private fun playerViewModel(streams: StreamRepository): PlayerViewModel {
+        val history = mockk<WatchHistoryRepository>(relaxed = true)
+        val preferences = mockk<PlayerPreferenceRepository>(relaxed = true) { every { getSubtitleLanguage() } returns flowOf(null) }
+        return PlayerViewModel(
+            GetStreamUrlUseCase(streams), GetWatchProgressUseCase(history), SaveWatchProgressUseCase(history),
+            DeleteWatchProgressUseCase(history), GetTorrentInfoUseCase(mockk()), preferences
         )
     }
 

@@ -1,7 +1,5 @@
 package be.streaming.realstream.e2e
 
-import android.content.Context
-import android.content.SharedPreferences
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
@@ -9,7 +7,6 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onAllNodesWithText
@@ -18,26 +15,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.test.core.app.ActivityScenario
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import be.streaming.realstream.MainActivity
-import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import javax.inject.Inject
 
 /**
- * Parcours de bout en bout sur l'émulateur Android TV, avec la vraie app (Hilt, Room, DataStore,
- * Compose TV), un faux Real-Debrid ([FakeRealDebrid]) et un faux TMDB ([FakeTmdb]) locaux. Rien ne sort de l'appareil.
+ * Parcours de bout en bout sur l'émulateur Android TV, hors lecture ([PlayerE2ETest]).
  *
  * 1. Premier lancement : écran des CGU → défilement, délai, case à cocher → écran de connexion avec le
  *    code d'activation renvoyé par l'API.
@@ -51,70 +38,7 @@ import javax.inject.Inject
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
-class RealStreamE2ETest {
-
-    @get:Rule(order = 0) val hiltRule = HiltAndroidRule(this)
-    @get:Rule(order = 1) val compose = createEmptyComposeRule()
-
-    /** EncryptedSharedPreferences de l'app (jeton Real-Debrid), fourni par AppModule. */
-    @Inject lateinit var securePrefs: SharedPreferences
-
-    private val context: Context get() = ApplicationProvider.getApplicationContext()
-    private val fake = FakeRealDebrid()
-    private val tmdb = FakeTmdb()
-    private var scenario: ActivityScenario<MainActivity>? = null
-
-    @Before
-    fun setUp() {
-        fake.start()
-        FakeNetworkModule.baseUrl = fake.baseUrl
-        tmdb.start()
-        FakeMetadataModule.baseUrl = tmdb.baseUrl
-        context.deleteDatabase("realstream.db") // fiches TMDB et historique d'un test précédent
-        hiltRule.inject()
-        resetAppState()
-    }
-
-    @After
-    fun tearDown() {
-        scenario?.close()
-        resetAppState()
-        fake.shutdown()
-        tmdb.shutdown()
-    }
-
-    private fun resetAppState() {
-        securePrefs.edit().clear().commit()
-        context.getSharedPreferences("realstream_terms", Context.MODE_PRIVATE).edit().clear().commit()
-        context.getSharedPreferences("realstream_locale", Context.MODE_PRIVATE).edit().clear().commit()
-    }
-
-    private fun acceptedTerms() {
-        context.getSharedPreferences("realstream_terms", Context.MODE_PRIVATE).edit().putBoolean("terms_accepted", true).commit()
-    }
-
-    private fun loggedIn() {
-        securePrefs.edit()
-            .putString("access_token", "e2e-token").putString("refresh_token", "refresh")
-            .putString("oauth_client_id", "CID").putString("oauth_client_secret", "SECRET")
-            .commit()
-    }
-
-    private fun language(code: String) {
-        context.getSharedPreferences("realstream_locale", Context.MODE_PRIVATE).edit().putString("language", code).commit()
-    }
-
-    private fun launch() {
-        scenario = ActivityScenario.launch(MainActivity::class.java)
-    }
-
-    private fun waitForText(text: String, substring: Boolean = false, timeoutMs: Long = 15_000) {
-        compose.waitUntil(timeoutMs) {
-            compose.onAllNodes(androidx.compose.ui.test.hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
-
-    // ---------------------------------------------------------------------------------------------
+class RealStreamE2ETest : E2ETest() {
 
     @Test
     fun firstLaunch_consentThenActivationCodeFromApi() {
@@ -155,7 +79,7 @@ class RealStreamE2ETest {
         waitForText(FakeRealDebrid.SERIES_FILENAME)
         compose.onNodeWithText(FakeRealDebrid.SERIES_FILENAME).performClick()
         waitForText("Episodes")
-        compose.onNodeWithText("Sintel.S01E02.1080p.mkv", substring = true).assertIsDisplayed()
+        compose.onNodeWithText(FakeRealDebrid.EPISODE_2).assertIsDisplayed()
     }
 
     /** Un titre connu de TMDB remplace le nom du fichier sur l'accueil et sur la fiche. */
@@ -180,9 +104,9 @@ class RealStreamE2ETest {
         compose.onNodeWithText(FakeRealDebrid.SERIES_FILENAME).performClick()
         waitForText("Episodes")
 
-        compose.onNodeWithText("Sintel.S01E02.1080p.mkv").performClick()
+        compose.onNodeWithText(FakeRealDebrid.EPISODE_2).performClick()
         compose.waitUntil(15_000) { fake.requestedLinks.isNotEmpty() }
-        assertEquals(listOf("https://real-debrid.com/d/3"), fake.requestedLinks)
+        assertEquals(listOf(FakeRealDebrid.EPISODE_2_LINK), fake.requestedLinks)
     }
 
     @Test
@@ -282,10 +206,5 @@ class RealStreamE2ETest {
         waitForText("Play", substring = true)
         press(KeyEvent.KEYCODE_BACK)
         waitForText(FakeRealDebrid.SERIES_FILENAME)
-    }
-
-    private fun press(keyCode: Int) {
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
-        compose.waitForIdle()
     }
 }
