@@ -3,7 +3,6 @@ package be.streaming.realstream.feature.player
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import be.streaming.realstream.core.domain.model.WatchHistory
-import be.streaming.realstream.core.domain.model.toPlaybackUserMessage
 import be.streaming.realstream.core.domain.model.toUserMessage
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.usecase.DeleteWatchProgressUseCase
@@ -139,8 +138,9 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun onPlaybackError(message: String) {
-        _uiState.value = PlayerUiState.Error(message.toPlaybackUserMessage(), canRetry = true)
+    /** @param errorCode code de `PlaybackException`, qui dit pourquoi ExoPlayer s'est arrêté */
+    fun onPlaybackError(errorCode: Int) {
+        _uiState.value = PlayerUiState.Error(playbackErrorMessage(errorCode), canRetry = true)
     }
 
     /** Relance la vidéo en erreur : l'épisode en cours, pas celui par lequel on est entré dans le lecteur. */

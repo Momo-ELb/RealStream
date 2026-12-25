@@ -3,6 +3,8 @@ package be.streaming.realstream.feature.auth
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import be.streaming.realstream.core.domain.model.UserMessage
+import be.streaming.realstream.core.domain.model.toUserMessage
 import be.streaming.realstream.core.domain.usecase.GetDeviceCodeUseCase
 import be.streaming.realstream.core.domain.usecase.PollAuthTokenUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -15,6 +17,10 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val TAG = "AuthViewModel"
+
+/** Le code affiché reste valable : on redemande au tour suivant au lieu d'obliger à tout recommencer. */
+private val PASSING_FAILURES =
+    setOf(UserMessage.OFFLINE, UserMessage.TIMEOUT, UserMessage.TOO_MANY_REQUESTS, UserMessage.SERVICE_UNAVAILABLE)
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
@@ -39,7 +45,7 @@ class AuthViewModel @Inject constructor(
                         intervalSeconds = code.interval
                     )
                 },
-                onFailure = { _uiState.value = AuthUiState.Error(AuthErrorType.UNKNOWN) }
+                onFailure = { _uiState.value = AuthUiState.Error(it.toUserMessage()) }
             )
         }
     }
@@ -69,9 +75,10 @@ class AuthViewModel @Inject constructor(
                         when {
                             msg.contains("slow_down") -> currentInterval += 5
                             msg.contains("authorization_pending") || msg.contains("pending") -> Unit
+                            error.toUserMessage() in PASSING_FAILURES -> Unit
                             else -> {
                                 Log.e(TAG, "Erreur fatale lors du polling: $msg")
-                                _uiState.value = AuthUiState.Error(AuthErrorType.UNKNOWN)
+                                _uiState.value = AuthUiState.Error(error.toUserMessage())
                                 return@launch
                             }
                         }
@@ -79,7 +86,7 @@ class AuthViewModel @Inject constructor(
                 )
             }
             Log.e(TAG, "Polling expiré après 60 tentatives")
-            _uiState.value = AuthUiState.Error(AuthErrorType.CODE_EXPIRED)
+            _uiState.value = AuthUiState.CodeExpired
         }
     }
 

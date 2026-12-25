@@ -39,6 +39,8 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import be.streaming.realstream.core.designsystem.component.ErrorScreen
+import be.streaming.realstream.core.designsystem.text.appLocale
+import be.streaming.realstream.core.designsystem.text.text
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -63,8 +65,9 @@ fun PlayerScreen(
     var keepScreenOn by remember { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(false) }
     var openPanel by remember { mutableStateOf<TrackPanelTarget?>(null) }
-    val audioTracks = remember(tracks) { tracks.audioTracks() }
-    val subtitleTracks = remember(tracks) { tracks.subtitleTracks() }
+    val locale = appLocale()
+    val audioTracks = remember(tracks, locale) { tracks.audioTracks(locale) }
+    val subtitleTracks = remember(tracks, locale) { tracks.subtitleTracks(locale) }
 
     val player = rememberPlayer(
         viewModel = viewModel,
@@ -113,7 +116,7 @@ fun PlayerScreen(
                 modifier = Modifier.fillMaxSize()
             )
             is PlayerUiState.Error -> ErrorScreen(
-                message = state.message,
+                message = state.message.text(),
                 onPrimaryAction = if (state.canRetry) viewModel::retry else null,
                 onSecondaryAction = onBack
             )
@@ -144,9 +147,13 @@ fun PlayerScreen(
 }
 
 /** « Désactivé », puis chaque piste ; [select] reçoit null pour le premier choix. */
+@Composable
 private fun trackOptions(off: String, tracks: List<TrackInfo>, select: (TrackInfo?) -> Unit): List<TrackOption> =
     listOf(TrackOption(off, tracks.none { it.isSelected }) { select(null) }) +
-        tracks.map { track -> TrackOption(track.label, track.isSelected) { select(track) } }
+        tracks.mapIndexed { index, track ->
+            val name = track.name ?: stringResource(R.string.player_track_number, index + 1)
+            TrackOption(name, track.isSelected) { select(track) }
+        }
 
 /** ExoPlayer de l'écran, libéré quand on le quitte. */
 @Composable
@@ -156,7 +163,6 @@ private fun rememberPlayer(
     onPlaying: (Boolean) -> Unit
 ): ExoPlayer {
     val context = LocalContext.current
-    val genericError = stringResource(R.string.player_error_generic)
     val player = remember {
         buildExoPlayer(context).apply {
             addListener(object : Player.Listener {
@@ -169,9 +175,7 @@ private fun rememberPlayer(
                     if (playbackState == Player.STATE_ENDED) viewModel.onPlaybackEnded(duration)
                 }
 
-                override fun onPlayerError(error: PlaybackException) {
-                    viewModel.onPlaybackError(error.message ?: genericError)
-                }
+                override fun onPlayerError(error: PlaybackException) = viewModel.onPlaybackError(error.errorCode)
 
                 override fun onTracksChanged(tracks: Tracks) = onTracks(tracks)
             })

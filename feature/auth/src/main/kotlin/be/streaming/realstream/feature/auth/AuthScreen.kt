@@ -47,6 +47,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import be.streaming.realstream.core.designsystem.component.ErrorScreen
 import be.streaming.realstream.core.designsystem.component.PrimaryButton
+import be.streaming.realstream.core.designsystem.text.text
 
 @Composable
 fun AuthScreen(
@@ -115,22 +116,21 @@ fun AuthScreen(
                 PollingContent(userCode = userCode, verificationUrl = verificationUrl)
             }
 
-            is AuthUiState.Error -> {
-                val message = when (state.errorType) {
-                    AuthErrorType.UNKNOWN -> stringResource(R.string.auth_error_unknown)
-                    AuthErrorType.CODE_EXPIRED -> stringResource(R.string.auth_error_expired)
-                }
-                ErrorScreen(
-                    message = message,
-                    onPrimaryAction = { viewModel.retry() },
-                    primaryActionLabel = stringResource(R.string.auth_retry)
-                )
-            }
+            is AuthUiState.Error -> LoginFailed(state.message.text(), onRetry = viewModel::retry)
+
+            is AuthUiState.CodeExpired -> LoginFailed(stringResource(R.string.auth_error_expired), onRetry = viewModel::retry)
 
             else -> Unit
         }
     }
 }
+
+@Composable
+private fun LoginFailed(message: String, onRetry: () -> Unit) = ErrorScreen(
+    message = message,
+    onPrimaryAction = onRetry,
+    primaryActionLabel = stringResource(R.string.auth_retry)
+)
 
 @Composable
 private fun LoadingContent() {

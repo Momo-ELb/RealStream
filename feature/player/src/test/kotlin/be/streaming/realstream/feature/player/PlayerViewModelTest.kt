@@ -1,11 +1,13 @@
 package be.streaming.realstream.feature.player
 
+import androidx.media3.common.PlaybackException
 import app.cash.turbine.test
 import be.streaming.realstream.core.domain.model.StreamLink
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.TorrentStatus
+import be.streaming.realstream.core.domain.model.UserMessage
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.usecase.DeleteWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.GetStreamUrlUseCase
@@ -139,7 +141,7 @@ class PlayerViewModelTest {
             val error = awaitItem()
             assertTrue(error is PlayerUiState.Error)
             assertTrue((error as PlayerUiState.Error).canRetry)
-            assertEquals("Une erreur inattendue s'est produite.", error.message)
+            assertEquals(UserMessage.UNEXPECTED, error.message)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -176,10 +178,8 @@ class PlayerViewModelTest {
     fun `onPlaybackError sets Error state`() = runTest {
         viewModel.uiState.test {
             awaitItem() // Idle
-            viewModel.onPlaybackError("Erreur de buffer")
-            val error = awaitItem()
-            assertTrue(error is PlayerUiState.Error)
-            assertEquals("La lecture a rencontré une erreur.", (error as PlayerUiState.Error).message)
+            viewModel.onPlaybackError(PlaybackException.ERROR_CODE_DECODER_INIT_FAILED)
+            assertEquals(PlayerUiState.Error(UserMessage.VIDEO_UNSUPPORTED), awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
     }

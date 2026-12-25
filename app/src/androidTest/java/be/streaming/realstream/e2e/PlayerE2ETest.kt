@@ -105,9 +105,9 @@ class PlayerE2ETest : E2ETest() {
         waitUntil("OK ne relance pas la lecture") { onPlayer { it.isPlaying } == true }
 
         // ↓ : les sous-titres ; le focus est sur le choix en cours et ne sort pas du panneau
-        chooseTrack(from = "Off", to = "anglais")
+        chooseTrack(from = "Off", to = "English")
         assertEquals(listOf("en"), selectedLanguages(C.TRACK_TYPE_TEXT))
-        chooseTrack(from = "anglais", to = "Off")
+        chooseTrack(from = "English", to = "Off")
         assertEquals(emptyList<String>(), selectedLanguages(C.TRACK_TYPE_TEXT))
         assertEquals("La lecture s'est arrêtée pendant le choix", true, onPlayer { it.playWhenReady })
     }

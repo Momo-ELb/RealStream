@@ -10,6 +10,8 @@ import be.streaming.realstream.core.data.repository.AuthRepositoryImpl
 import be.streaming.realstream.core.data.repository.StreamRepositoryImpl
 import be.streaming.realstream.core.data.repository.TorrentRepositoryImpl
 import be.streaming.realstream.core.domain.model.TorrentSort
+import be.streaming.realstream.core.domain.model.UserMessage
+import be.streaming.realstream.core.domain.model.toUserMessage
 import be.streaming.realstream.core.network.api.RealDebridApiService
 import be.streaming.realstream.core.network.interceptor.AuthInterceptor
 import kotlinx.coroutines.Dispatchers
@@ -244,19 +246,28 @@ class RealDebridStackTest {
     // ── Pannes ────────────────────────────────────────────────────────────────────────────────
 
     @Test
-    fun `server failures give a failed result, never a crash`() = runTest {
-        val failures = mapOf(
-            "500" to json("oops", 500),
-            "page HTML à la place du JSON" to json("<html>maintenance</html>"),
-            "JSON tronqué" to json("""{"id":1,"username":"""),
-            "réponse vide" to json(""),
-            "aucune réponse avant le délai" to MockResponse().setBodyDelay(2, TimeUnit.SECONDS).setBody("{}")
-                .setHeadersDelay(2, TimeUnit.SECONDS)
+    fun `server failures give a failed result that the app can explain, never a crash`() = runTest {
+        val noAnswer = MockResponse().setBodyDelay(2, TimeUnit.SECONDS).setBody("{}").setHeadersDelay(2, TimeUnit.SECONDS)
+        val failures = listOf(
+            Triple("panne", json("oops", 500), UserMessage.SERVICE_UNAVAILABLE),
+            Triple("trop d'appels", json("""{"error":"too_many_requests","error_code":34}""", 429), UserMessage.TOO_MANY_REQUESTS),
+            Triple("page HTML à la place du JSON", json("<html>maintenance</html>"), UserMessage.UNEXPECTED),
+            Triple("JSON tronqué", json("""{"id":1,"username":"""), UserMessage.UNEXPECTED),
+            Triple("réponse vide", json(""), UserMessage.UNEXPECTED),
+            Triple("aucune réponse avant le délai", noAnswer, UserMessage.TIMEOUT)
         )
-        failures.forEach { (name, response) ->
+        failures.forEach { (name, response, message) ->
             routes["/rest/1.0/user"] = { response }
-            assertTrue(name, streams.getUser().isFailure)
+            assertEquals(name, message, streams.getUser().exceptionOrNull()?.toUserMessage())
         }
+    }
+
+    /** Le corps de la réponse s'affichait tel quel à la place de la liste. */
+    @Test
+    fun `a refused torrent list says why`() = runTest {
+        routes["/rest/1.0/torrents"] = { json("""{"error":"permission_denied","error_code":9}""", 403) }
+        val error = runCatching { torrents.getTorrents(TorrentSort.DATE_DESC).asSnapshot() }.exceptionOrNull()
+        assertEquals(UserMessage.ACCESS_DENIED, error?.toUserMessage())
     }
 
     @Test

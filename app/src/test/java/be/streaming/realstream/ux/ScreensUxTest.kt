@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
+import be.streaming.realstream.core.domain.model.ApiException
 import be.streaming.realstream.core.domain.model.DeviceCode
 import be.streaming.realstream.core.domain.model.Favorite
 import be.streaming.realstream.core.domain.model.PreferredPlayer
@@ -52,7 +53,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
-import java.io.IOException
 import be.streaming.realstream.core.designsystem.R as DesignR
 import be.streaming.realstream.feature.auth.R as AuthR
 import be.streaming.realstream.feature.torrents.R as TorrentsR
@@ -175,11 +175,12 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
     @Test
     fun `a video that does not open can be retried or left with the remote only`() {
         var left = 0
-        val streams = mockk<StreamRepository> { coEvery { unrestrictLink(any()) } returns Result.failure(IOException("HTTP 503")) }
+        val streams = mockk<StreamRepository> { coEvery { unrestrictLink(any()) } returns Result.failure(ApiException(503)) }
         val viewModel = playerViewModel(streams)
         show { PlayerScreen(torrentLink = "link", title = "Sintel", onBack = { left++ }, viewModel = viewModel) }
         compose.waitForIdle()
 
+        compose.onNodeWithText(string(DesignR.string.message_service_unavailable)).assertIsDisplayed()
         compose.onNodeWithText(string(DesignR.string.error_retry)).assertIsFocused()
         assertUsable("Lecteur en erreur")
         press(Key.DirectionCenter)

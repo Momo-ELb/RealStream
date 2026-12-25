@@ -68,6 +68,7 @@ import androidx.compose.material.icons.filled.Settings
 import be.streaming.realstream.core.designsystem.component.PrimaryIconButton
 import be.streaming.realstream.core.designsystem.component.SecondaryButton
 import be.streaming.realstream.core.designsystem.component.WatchProgressBar
+import be.streaming.realstream.core.designsystem.text.text
 import be.streaming.realstream.core.domain.model.toUserMessage
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.Torrent
@@ -249,7 +250,7 @@ fun HomeScreen(
                             torrents.loadState.refresh is LoadState.Error -> {
                                 val error = (torrents.loadState.refresh as LoadState.Error).error
                                 ErrorScreen(
-                                    message = error.toUserMessage(),
+                                    message = error.toUserMessage().text(),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(POSTER_HEIGHT),

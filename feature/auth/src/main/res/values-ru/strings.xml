@@ -14,6 +14,5 @@
     <string name="auth_scan_opens_page">Сканирование откроет страницу и покажет ваш код</string>
     <string name="auth_qr_description">QR-код Real-Debrid</string>
     <string name="auth_retry">Повторить</string>
-    <string name="auth_error_unknown">Неизвестная ошибка</string>
     <string name="auth_error_expired">Срок действия кода истёк. Попробуйте ещё раз.</string>
 </resources>

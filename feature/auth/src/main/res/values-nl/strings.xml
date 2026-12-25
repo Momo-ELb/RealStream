@@ -14,6 +14,5 @@
     <string name="auth_scan_opens_page">Scannen opent de pagina en toont je code</string>
     <string name="auth_qr_description">Real-Debrid QR-code</string>
     <string name="auth_retry">Opnieuw proberen</string>
-    <string name="auth_error_unknown">Onbekende fout</string>
     <string name="auth_error_expired">Code verlopen. Probeer het opnieuw.</string>
 </resources>

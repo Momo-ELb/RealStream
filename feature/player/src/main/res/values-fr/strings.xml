@@ -7,8 +7,8 @@
     <string name="player_subtitles_off">Désactivés</string>
     <string name="player_close">Fermer</string>
     <string name="player_back_to_exit">Appuyez à nouveau sur Retour pour quitter la lecture</string>
-    <string name="player_error_generic">Erreur de lecture</string>
     <string name="player_restart">Recommencer</string>
     <string name="player_previous_episode">Épisode précédent</string>
     <string name="player_next_episode">Épisode suivant</string>
+    <string name="player_track_number">Piste %d</string>
 </resources>

@@ -14,6 +14,5 @@
     <string name="auth_scan_opens_page">Tarama sayfayı açar ve kodunuzu gösterir</string>
     <string name="auth_qr_description">Real-Debrid QR kodu</string>
     <string name="auth_retry">Tekrar deneyin</string>
-    <string name="auth_error_unknown">Bilinmeyen hata</string>
     <string name="auth_error_expired">Kodun süresi doldu. Lütfen tekrar deneyin.</string>
 </resources>

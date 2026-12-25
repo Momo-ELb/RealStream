@@ -5,6 +5,7 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import be.streaming.realstream.core.data.local.dao.TorrentDao
 import be.streaming.realstream.core.data.local.entity.toEntity
+import be.streaming.realstream.core.domain.model.ApiException
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.TorrentSort
 import be.streaming.realstream.core.domain.model.TorrentStatus
@@ -48,9 +49,9 @@ class TorrentPagingSource(
             Log.d(TAG, "/torrents → HTTP ${response.code()}")
 
             if (!response.isSuccessful) {
-                val err = response.errorBody()?.string() ?: "HTTP ${response.code()}"
-                Log.w(TAG, "Erreur HTTP : $err")
-                return LoadResult.Error(Exception(err))
+                val error = ApiException(response.code(), response.errorBody()?.string())
+                Log.w(TAG, "Erreur de /torrents : ${error.message}")
+                return LoadResult.Error(error)
             }
 
             // 204 = vraiment 0 torrent sur ce compte (à ne plus confondre avec le bug offset=0)

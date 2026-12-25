@@ -1,5 +1,6 @@
 package be.streaming.realstream.feature.torrents
 
+import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,6 +40,8 @@ import be.streaming.realstream.core.designsystem.component.PosterImage
 import be.streaming.realstream.core.designsystem.component.PrimaryButton
 import be.streaming.realstream.core.designsystem.component.SecondaryButton
 import be.streaming.realstream.core.designsystem.component.WatchProgressBar
+import be.streaming.realstream.core.designsystem.text.appLocale
+import be.streaming.realstream.core.designsystem.text.text
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.PlayableFile
 import be.streaming.realstream.core.domain.model.Torrent
@@ -75,7 +79,7 @@ fun TorrentDetailScreen(
             }
             is TorrentDetailUiState.Error -> {
                 ErrorScreen(
-                    message = state.message,
+                    message = state.message.text(),
                     onSecondaryAction = onBack
                 )
             }
@@ -285,10 +289,11 @@ private fun DetailSuccessLayout(
 @Composable
 private fun MetaInfoRow(metadata: MediaMetadata?) {
     if (metadata == null) return
+    val locale = appLocale()
     val parts = buildList {
         metadata.releaseYear?.let { add(it.toString()) }
         (metadata as? MediaMetadata.Movie)?.runtimeMinutes?.let { add(formatRuntime(it)) }
-        metadata.rating?.let { add("★ ${"%.1f".format(it)}") }
+        metadata.rating?.let { add("★ ${"%.1f".format(locale, it)}") }
     }
     if (parts.isEmpty()) return
     Text(
@@ -330,7 +335,7 @@ private fun EpisodeRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = formatBytes(file.bytes),
+                    text = Formatter.formatShortFileSize(LocalContext.current, file.bytes),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall
                 )
@@ -445,8 +450,3 @@ private fun formatRuntime(minutes: Int): String {
     return if (h > 0) "${h}h${"${m}".padStart(2, '0')}" else "${m}min"
 }
 
-private fun formatBytes(bytes: Long): String = when {
-    bytes >= 1_073_741_824L -> "%.1f Go".format(bytes / 1_073_741_824.0)
-    bytes >= 1_048_576L -> "%.0f Mo".format(bytes / 1_048_576.0)
-    else -> "%.0f Ko".format(bytes / 1024.0)
-}

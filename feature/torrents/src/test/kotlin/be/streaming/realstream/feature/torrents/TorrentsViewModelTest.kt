@@ -2,11 +2,13 @@ package be.streaming.realstream.feature.torrents
 
 import androidx.paging.PagingData
 import app.cash.turbine.test
+import be.streaming.realstream.core.domain.model.ApiException
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.TorrentStatus
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.TorrentSort
+import be.streaming.realstream.core.domain.model.UserMessage
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.repository.FavoriteRepository
 import be.streaming.realstream.core.domain.repository.MetadataRepository
@@ -106,16 +108,13 @@ class TorrentsViewModelTest {
 
     @Test
     fun `loadTorrentDetail emits Error on failure`() = runTest {
-        coEvery { getTorrentInfo("bad_id") } returns Result.failure(Exception("Not found"))
+        coEvery { getTorrentInfo("bad_id") } returns Result.failure(ApiException(404))
 
         viewModel.detailState.test {
             assertEquals(TorrentDetailUiState.Loading, awaitItem())
             viewModel.loadTorrentDetail("bad_id")
             testDispatcher.scheduler.advanceUntilIdle()
-            val state = awaitItem()
-            assertTrue(state is TorrentDetailUiState.Error)
-            // toUserMessage() maps unknown exceptions to a user-friendly message
-            assertEquals("Une erreur inattendue s'est produite.", (state as TorrentDetailUiState.Error).message)
+            assertEquals(TorrentDetailUiState.Error(UserMessage.NOT_FOUND), awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
     }

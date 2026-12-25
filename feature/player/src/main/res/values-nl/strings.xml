@@ -7,8 +7,8 @@
     <string name="player_subtitles_off">Uit</string>
     <string name="player_close">Sluiten</string>
     <string name="player_back_to_exit">Druk nogmaals op Terug om het afspelen te stoppen</string>
-    <string name="player_error_generic">Afspeelfout</string>
     <string name="player_restart">Opnieuw beginnen</string>
     <string name="player_previous_episode">Vorige aflevering</string>
     <string name="player_next_episode">Volgende aflevering</string>
+    <string name="player_track_number">Spoor %d</string>
 </resources>

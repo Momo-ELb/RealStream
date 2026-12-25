@@ -2,6 +2,7 @@ package be.streaming.realstream.core.data.repository
 
 import android.content.SharedPreferences
 import android.util.Log
+import be.streaming.realstream.core.domain.model.ApiException
 import be.streaming.realstream.core.domain.model.AuthToken
 import be.streaming.realstream.core.domain.model.DeviceCode
 import be.streaming.realstream.core.domain.repository.AuthRepository
@@ -39,8 +40,7 @@ class AuthRepositoryImpl @Inject constructor(
     override fun hasToken(): Boolean = prefs.getString(KEY_ACCESS_TOKEN, null) != null
 
     override suspend fun getDeviceCode(): Result<DeviceCode> = runCatching {
-        val response = api.getDeviceCode(clientId = CLIENT_ID)
-        val body = response.body() ?: error("Empty response: ${response.code()}")
+        val body = api.getDeviceCode(clientId = CLIENT_ID).bodyOrThrow()
         DeviceCode(
             deviceCode = body.deviceCode,
             userCode = body.userCode,
@@ -62,7 +62,7 @@ class AuthRepositoryImpl @Inject constructor(
             if (credsResponse.code() == 403) error("authorization_pending")
             val errBody = credsResponse.errorBody()?.string() ?: "unknown_error"
             Log.d(TAG, "getDeviceCredentials erreur: $errBody")
-            error(errBody)
+            throw ApiException(credsResponse.code(), errBody)
         }
         val creds = credsResponse.body() ?: error("Empty credentials response")
         Log.d(TAG, "✅ Credentials obtenus")
@@ -81,7 +81,7 @@ class AuthRepositoryImpl @Inject constructor(
         if (!tokenResponse.isSuccessful) {
             val errBody = tokenResponse.errorBody()?.string() ?: "token_error"
             Log.e(TAG, "getToken erreur: $errBody")
-            error("Token exchange failed ${tokenResponse.code()}: $errBody")
+            throw ApiException(tokenResponse.code(), errBody)
         }
         val body = tokenResponse.body() ?: error("Token body null")
         val token = AuthToken(
