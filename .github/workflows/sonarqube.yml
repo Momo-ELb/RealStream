@@ -43,7 +43,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Tests JVM avec couverture
-        run: ./gradlew -Pcoverage createDebugUnitTestCoverageReport :core:domain:jacocoTestReport --no-daemon
+        # --continue : un module en échec ne cache pas les échecs des autres.
+        run: ./gradlew -Pcoverage createDebugUnitTestCoverageReport :core:domain:jacocoTestReport --continue --no-daemon
 
       - name: Régler SonarQube (règles, quality gate)
         run: |

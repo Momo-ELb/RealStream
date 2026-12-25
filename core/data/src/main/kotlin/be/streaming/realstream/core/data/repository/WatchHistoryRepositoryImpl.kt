@@ -5,6 +5,8 @@ import be.streaming.realstream.core.data.local.entity.WatchHistoryEntity
 import be.streaming.realstream.core.data.tv.WatchNextManager
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -19,7 +21,8 @@ class WatchHistoryRepositoryImpl @Inject constructor(
 
     override suspend fun save(entry: WatchHistory) {
         dao.upsert(entry.toEntity())
-        watchNext.upsert(entry)
+        // Terminée, une vidéo reste en base (« Vu », épisode suivant) mais n'est plus à reprendre depuis l'accueil TV.
+        if (entry.isFinished) watchNext.remove(entry.fileLink) else watchNext.upsert(entry)
     }
 
     override suspend fun delete(fileLink: String) {
@@ -27,8 +30,8 @@ class WatchHistoryRepositoryImpl @Inject constructor(
         watchNext.remove(fileLink)
     }
 
-    override suspend fun getRecentInProgress(): List<WatchHistory> =
-        dao.getRecentInProgress().map { it.toDomain() }
+    override fun observeRecentInProgress(): Flow<List<WatchHistory>> =
+        dao.observeRecentInProgress().map { entries -> entries.map { it.toDomain() } }
 }
 
 private fun WatchHistoryEntity.toDomain() = WatchHistory(

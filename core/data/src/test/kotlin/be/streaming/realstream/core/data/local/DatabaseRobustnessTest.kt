@@ -101,7 +101,7 @@ class DatabaseRobustnessTest {
         dao.upsert(history("unknown duration", 10, duration = 0, watchedAt = 97))
         (1..12).forEach { dao.upsert(history("v$it", 100, watchedAt = it.toLong())) }
 
-        assertEquals((12 downTo 3).map { "v$it" }, dao.getRecentInProgress().map { it.fileLink })
+        assertEquals((12 downTo 3).map { "v$it" }, dao.observeRecentInProgress().first().map { it.fileLink })
     }
 
     @Test

@@ -14,6 +14,5 @@
     <string name="auth_scan_opens_page">Scanning opens the page and shows your code</string>
     <string name="auth_qr_description">Real-Debrid QR Code</string>
     <string name="auth_retry">Retry</string>
-    <string name="auth_error_unknown">Unknown error</string>
     <string name="auth_error_expired">Code expired. Please try again.</string>
 </resources>

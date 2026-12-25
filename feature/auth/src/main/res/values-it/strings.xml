@@ -14,6 +14,5 @@
     <string name="auth_scan_opens_page">La scansione apre la pagina e mostra il tuo codice</string>
     <string name="auth_qr_description">Codice QR Real-Debrid</string>
     <string name="auth_retry">Riprova</string>
-    <string name="auth_error_unknown">Errore sconosciuto</string>
     <string name="auth_error_expired">Codice scaduto. Riprova.</string>
 </resources>

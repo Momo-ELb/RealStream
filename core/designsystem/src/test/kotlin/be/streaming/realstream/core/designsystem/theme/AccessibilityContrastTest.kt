@@ -42,6 +42,20 @@ class AccessibilityContrastTest {
         assertTrue("OnPrimary/Primary contrast = $ratio, must be >= 4.5", ratio >= 4.5)
     }
 
+    /** Le bouton qui a le focus est celui qu'on lit : son texte doit rester aussi lisible que les autres. */
+    @Test
+    fun `button text meets WCAG AA (4_5), focused or not`() {
+        val buttons = mapOf(
+            "Primary focused" to (OnPrimaryFocused to PrimaryFocused),
+            "Secondary" to (OnSecondary to Secondary),
+            "Secondary focused" to (OnSecondary to SecondaryFocused)
+        )
+        buttons.forEach { (name, colors) ->
+            val ratio = contrastRatio(colors.first, colors.second)
+            assertTrue("$name contrast = $ratio, must be >= 4.5", ratio >= 4.5)
+        }
+    }
+
     @Test
     fun `Success contrast on Background meets WCAG AA (3_0 for large UI)`() {
         val ratio = contrastRatio(Success, Background)

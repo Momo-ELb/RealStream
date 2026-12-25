@@ -34,7 +34,7 @@ GATE = [
     ("software_quality_security_issues", "GT", "0", "Failles de sécurité"),
     ("software_quality_reliability_issues", "GT", "0", "Bugs"),
     ("software_quality_blocker_issues", "GT", "0", "Problèmes bloquants"),
-    ("software_quality_high_issues", "GT", "2", "Problèmes graves"),  # PlayerScreen et HomeScreen : trop longs
+    ("software_quality_high_issues", "GT", "0", "Problèmes graves"),
     ("coverage", "LT", "40", "Couverture de code (%)"),
     ("duplicated_lines_density", "GT", "3", "Code dupliqué (%)"),
 ]

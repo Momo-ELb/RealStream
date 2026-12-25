@@ -129,6 +129,7 @@ dependencies {
 
     // E2E (émulateur Android TV) : Hilt de test, Compose UI test, vrai serveur HTTP local qui joue Real-Debrid
     androidTestImplementation(project(":core:network"))
+    androidTestImplementation(project(":core:metadata"))
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -139,6 +140,7 @@ dependencies {
     androidTestImplementation(libs.okhttp)
     androidTestImplementation(libs.okhttp.logging.interceptor)
     androidTestImplementation(libs.mockwebserver)
+    androidTestImplementation(libs.media3.ui) // interroger le lecteur affiché à l'écran
     androidTestImplementation(libs.retrofit)
     androidTestImplementation(libs.retrofit.converter.gson)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

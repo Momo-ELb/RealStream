@@ -17,6 +17,7 @@
 
   <!-- Restart — bottom-left, aligned with pill center -->
   <ImageButton android:id="@+id/btn_restart"
+      android:contentDescription="@string/player_restart"
       android:layout_width="48dp"
       android:layout_height="48dp"
       android:src="@drawable/exo_icon_repeat_all"
@@ -96,6 +97,7 @@
 
       <!-- Previous episode — hidden until episodes exist -->
       <ImageButton android:id="@+id/btn_prev_ep"
+          android:contentDescription="@string/player_previous_episode"
           android:layout_width="48dp"
           android:layout_height="48dp"
           android:src="@drawable/exo_ic_skip_previous"
@@ -115,6 +117,7 @@
 
       <!-- Sous-titres — visible uniquement si des pistes existent -->
       <ImageButton android:id="@+id/btn_subtitle"
+          android:contentDescription="@string/player_panel_subtitles"
           android:layout_width="48dp"
           android:layout_height="48dp"
           android:src="@drawable/exo_ic_subtitle_off"
@@ -136,6 +139,7 @@
 
       <!-- Audio — toujours visible (permet aussi de désactiver le son) -->
       <ImageButton android:id="@+id/btn_audio"
+          android:contentDescription="@string/player_panel_audio"
           android:layout_width="48dp"
           android:layout_height="48dp"
           android:src="@drawable/exo_ic_audiotrack"
@@ -154,6 +158,7 @@
 
       <!-- Next episode — hidden until episodes exist -->
       <ImageButton android:id="@+id/btn_next_ep"
+          android:contentDescription="@string/player_next_episode"
           android:layout_width="48dp"
           android:layout_height="48dp"
           android:src="@drawable/exo_ic_skip_next"

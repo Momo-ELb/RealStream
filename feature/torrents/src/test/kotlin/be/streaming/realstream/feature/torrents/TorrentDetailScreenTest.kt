@@ -1,5 +1,6 @@
 package be.streaming.realstream.feature.torrents
 
+import be.streaming.realstream.core.domain.model.PlayableFile
 import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.WatchHistory
 import org.junit.Assert.assertEquals
@@ -67,7 +68,7 @@ class TorrentDetailScreenTest {
     @Test
     fun `computeSmartPlayAction film not started returns Lire`() {
         val files = listOf(makeFile(1, "Dune.2021.mkv"))
-        val action = computeSmartPlayAction(files, listOf("link1"), emptyMap(), null, testStrings)
+        val action = computeSmartPlayAction(files.zip(listOf("link1"), ::PlayableFile), emptyMap(), null, testStrings)
         assertTrue(action!!.label.startsWith("▶ Lire"))
         assertEquals("link1", action.link)
         assertEquals(false, action.canRestart)
@@ -77,7 +78,7 @@ class TorrentDetailScreenTest {
     fun `computeSmartPlayAction film in progress returns Reprendre with timestamp`() {
         val files = listOf(makeFile(1, "Dune.2021.mkv"))
         val history = mapOf("link1" to makeHistory("link1", 83 * 60 * 1000L, 166 * 60 * 1000L))
-        val action = computeSmartPlayAction(files, listOf("link1"), history, null, testStrings)
+        val action = computeSmartPlayAction(files.zip(listOf("link1"), ::PlayableFile), history, null, testStrings)
         assertTrue(action!!.label.startsWith("▶ Reprendre"))
         assertTrue(action.label.contains("1:23:00"))
         assertEquals(true, action.canRestart)
@@ -87,7 +88,7 @@ class TorrentDetailScreenTest {
     fun `computeSmartPlayAction film finished returns Revoir`() {
         val files = listOf(makeFile(1, "Dune.2021.mkv"))
         val history = mapOf("link1" to makeHistory("link1", 160 * 60 * 1000L, 166 * 60 * 1000L))
-        val action = computeSmartPlayAction(files, listOf("link1"), history, null, testStrings)
+        val action = computeSmartPlayAction(files.zip(listOf("link1"), ::PlayableFile), history, null, testStrings)
         assertEquals("▶ Revoir", action!!.label)
         assertEquals(false, action.canRestart)
     }
@@ -100,7 +101,7 @@ class TorrentDetailScreenTest {
             makeFile(1, "Show.S01E01.mkv"),
             makeFile(2, "Show.S01E02.mkv")
         )
-        val action = computeSmartPlayAction(files, listOf("l1", "l2"), emptyMap(), null, testStrings)
+        val action = computeSmartPlayAction(files.zip(listOf("l1", "l2"), ::PlayableFile), emptyMap(), null, testStrings)
         assertTrue(action!!.label.contains("S01E01"))
         assertTrue(action.label.startsWith("▶ Lire"))
         assertEquals("l1", action.link)
@@ -117,7 +118,7 @@ class TorrentDetailScreenTest {
             "l1" to makeHistory("l1", 46 * 60 * 1000L, 48 * 60 * 1000L),  // 95% → finished
             "l2" to makeHistory("l2", 22 * 60 * 1000L, 48 * 60 * 1000L)   // 45% → in progress
         )
-        val action = computeSmartPlayAction(files, listOf("l1", "l2", "l3"), history, null, testStrings)
+        val action = computeSmartPlayAction(files.zip(listOf("l1", "l2", "l3"), ::PlayableFile), history, null, testStrings)
         assertTrue(action!!.label.contains("S01E02"))
         assertTrue(action.label.startsWith("▶ Reprendre"))
         assertEquals(true, action.canRestart)
@@ -134,7 +135,7 @@ class TorrentDetailScreenTest {
             "l1" to makeHistory("l1", 46 * 60 * 1000L, 48 * 60 * 1000L),  // 95% → finished
             "l2" to makeHistory("l2", 46 * 60 * 1000L, 48 * 60 * 1000L)   // 95% → finished
         )
-        val action = computeSmartPlayAction(files, listOf("l1", "l2", "l3"), history, null, testStrings)
+        val action = computeSmartPlayAction(files.zip(listOf("l1", "l2", "l3"), ::PlayableFile), history, null, testStrings)
         assertTrue(action!!.label.contains("S01E03"))
         assertTrue(action.label.startsWith("▶ Lire"))
     }
@@ -149,19 +150,13 @@ class TorrentDetailScreenTest {
             "l1" to makeHistory("l1", 46 * 60 * 1000L, 48 * 60 * 1000L),
             "l2" to makeHistory("l2", 46 * 60 * 1000L, 48 * 60 * 1000L)
         )
-        val action = computeSmartPlayAction(files, listOf("l1", "l2"), history, null, testStrings)
+        val action = computeSmartPlayAction(files.zip(listOf("l1", "l2"), ::PlayableFile), history, null, testStrings)
         assertTrue(action!!.label.contains("S01E01"))
         assertTrue(action.label.startsWith("▶ Revoir"))
     }
 
     @Test
-    fun `computeSmartPlayAction returns null when videoFiles empty`() {
-        assertNull(computeSmartPlayAction(emptyList(), listOf("l1"), emptyMap(), null, testStrings))
-    }
-
-    @Test
-    fun `computeSmartPlayAction returns null when no link available`() {
-        val files = listOf(makeFile(1, "Dune.mkv"))
-        assertNull(computeSmartPlayAction(files, emptyList(), emptyMap(), null, testStrings))
+    fun `computeSmartPlayAction returns null without playable video`() {
+        assertNull(computeSmartPlayAction(emptyList(), emptyMap(), null, testStrings))
     }
 }

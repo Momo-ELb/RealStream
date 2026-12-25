@@ -2,6 +2,7 @@ package be.streaming.realstream.feature.torrents
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,6 +38,8 @@ import androidx.compose.ui.window.Dialog
 import be.streaming.realstream.feature.torrents.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import be.streaming.realstream.core.designsystem.component.ChoiceDialog
+import be.streaming.realstream.core.designsystem.component.DialogAction
 import be.streaming.realstream.core.designsystem.component.FocusableCard
 import be.streaming.realstream.core.designsystem.component.PrimaryButton
 import be.streaming.realstream.core.designsystem.component.SecondaryButton
@@ -93,25 +97,15 @@ fun SettingsScreen(
     }
 
     if (showLogoutDialog) {
-        AlertDialog(
-            onDismissRequest = { showLogoutDialog = false },
-            title = { Text(stringResource(R.string.settings_logout_confirm_title)) },
-            text = { Text(stringResource(R.string.settings_logout_confirm_body)) },
-            confirmButton = {
-                PrimaryButton(
-                    text = stringResource(R.string.settings_confirm),
-                    onClick = {
-                        showLogoutDialog = false
-                        viewModel.logout()
-                    }
-                )
+        ChoiceDialog(
+            title = stringResource(R.string.settings_logout_confirm_title),
+            text = stringResource(R.string.settings_logout_confirm_body),
+            safe = DialogAction(stringResource(R.string.settings_cancel)) { showLogoutDialog = false },
+            other = DialogAction(stringResource(R.string.settings_confirm)) {
+                showLogoutDialog = false
+                viewModel.logout()
             },
-            dismissButton = {
-                SecondaryButton(
-                    text = stringResource(R.string.settings_cancel),
-                    onClick = { showLogoutDialog = false }
-                )
-            }
+            onDismiss = { showLogoutDialog = false }
         )
     }
 
@@ -346,13 +340,17 @@ private fun LegalDialog(
     content: String,
     onDismiss: () -> Unit
 ) {
+    val scrollState = rememberScrollState()
+    val textFocus = remember { FocusRequester() }
+    val closeFocus = remember { FocusRequester() }
     Dialog(onDismissRequest = onDismiss) {
+        LaunchedEffect(Unit) { textFocus.requestFocus() }
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             modifier = Modifier
                 .widthIn(max = 800.dp)
-                .heightIn(max = 560.dp)
+                .heightIn(max = 480.dp)
         ) {
             Column(modifier = Modifier.padding(32.dp)) {
                 Text(
@@ -363,11 +361,14 @@ private fun LegalDialog(
                 Spacer(Modifier.height(20.dp))
                 Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
+                        .weight(1f, fill = false)
+                        .focusRequester(textFocus)
+                        .scrollWithRemote(scrollState, onLeaveDown = { closeFocus.requestFocus() })
+                        .focusable()
+                        .verticalScroll(scrollState)
                 ) {
                     Text(
-                        text = content,
+                        text = parseStyledText(content, MaterialTheme.colorScheme.error),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         lineHeight = MaterialTheme.typography.bodyMedium.fontSize * 1.6f
@@ -380,7 +381,8 @@ private fun LegalDialog(
                 ) {
                     PrimaryButton(
                         text = stringResource(R.string.dialog_close),
-                        onClick = onDismiss
+                        onClick = onDismiss,
+                        modifier = Modifier.focusRequester(closeFocus)
                     )
                 }
             }

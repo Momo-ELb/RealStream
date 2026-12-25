@@ -6,12 +6,13 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Lecture de la clé TMDB depuis local.properties (jamais commit)
+// Clé TMDB, jamais commitée : local.properties (poste de dev) ou variable d'environnement (secret TMDB_API_KEY en CI).
 val localProps = Properties().apply {
     val file = rootProject.file("local.properties")
-    if (file.exists()) load(file.inputStream())
+    if (file.exists()) file.inputStream().use { load(it) }
 }
-val tmdbApiKey: String = localProps.getProperty("TMDB_API_KEY", "")
+val tmdbApiKey: String = (localProps.getProperty("TMDB_API_KEY") ?: System.getenv("TMDB_API_KEY")).orEmpty().trim()
+if (tmdbApiKey.isEmpty()) logger.warn("TMDB_API_KEY absente : l'app n'affichera ni affiches ni résumés.")
 
 android {
     namespace = "be.streaming.realstream.core.metadata"

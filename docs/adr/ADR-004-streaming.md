@@ -59,6 +59,8 @@ sealed class PlayerUiState {
 
 ## Contrôles TV (D-pad)
 
+Pendant la lecture, commandes masquées (`TvPlayerView`) :
+
 | Touche | Action |
 |---|---|
 | OK / DPAD_CENTER | Play / Pause |
@@ -67,6 +69,14 @@ sealed class PlayerUiState {
 | DPAD_UP | Afficher overlay info |
 | DPAD_DOWN | Afficher sélecteur pistes |
 | BACK | Stop + retour détail |
+
+Une fois les commandes affichées, les flèches vont d'un bouton à l'autre. La barre de progression garde ←, → et OK :
+le film se déplace 1 s après le dernier appui, ou tout de suite avec OK. Touche gardée enfoncée : 30 s par répétition.
+
+## Quitter l'app pendant la lecture
+
+Touche Accueil, autre app ou veille : le lecteur se met en pause, enregistre la position et rend le décodeur. Au retour,
+il attend en pause au même endroit. L'écran reste allumé tant que la vidéo est lue, pas pendant une pause.
 
 ## Gestion du token en cours de lecture
 

@@ -2,8 +2,10 @@ package be.streaming.realstream.feature.auth
 
 import android.util.Log
 import app.cash.turbine.test
+import be.streaming.realstream.core.domain.model.ApiException
 import be.streaming.realstream.core.domain.model.AuthToken
 import be.streaming.realstream.core.domain.model.DeviceCode
+import be.streaming.realstream.core.domain.model.UserMessage
 import be.streaming.realstream.core.domain.usecase.GetDeviceCodeUseCase
 import be.streaming.realstream.core.domain.usecase.PollAuthTokenUseCase
 import io.mockk.coEvery
@@ -22,6 +24,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AuthViewModelTest {
@@ -76,15 +80,13 @@ class AuthViewModelTest {
 
     @Test
     fun `startAuth transitions to Error when getDeviceCode fails`() = runTest {
-        coEvery { getDeviceCode() } returns Result.failure(Exception("Network error"))
+        coEvery { getDeviceCode() } returns Result.failure(UnknownHostException("api.real-debrid.com"))
 
         viewModel.uiState.test {
             assertEquals(AuthUiState.Idle, awaitItem())
             viewModel.startAuth()
             assertEquals(AuthUiState.Loading, awaitItem())
-            val error = awaitItem()
-            assertTrue(error is AuthUiState.Error)
-            assertEquals(AuthErrorType.UNKNOWN, (error as AuthUiState.Error).errorType)
+            assertEquals(AuthUiState.Error(UserMessage.OFFLINE), awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -104,6 +106,35 @@ class AuthViewModelTest {
             assertEquals(AuthUiState.Authenticated, awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    /** Le Wi-Fi décroche pendant que l'utilisateur saisit le code sur son téléphone : le code affiché reste le bon. */
+    @Test
+    fun `a passing failure keeps the code on screen`() = runTest {
+        coEvery { getDeviceCode() } returns Result.success(fakeDeviceCode)
+        coEvery { pollAuthToken("device_abc") } returnsMany listOf(
+            Result.failure(SocketTimeoutException()), Result.failure(ApiException(503)), Result.success(fakeToken)
+        )
+
+        viewModel.startAuth()
+        testDispatcher.scheduler.advanceTimeBy(11_000)
+        assertTrue("${viewModel.uiState.value}", viewModel.uiState.value is AuthUiState.Polling)
+        testDispatcher.scheduler.advanceTimeBy(5_000)
+        assertEquals(AuthUiState.Authenticated, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `a refused code stops the polling, an ignored one expires`() = runTest {
+        coEvery { getDeviceCode() } returns Result.success(fakeDeviceCode)
+        coEvery { pollAuthToken("device_abc") } returns Result.failure(ApiException(400, "invalid_code"))
+        viewModel.startAuth()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(AuthUiState.Error(UserMessage.UNEXPECTED), viewModel.uiState.value)
+
+        coEvery { pollAuthToken("device_abc") } returns Result.failure(Exception("authorization_pending"))
+        viewModel.retry()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(AuthUiState.CodeExpired, viewModel.uiState.value)
     }
 
     @Test

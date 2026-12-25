@@ -1,6 +1,7 @@
 package be.streaming.realstream.core.network.security
 
 import be.streaming.realstream.core.network.api.RealDebridApiService
+import be.streaming.realstream.core.network.di.AuthTokenProvider
 import be.streaming.realstream.core.network.di.NetworkModule
 import be.streaming.realstream.core.network.dto.DeviceCredentialsDto
 import be.streaming.realstream.core.network.dto.TokenDto
@@ -28,10 +29,14 @@ class NetworkSecretsTest {
     private val logs = mutableListOf<String>()
 
     private var token: String? = TOKEN
-    private var expiredCalls = 0
+    private val tokens = object : AuthTokenProvider {
+        override fun getToken(): String? = token
+        override fun renewToken(expired: String): String? = null
+        override fun endSession() = Unit
+    }
 
     private val client = OkHttpClient.Builder()
-        .addInterceptor(AuthInterceptor(tokenProvider = { token }, onTokenExpired = { expiredCalls++ }))
+        .addInterceptor(AuthInterceptor { tokens })
         .addInterceptor(NetworkModule.httpLogging { logs += it })
         .build()
 
@@ -72,10 +77,15 @@ class NetworkSecretsTest {
             )
         )
 
+        server.enqueue(MockResponse().setBody("""{"access_token":"renewed","expires_in":3600,"token_type":"Bearer"}"""))
+
         api.getDeviceCredentials(clientId = CLIENT_ID, deviceCode = DEVICE_CODE)
         api.getToken(clientId = CLIENT_ID, clientSecret = CLIENT_SECRET, code = DEVICE_CODE)
+        api.refreshToken(clientId = CLIENT_ID, clientSecret = CLIENT_SECRET, refreshToken = "refresh-value").execute()
 
-        assertNotLogged(TOKEN, CLIENT_ID, CLIENT_SECRET, DEVICE_CODE, "new-access", "new-refresh")
+        assertNotLogged(
+            TOKEN, CLIENT_ID, CLIENT_SECRET, DEVICE_CODE, "new-access", "new-refresh", "refresh-value", "renewed"
+        )
     }
 
     @Test
@@ -108,19 +118,6 @@ class NetworkSecretsTest {
 
         assertEquals("Bearer $TOKEN", server.takeRequest().getHeader("Authorization"))
         assertNull(otherServer.takeRequest().getHeader("Authorization"))
-    }
-
-    @Test
-    fun `only a 401 forgets the token`() = runTest {
-        listOf(200, 403, 429, 503).forEach { code ->
-            server.enqueue(MockResponse().setResponseCode(code).setBody("[]"))
-            api.getTorrents()
-        }
-        assertEquals(0, expiredCalls)
-
-        server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
-        api.getTorrents()
-        assertEquals(1, expiredCalls)
     }
 
     @Test

@@ -1,11 +1,13 @@
 package be.streaming.realstream.feature.player
 
+import androidx.media3.common.PlaybackException
 import app.cash.turbine.test
 import be.streaming.realstream.core.domain.model.StreamLink
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.TorrentStatus
+import be.streaming.realstream.core.domain.model.UserMessage
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.usecase.DeleteWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.GetStreamUrlUseCase
@@ -18,6 +20,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -28,6 +31,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -137,43 +141,58 @@ class PlayerViewModelTest {
             val error = awaitItem()
             assertTrue(error is PlayerUiState.Error)
             assertTrue((error as PlayerUiState.Error).canRetry)
-            assertEquals("Une erreur inattendue s'est produite.", error.message)
+            assertEquals(UserMessage.UNEXPECTED, error.message)
             cancelAndIgnoreRemainingEvents()
         }
     }
 
     @Test
-    fun `onPlaybackEnded purges watch history and sets state to Ended`() = runTest {
+    fun `resume position is ready before the stream url starts the player`() = runTest {
+        coEvery { getStreamUrl("link") } returns Result.success(fakeStreamLink)
+        coEvery { getWatchProgress("link") } coAnswers {
+            assertNull("Le lecteur démarrerait à 0 avant d'avoir la position", viewModel.streamUrl.value)
+            WatchHistory("link", "t1", "Movie.mkv", positionMs = 50_000L, durationMs = 100_000L, watchedAt = 0L)
+        }
+        viewModel.loadStream("link", "Movie")
+        advanceUntilIdle()
+
+        assertEquals(fakeStreamLink.download, viewModel.streamUrl.value)
+        assertEquals(50_000L, (viewModel.uiState.value as PlayerUiState.Ready).resumePositionMs)
+    }
+
+    @Test
+    fun `onPlaybackEnded marks the video as watched and sets state to Ended`() = runTest {
         coEvery { getStreamUrl("link") } returns Result.success(fakeStreamLink)
         viewModel.loadStream("link", "title")
         advanceUntilIdle()
 
-        viewModel.onPlaybackEnded()
+        viewModel.onPlaybackEnded(durationMs = 100_000L)
         advanceUntilIdle()
 
         assertEquals(PlayerUiState.Ended, viewModel.uiState.value)
-        coVerify { deleteWatchProgress("link") }
+        coVerify { saveWatchProgress(match { it.fileLink == "link" && it.isFinished }) }
+        coVerify(exactly = 0) { deleteWatchProgress(any()) }
     }
 
     @Test
     fun `onPlaybackError sets Error state`() = runTest {
         viewModel.uiState.test {
             awaitItem() // Idle
-            viewModel.onPlaybackError("Erreur de buffer")
-            val error = awaitItem()
-            assertTrue(error is PlayerUiState.Error)
-            assertEquals("La lecture a rencontré une erreur.", (error as PlayerUiState.Error).message)
+            viewModel.onPlaybackError(PlaybackException.ERROR_CODE_DECODER_INIT_FAILED)
+            assertEquals(PlayerUiState.Error(UserMessage.VIDEO_UNSUPPORTED), awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
     }
 
     @Test
-    fun `onProgressTick saves WatchHistory with correct fields`() = runTest {
+    fun `onProgressTick saves the real file name and the torrent, needed to resume and find the next episode`() = runTest {
         coEvery { getStreamUrl("link") } returns Result.success(fakeStreamLink)
-        viewModel.loadStream("link", "Movie.mkv")
+        coEvery { getTorrentInfo("t1") } returns Result.failure(IllegalStateException("hors ligne"))
+        viewModel.loadStream("link", "Matrix")
+        viewModel.loadEpisodeContext("t1", "link")
         advanceUntilIdle()
 
-        viewModel.onProgressTick(positionMs = 5_000L, durationMs = 100_000L, filename = "Movie.mkv", torrentId = "t1")
+        viewModel.onProgressTick(positionMs = 5_000L, durationMs = 100_000L)
         advanceUntilIdle()
 
         coVerify {
@@ -181,9 +200,25 @@ class PlayerViewModelTest {
                 entry.fileLink == "link" &&
                     entry.positionMs == 5_000L &&
                     entry.durationMs == 100_000L &&
-                    entry.filename == "Movie.mkv"
+                    entry.filename == "The.Matrix.1999.mp4" &&
+                    entry.torrentId == "t1"
             })
         }
+    }
+
+    @Test
+    fun `the position of the previous video is never saved on the next one`() = runTest {
+        coEvery { getStreamUrl("link1") } returns Result.success(fakeStreamLink)
+        coEvery { getStreamUrl("link2") } coAnswers { awaitCancellation() } // le flux suivant se fait attendre
+        viewModel.loadStream("link1", "S01E01.mkv")
+        advanceUntilIdle()
+        viewModel.loadStream("link2", "S01E02.mkv")
+        advanceUntilIdle()
+
+        viewModel.onProgressTick(positionMs = 90_000L, durationMs = 100_000L)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { saveWatchProgress(any()) }
     }
 
     @Test
@@ -192,7 +227,7 @@ class PlayerViewModelTest {
         viewModel.loadStream("link", "Movie.mkv")
         advanceUntilIdle()
 
-        viewModel.onProgressTick(positionMs = 0L, durationMs = 100_000L, filename = "Movie.mkv", torrentId = "t1")
+        viewModel.onProgressTick(positionMs = 0L, durationMs = 100_000L)
         advanceUntilIdle()
 
         coVerify(exactly = 0) { saveWatchProgress(any()) }
@@ -277,6 +312,21 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun `a video missing from the torrent does not jump to the first episode at the end`() = runTest {
+        coEvery { getStreamUrl(any()) } returns Result.success(fakeStreamLink)
+        coEvery { getTorrentInfo("t1") } returns
+            Result.success(fakeTorrent(listOf("link1", "link2"), listOf("S01E01.mkv", "S01E02.mkv")))
+
+        viewModel.loadStream("ancien-lien", "S01E02.mkv")
+        viewModel.loadEpisodeContext("t1", "ancien-lien")
+        advanceUntilIdle()
+        viewModel.onPlaybackEnded(durationMs = 100_000L)
+        advanceUntilIdle()
+
+        assertEquals(PlayerUiState.Ended, viewModel.uiState.value)
+    }
+
+    @Test
     fun `loadEpisodeContext with blank torrentId is a no-op`() = runTest {
         viewModel.loadEpisodeContext("", "link1")
         advanceUntilIdle()
@@ -324,11 +374,32 @@ class PlayerViewModelTest {
         viewModel.loadEpisodeContext("t1", "link1")
         advanceUntilIdle()
 
-        viewModel.onPlaybackEnded()
+        viewModel.onPlaybackEnded(durationMs = 100_000L)
         advanceUntilIdle()
 
         // State should not be Ended — it should be Loading then Ready for ep2
         assertTrue(viewModel.uiState.value is PlayerUiState.Ready)
+        assertEquals("S01E02.mkv", viewModel.currentTitle.value)
+    }
+
+    @Test
+    fun `retry reloads the episode that failed, not the one the player was opened with`() = runTest {
+        coEvery { getTorrentInfo("t1") } returns Result.success(fakeTorrent(listOf("link1", "link2"), listOf("S01E01.mkv", "S01E02.mkv")))
+        coEvery { getStreamUrl("link1") } returns Result.success(fakeStreamLink)
+        coEvery { getStreamUrl("link2") } returns Result.failure(IllegalStateException("HTTP 503"))
+        viewModel.loadStream("link1", "S01E01.mkv")
+        viewModel.loadEpisodeContext("t1", "link1")
+        advanceUntilIdle()
+        viewModel.onPlaybackEnded(durationMs = 100_000L)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value is PlayerUiState.Error)
+
+        val episode2 = fakeStreamLink.copy(filename = "S01E02.mkv", download = "https://cdn.rd.com/ep2.mp4")
+        coEvery { getStreamUrl("link2") } returns Result.success(episode2)
+        viewModel.retry()
+        advanceUntilIdle()
+
+        assertEquals(episode2.download, viewModel.streamUrl.value)
         assertEquals("S01E02.mkv", viewModel.currentTitle.value)
     }
 
@@ -339,7 +410,7 @@ class PlayerViewModelTest {
         viewModel.loadStream("link", "Movie.mkv")
         advanceUntilIdle()
 
-        viewModel.onPlaybackEnded()
+        viewModel.onPlaybackEnded(durationMs = 100_000L)
         advanceUntilIdle()
 
         assertEquals(PlayerUiState.Ended, viewModel.uiState.value)

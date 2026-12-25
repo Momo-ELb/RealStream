@@ -14,6 +14,5 @@
     <string name="auth_scan_opens_page">المسح يفتح الصفحة ويعرض رمزك</string>
     <string name="auth_qr_description">رمز QR الخاص بـ Real-Debrid</string>
     <string name="auth_retry">إعادة المحاولة</string>
-    <string name="auth_error_unknown">خطأ غير معروف</string>
     <string name="auth_error_expired">انتهت صلاحية الرمز. حاول مرة أخرى.</string>
 </resources>

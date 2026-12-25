@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import be.streaming.realstream.core.designsystem.focus.tvFocus
+import be.streaming.realstream.core.designsystem.theme.OnPrimaryFocused
 import be.streaming.realstream.core.designsystem.theme.PrimaryFocused
 import be.streaming.realstream.core.designsystem.theme.SecondaryFocused
 
@@ -37,7 +38,7 @@ fun PrimaryButton(
         contentPadding = PaddingValues(horizontal = 32.dp, vertical = 16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (isFocused) PrimaryFocused else MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+            contentColor = if (isFocused) OnPrimaryFocused else MaterialTheme.colorScheme.onPrimary
         )
     ) {
         Text(text = text, style = MaterialTheme.typography.labelLarge)
@@ -64,7 +65,7 @@ fun PrimaryIconButton(
         contentPadding = PaddingValues(16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (isFocused) PrimaryFocused else MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+            contentColor = if (isFocused) OnPrimaryFocused else MaterialTheme.colorScheme.onPrimary
         )
     ) {
         Icon(imageVector = icon, contentDescription = contentDescription)

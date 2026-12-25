@@ -13,8 +13,7 @@ class StreamRepositoryImpl @Inject constructor(
 ) : StreamRepository {
 
     override suspend fun unrestrictLink(link: String): Result<StreamLink> = runCatching {
-        val response = api.unrestrictLink(link)
-        val body = response.body() ?: error("Unrestrict failed: ${response.code()}")
+        val body = api.unrestrictLink(link).bodyOrThrow()
         StreamLink(
             id = body.id,
             filename = body.filename,
@@ -27,8 +26,7 @@ class StreamRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getUser(): Result<User> = runCatching {
-        val response = api.getUser()
-        val body = response.body() ?: error("User fetch failed: ${response.code()}")
+        val body = api.getUser().bodyOrThrow()
         User(
             id = body.id,
             username = body.username,

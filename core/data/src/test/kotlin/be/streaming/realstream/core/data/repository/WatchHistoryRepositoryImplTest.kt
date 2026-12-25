@@ -66,6 +66,18 @@ class WatchHistoryRepositoryImplTest {
     }
 
     @Test
+    fun `finished video stays in the database but leaves Watch Next`() = runTest {
+        val finished = WatchHistory(
+            fileLink = "link", torrentId = "t1", filename = "f.mkv",
+            positionMs = 1_000L, durationMs = 1_000L, watchedAt = 99L
+        )
+        repository.save(finished)
+        coVerify { dao.upsert(match { it.fileLink == "link" && it.positionMs == 1_000L }) }
+        coVerify { watchNext.remove("link") }
+        coVerify(exactly = 0) { watchNext.upsert(any()) }
+    }
+
+    @Test
     fun `delete delegates to DAO`() = runTest {
         repository.delete("link")
         coVerify { dao.deleteByLink("link") }
