@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import be.streaming.realstream.core.data.local.RealStreamDatabase
 import be.streaming.realstream.core.data.local.entity.WatchHistoryEntity
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -114,22 +115,22 @@ class WatchHistoryDaoTest {
         assertEquals(0, result.progressPercent)
     }
 
-    // === getRecentInProgress ===
+    // === observeRecentInProgress ===
 
     @Test
-    fun `getRecentInProgress returns entries with progress between 1 and 94 percent`() = runTest {
+    fun `observeRecentInProgress returns entries with progress between 1 and 94 percent`() = runTest {
         // 50% → inclus
         dao.upsert(entry1)
         // 0% → exclu (positionMs = 0)
         dao.upsert(entry2)
 
-        val result = dao.getRecentInProgress()
+        val result = dao.observeRecentInProgress().first()
         assertEquals(1, result.size)
         assertEquals(entry1.fileLink, result[0].fileLink)
     }
 
     @Test
-    fun `getRecentInProgress excludes finished entries at 95 percent or more`() = runTest {
+    fun `observeRecentInProgress excludes finished entries at 95 percent or more`() = runTest {
         val finished = WatchHistoryEntity(
             fileLink = "https://rd.com/finished.mkv",
             torrentId = "t3",
@@ -139,12 +140,12 @@ class WatchHistoryDaoTest {
         )
         dao.upsert(finished)
 
-        val result = dao.getRecentInProgress()
+        val result = dao.observeRecentInProgress().first()
         assertTrue(result.none { it.fileLink == finished.fileLink })
     }
 
     @Test
-    fun `getRecentInProgress orders by watchedAt descending`() = runTest {
+    fun `observeRecentInProgress orders by watchedAt descending`() = runTest {
         val older = entry1.copy(watchedAt = 1_000L)
         val newer = WatchHistoryEntity(
             fileLink = "https://rd.com/newer.mkv",
@@ -157,13 +158,13 @@ class WatchHistoryDaoTest {
         dao.upsert(older)
         dao.upsert(newer)
 
-        val result = dao.getRecentInProgress()
+        val result = dao.observeRecentInProgress().first()
         assertEquals(newer.fileLink, result[0].fileLink)
         assertEquals(older.fileLink, result[1].fileLink)
     }
 
     @Test
-    fun `getRecentInProgress returns at most 10 entries`() = runTest {
+    fun `observeRecentInProgress returns at most 10 entries`() = runTest {
         repeat(15) { i ->
             dao.upsert(
                 WatchHistoryEntity(
@@ -177,15 +178,15 @@ class WatchHistoryDaoTest {
             )
         }
 
-        val result = dao.getRecentInProgress()
+        val result = dao.observeRecentInProgress().first()
         assertEquals(10, result.size)
     }
 
     @Test
-    fun `getRecentInProgress returns empty list when no in-progress entries`() = runTest {
+    fun `observeRecentInProgress returns empty list when no in-progress entries`() = runTest {
         dao.upsert(entry2) // 0% — exclu
 
-        val result = dao.getRecentInProgress()
+        val result = dao.observeRecentInProgress().first()
         assertTrue(result.isEmpty())
     }
 }

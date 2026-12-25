@@ -199,7 +199,7 @@ fun PlayerScreen(
         buildExoPlayer(context).apply {
             addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
-                    if (playbackState == Player.STATE_ENDED) viewModel.onPlaybackEnded()
+                    if (playbackState == Player.STATE_ENDED) viewModel.onPlaybackEnded(duration)
                 }
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                     viewModel.onPlaybackError(error.message ?: genericPlaybackError)
@@ -233,7 +233,8 @@ fun PlayerScreen(
         streamUrl?.let { url ->
             exoPlayer.setMediaItem(MediaItem.fromUri(url))
             exoPlayer.prepare()
-            val resumeMs = (uiState as? PlayerUiState.Ready)?.resumePositionMs ?: 0L
+            // Lue dans le ViewModel : la copie de l'écran (uiState) peut avoir une image de retard et reprendre à 0.
+            val resumeMs = (viewModel.uiState.value as? PlayerUiState.Ready)?.resumePositionMs ?: 0L
             if (resumeMs > 0L) exoPlayer.seekTo(resumeMs)
             exoPlayer.play()
         }
@@ -247,17 +248,13 @@ fun PlayerScreen(
         if (streamUrl == null) return@LaunchedEffect
         while (true) {
             delay(PROGRESS_TICK_MS)
-            val pos = exoPlayer.currentPosition
-            val dur = exoPlayer.duration.takeIf { it > 0 } ?: continue
-            viewModel.onProgressTick(positionMs = pos, durationMs = dur, filename = title, torrentId = "")
+            viewModel.onProgressTick(exoPlayer.currentPosition, exoPlayer.duration)
         }
     }
 
     DisposableEffect(Unit) {
         onDispose {
-            val pos = exoPlayer.currentPosition
-            val dur = exoPlayer.duration
-            if (pos > 0 && dur > 0) viewModel.onProgressTick(pos, dur, title, "")
+            viewModel.onProgressTick(exoPlayer.currentPosition, exoPlayer.duration)
             exoPlayer.release()
         }
     }

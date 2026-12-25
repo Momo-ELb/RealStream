@@ -131,7 +131,7 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
     @Test
     fun `home stays readable with long titles`() {
         val viewModel = homeViewModel()
-        show { HomeScreen(onTorrentSelected = {}, onContinueWatching = { _, _ -> }, onOpenSettings = {}, viewModel = viewModel) }
+        show { HomeScreen(onTorrentSelected = {}, onContinueWatching = { _, _, _ -> }, onOpenSettings = {}, viewModel = viewModel) }
         compose.waitForIdle()
 
         compose.onNodeWithContentDescription(string(TorrentsR.string.home_settings)).assertIsDisplayed()
@@ -148,7 +148,7 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
             coEvery { checkDownloads() } returns Result.success(0)
         }
         val history = mockk<WatchHistoryRepository>(relaxed = true) {
-            coEvery { getRecentInProgress() } returns emptyList()
+            every { observeRecentInProgress() } returns flowOf(emptyList())
             coEvery { this@mockk.get(any()) } returns null
         }
         val favorites = mockk<FavoriteRepository> {

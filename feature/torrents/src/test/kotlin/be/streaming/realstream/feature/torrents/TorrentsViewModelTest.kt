@@ -20,6 +20,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -27,6 +28,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -67,15 +69,18 @@ class TorrentsViewModelTest {
         coEvery { torrentRepository.checkDownloads() } returns Result.success(0)
         every { favoriteRepository.observeFavorites() } returns flowOf(emptyList())
         every { favoriteRepository.observeFavoriteIds() } returns flowOf(emptySet())
-        viewModel = TorrentsViewModel(
-            getTorrents = getTorrents,
-            getTorrentInfo = getTorrentInfo,
-            torrentRepository = torrentRepository,
-            metadataRepository = metadataRepository,
-            watchHistoryRepository = watchHistoryRepository,
-            favoriteRepository = favoriteRepository
-        )
+        every { watchHistoryRepository.observeRecentInProgress() } returns flowOf(emptyList())
+        viewModel = createViewModel()
     }
+
+    private fun createViewModel() = TorrentsViewModel(
+        getTorrents = getTorrents,
+        getTorrentInfo = getTorrentInfo,
+        torrentRepository = torrentRepository,
+        metadataRepository = metadataRepository,
+        watchHistoryRepository = watchHistoryRepository,
+        favoriteRepository = favoriteRepository
+    )
 
     @After
     fun tearDown() {
@@ -206,33 +211,82 @@ class TorrentsViewModelTest {
         }
     }
 
-    // ── deleteFromContinueWatching tests ──────────────────────────────────────
+    @Test
+    fun `requestWatchProgress ignores finished episodes`() = runTest {
+        coEvery { watchHistoryRepository.get("https://link1") } returns progress("https://link1", percent = 100)
+        coEvery { watchHistoryRepository.get("https://link2") } returns progress("https://link2", percent = 40)
+
+        viewModel.requestWatchProgress("abc", listOf("https://link1", "https://link2"))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(40, viewModel.watchProgress.value["abc"])
+
+        coEvery { watchHistoryRepository.get("https://link2") } returns progress("https://link2", percent = 100)
+        viewModel.requestWatchProgress("abc", listOf("https://link1", "https://link2"))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNull("La barre reste affichée une fois tout vu", viewModel.watchProgress.value["abc"])
+    }
+
+    // ── Reprendre, vu, recommencer ────────────────────────────────────────────
+
+    private fun progress(link: String, percent: Int) = WatchHistory(
+        fileLink = link, torrentId = "abc", filename = "film.mkv",
+        positionMs = percent * 1_000L, durationMs = 100_000L, watchedAt = 0L
+    )
 
     @Test
-    fun `given item in continueWatching when deleteFromContinueWatching called then item removed from list`() = runTest {
-        val item = WatchHistory(fileLink = "https://link/file.mkv", torrentId = "t1", filename = "film.mkv", positionMs = 4200L, durationMs = 10000L, watchedAt = 0L)
-        coEvery { watchHistoryRepository.getRecentInProgress() } returns listOf(item)
-        viewModel = TorrentsViewModel(getTorrents, getTorrentInfo, torrentRepository, metadataRepository, watchHistoryRepository, favoriteRepository)
-        testDispatcher.scheduler.advanceUntilIdle()
+    fun `continueWatching follows the database`() = runTest {
+        val inProgress = MutableStateFlow(emptyList<WatchHistory>())
+        every { watchHistoryRepository.observeRecentInProgress() } returns inProgress
+        viewModel = createViewModel()
 
         viewModel.continueWatching.test {
-            assertEquals(listOf(item), awaitItem())
-            viewModel.deleteFromContinueWatching(item.fileLink)
-            testDispatcher.scheduler.advanceUntilIdle()
             assertEquals(emptyList<WatchHistory>(), awaitItem())
+            inProgress.value = listOf(progress("https://link1", percent = 42)) // on revient du lecteur
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(listOf("https://link1"), awaitItem().map { it.fileLink })
             cancelAndIgnoreRemainingEvents()
         }
+        coVerify { metadataRepository.resolveMetadata("film.mkv") }
     }
 
     @Test
-    fun `given item deleted when deleteFromContinueWatching called then repository delete invoked`() = runTest {
-        val item = WatchHistory(fileLink = "https://link/file.mkv", torrentId = "t1", filename = "film.mkv", positionMs = 4200L, durationMs = 10000L, watchedAt = 0L)
-        coEvery { watchHistoryRepository.getRecentInProgress() } returns listOf(item)
-        viewModel = TorrentsViewModel(getTorrents, getTorrentInfo, torrentRepository, metadataRepository, watchHistoryRepository, favoriteRepository)
+    fun `deleteFromContinueWatching removes the entry from the database`() = runTest {
+        viewModel.deleteFromContinueWatching("https://link1")
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 1) { watchHistoryRepository.delete("https://link1") }
+    }
+
+    @Test
+    fun `detail gives the history of each episode by its own link`() = runTest {
+        val episodes = fakeTorrent.copy(
+            links = listOf("lien-E01", "lien-E02"),
+            files = listOf(
+                TorrentFile(id = 1, path = "/a.nfo", bytes = 1L, selected = false),
+                TorrentFile(id = 2, path = "/Show.S01E01.mkv", bytes = 1L, selected = true),
+                TorrentFile(id = 3, path = "/Show.S01E02.mkv", bytes = 1L, selected = true)
+            )
+        )
+        coEvery { getTorrentInfo("abc123") } returns Result.success(episodes)
+        coEvery { watchHistoryRepository.get("lien-E01") } returns progress("lien-E01", percent = 100)
+        coEvery { watchHistoryRepository.get("lien-E02") } returns null
+
+        viewModel.loadTorrentDetail("abc123")
         testDispatcher.scheduler.advanceUntilIdle()
 
-        viewModel.deleteFromContinueWatching(item.fileLink)
+        val history = viewModel.detailWatchHistory.value
+        assertEquals(setOf("lien-E01", "lien-E02"), history.keys)
+        assertEquals(true, history["lien-E01"]?.isFinished)
+    }
+
+    @Test
+    fun `restart forgets the position before playing`() = runTest {
+        var forgotten = false
+        coEvery { watchHistoryRepository.delete("https://link1") } answers { forgotten = true }
+
+        var playedAfterDelete: Boolean? = null
+        viewModel.restart("https://link1") { playedAfterDelete = forgotten }
         testDispatcher.scheduler.advanceUntilIdle()
-        coVerify(exactly = 1) { watchHistoryRepository.delete(item.fileLink) }
+
+        assertEquals(true, playedAfterDelete)
     }
 }

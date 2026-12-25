@@ -106,7 +106,7 @@ fun AppNavigation(
         }
     }
 
-    fun playVideo(link: String, title: String, torrentId: String = "") {
+    fun playVideo(link: String, title: String, torrentId: String) {
         when (preferredPlayer) {
             PreferredPlayer.EXOPLAYER ->
                 navController.navigate(Screen.Player.createRoute(link, title, torrentId))
@@ -149,7 +149,7 @@ fun AppNavigation(
                 onTorrentSelected = { id ->
                     navController.navigate(Screen.TorrentDetail.createRoute(id))
                 },
-                onContinueWatching = { link, title -> playVideo(link, title) },
+                onContinueWatching = { link, title, torrentId -> playVideo(link, title, torrentId) },
                 onOpenSettings = { navController.navigate(Screen.Settings.route) }
             )
         }

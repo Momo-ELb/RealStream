@@ -39,6 +39,7 @@ import be.streaming.realstream.core.designsystem.component.PrimaryButton
 import be.streaming.realstream.core.designsystem.component.SecondaryButton
 import be.streaming.realstream.core.designsystem.component.WatchProgressBar
 import be.streaming.realstream.core.domain.model.MediaMetadata
+import be.streaming.realstream.core.domain.model.PlayableFile
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.WatchHistory
@@ -88,6 +89,9 @@ fun TorrentDetailScreen(
                     metadata = metadata,
                     watchHistory = watchHistory,
                     onPlayFile = { link, title -> onPlayFile(link, title, state.torrent.id) },
+                    onRestart = { link, title ->
+                        viewModel.restart(link) { onPlayFile(link, title, state.torrent.id) }
+                    },
                     onBack = onBack
                 )
             }
@@ -110,11 +114,10 @@ private fun DetailSuccessLayout(
     metadata: MediaMetadata?,
     watchHistory: Map<String, WatchHistory?>,
     onPlayFile: (link: String, title: String) -> Unit,
+    onRestart: (link: String, title: String) -> Unit,
     onBack: () -> Unit
 ) {
-    val videoFiles = remember(torrent.files) {
-        torrent.files.filter { it.isVideo && it.selected }.sortedBy { it.name }
-    }
+    val videos = remember(torrent) { torrent.videos }
 
     val playStrings = PlayStrings(
         play = stringResource(R.string.detail_play),
@@ -125,7 +128,7 @@ private fun DetailSuccessLayout(
         rewatchEpisode = stringResource(R.string.detail_rewatch_episode)
     )
 
-    if (videoFiles.isEmpty() && torrent.files.isNotEmpty()) {
+    if (videos.isEmpty() && torrent.files.isNotEmpty()) {
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
@@ -149,15 +152,15 @@ private fun DetailSuccessLayout(
         return
     }
 
-    val hasEpisodeList = videoFiles.size > 1
+    val hasEpisodeList = videos.size > 1
 
     val primaryButtonFocus = remember { FocusRequester() }
     val firstEpisodeFocus = remember { FocusRequester() }
 
     LaunchedEffect(Unit) { primaryButtonFocus.requestFocus() }
 
-    val playAction = remember(videoFiles, watchHistory, metadata, playStrings) {
-        computeSmartPlayAction(videoFiles, torrent.links, watchHistory, metadata, playStrings)
+    val playAction = remember(videos, watchHistory, metadata, playStrings) {
+        computeSmartPlayAction(videos, watchHistory, metadata, playStrings)
     }
 
     Row(
@@ -224,7 +227,7 @@ private fun DetailSuccessLayout(
                     if (playAction.canRestart) {
                         SecondaryButton(
                             text = stringResource(R.string.detail_restart),
-                            onClick = { onPlayFile(playAction.link, playAction.title) }
+                            onClick = { onRestart(playAction.link, playAction.title) }
                         )
                     }
                 }
@@ -233,9 +236,7 @@ private fun DetailSuccessLayout(
 
             // Barre progression film (un seul fichier)
             if (!hasEpisodeList) {
-                val singleLink = videoFiles.firstOrNull()
-                    ?.let { torrent.links.getOrNull(it.id - 1) } ?: ""
-                val progress = watchHistory[singleLink]?.progressPercent ?: 0
+                val progress = videos.firstOrNull()?.let { watchHistory[it.link]?.progressPercent } ?: 0
                 if (progress in 1..94) {
                     Spacer(Modifier.height(12.dp))
                     WatchProgressBar(
@@ -260,9 +261,7 @@ private fun DetailSuccessLayout(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 32.dp)
                 ) {
-                    itemsIndexed(videoFiles) { index, file ->
-                        val link = torrent.links.getOrNull(file.id - 1) ?: ""
-                        val history = watchHistory[link]
+                    itemsIndexed(videos) { index, video ->
                         val itemModifier = if (index == 0) {
                             Modifier
                                 .focusRequester(firstEpisodeFocus)
@@ -271,9 +270,9 @@ private fun DetailSuccessLayout(
                             Modifier.focusProperties { up = primaryButtonFocus }
                         }
                         EpisodeRow(
-                            file = file,
-                            watchHistory = history,
-                            onPlay = { onPlayFile(link, file.name) },
+                            file = video.file,
+                            watchHistory = watchHistory[video.link],
+                            onPlay = { onPlayFile(video.link, video.file.name) },
                             modifier = itemModifier
                         )
                     }
@@ -370,19 +369,17 @@ internal data class PlayAction(
 )
 
 internal fun computeSmartPlayAction(
-    videoFiles: List<TorrentFile>,
-    links: List<String>,
+    videos: List<PlayableFile>,
     watchHistory: Map<String, WatchHistory?>,
     metadata: MediaMetadata?,
     strings: PlayStrings
 ): PlayAction? {
-    if (videoFiles.isEmpty()) return null
+    if (videos.isEmpty()) return null
 
-    val isSeries = videoFiles.size > 1 || metadata is MediaMetadata.TvShow
+    val isSeries = videos.size > 1 || metadata is MediaMetadata.TvShow
 
     if (!isSeries) {
-        val file = videoFiles.first()
-        val link = links.getOrNull(file.id - 1) ?: return null
+        val (file, link) = videos.first()
         val history = watchHistory[link]
         val displayTitle = metadata?.title ?: file.name
         return when {
@@ -399,40 +396,28 @@ internal fun computeSmartPlayAction(
     }
 
     // Série — trouver l'épisode courant
-    val inProgress = videoFiles.firstOrNull { file ->
-        val link = links.getOrNull(file.id - 1) ?: return@firstOrNull false
-        (watchHistory[link]?.progressPercent ?: 0) in 5..94
-    }
+    val inProgress = videos.firstOrNull { (watchHistory[it.link]?.progressPercent ?: 0) in 5..94 }
     if (inProgress != null) {
-        val link = links.getOrNull(inProgress.id - 1) ?: return null
-        val history = watchHistory[link]
         return PlayAction(
             label = strings.resumeEpisodeAt.format(
-                extractEpisodeLabel(inProgress.name),
-                formatDuration(history?.positionMs ?: 0)
+                extractEpisodeLabel(inProgress.file.name),
+                formatDuration(watchHistory[inProgress.link]?.positionMs ?: 0)
             ),
-            link = link,
-            title = inProgress.name,
+            link = inProgress.link,
+            title = inProgress.file.name,
             canRestart = true
         )
     }
 
-    val lastDoneIndex = videoFiles.indexOfLast { file ->
-        val link = links.getOrNull(file.id - 1) ?: return@indexOfLast false
-        watchHistory[link]?.isFinished == true
-    }
-    val allWatched = lastDoneIndex == videoFiles.size - 1
-    val nextFile = when {
-        lastDoneIndex < 0 -> videoFiles.first()
-        !allWatched -> videoFiles[lastDoneIndex + 1]
-        else -> videoFiles.first()
-    }
-    val link = links.getOrNull(nextFile.id - 1) ?: return null
+    // Le dernier épisode vu désigne le suivant ; -1 (rien de vu) désigne donc le premier.
+    val lastDoneIndex = videos.indexOfLast { watchHistory[it.link]?.isFinished == true }
+    val allWatched = lastDoneIndex == videos.lastIndex
+    val next = if (allWatched) videos.first() else videos[lastDoneIndex + 1]
+    val label = if (allWatched) strings.rewatchEpisode else strings.playEpisode
     return PlayAction(
-        label = if (allWatched) strings.rewatchEpisode.format(extractEpisodeLabel(nextFile.name))
-                else strings.playEpisode.format(extractEpisodeLabel(nextFile.name)),
-        link = link,
-        title = nextFile.name,
+        label = label.format(extractEpisodeLabel(next.file.name)),
+        link = next.link,
+        title = next.file.name,
         canRestart = false
     )
 }

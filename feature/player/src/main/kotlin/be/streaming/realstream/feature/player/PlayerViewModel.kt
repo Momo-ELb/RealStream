@@ -2,7 +2,6 @@ package be.streaming.realstream.feature.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.model.toPlaybackUserMessage
 import be.streaming.realstream.core.domain.model.toUserMessage
@@ -13,6 +12,7 @@ import be.streaming.realstream.core.domain.usecase.GetTorrentInfoUseCase
 import be.streaming.realstream.core.domain.usecase.GetWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.SaveWatchProgressUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -46,7 +47,11 @@ class PlayerViewModel @Inject constructor(
     private val _streamUrl = MutableStateFlow<String?>(null)
     val streamUrl: StateFlow<String?> = _streamUrl.asStateFlow()
 
-    private var currentTorrentLink: String? = null
+    /** Vidéo dont le flux est prêt : tant qu'une autre se charge, aucune position n'est enregistrée. */
+    private var playing: Playing? = null
+    private var torrentId = ""
+
+    private data class Playing(val link: String, val filename: String)
 
     // Episode navigation state
     private val _episodeLinks = MutableStateFlow<List<String>>(emptyList())
@@ -68,13 +73,13 @@ class PlayerViewModel @Inject constructor(
     fun loadStream(torrentLink: String, title: String) {
         _currentTitle.value = title
         _streamUrl.value = null  // Reset so LaunchedEffect(streamUrl) re-fires on episode change
+        playing = null
         viewModelScope.launch {
             _uiState.value = PlayerUiState.Loading(title)
-            currentTorrentLink = torrentLink
             getStreamUrl(torrentLink).fold(
                 onSuccess = { streamLink ->
-                    _streamUrl.value = streamLink.download
                     val resumeMs = getWatchProgress(torrentLink)?.positionMs ?: 0L
+                    playing = Playing(torrentLink, streamLink.filename)
                     _uiState.value = PlayerUiState.Ready(
                         title = streamLink.filename,
                         durationMs = 0L,
@@ -83,6 +88,8 @@ class PlayerViewModel @Inject constructor(
                         showControls = false,
                         resumePositionMs = resumeMs
                     )
+                    // En dernier : l'écran démarre dès qu'il reçoit l'adresse, et lit alors la position de reprise.
+                    _streamUrl.value = streamLink.download
                 },
                 onFailure = {
                     _uiState.value = PlayerUiState.Error(
@@ -94,39 +101,37 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Appelé périodiquement par PlayerScreen avec la position courante.
-     * Délègue au UseCase qui décide save vs delete (selon seuil 95%).
-     */
-    fun onProgressTick(positionMs: Long, durationMs: Long, filename: String, torrentId: String) {
-        val link = currentTorrentLink ?: return
+    /** Appelé toutes les 10 s par PlayerScreen, et une dernière fois quand on quitte le lecteur. */
+    fun onProgressTick(positionMs: Long, durationMs: Long) {
+        val video = playing ?: return
         if (positionMs <= 0L || durationMs <= 0L) return
         viewModelScope.launch {
-            saveWatchProgress(
-                WatchHistory(
-                    fileLink = link,
-                    torrentId = torrentId,
-                    filename = filename,
-                    positionMs = positionMs,
-                    durationMs = durationMs,
-                    watchedAt = System.currentTimeMillis()
+            // NonCancellable : au dernier appel, le ViewModel est détruit avant la fin de l'écriture en base.
+            withContext(NonCancellable) {
+                saveWatchProgress(
+                    WatchHistory(
+                        fileLink = video.link,
+                        torrentId = torrentId,
+                        filename = video.filename,
+                        positionMs = positionMs,
+                        durationMs = durationMs,
+                        watchedAt = System.currentTimeMillis()
+                    )
                 )
-            )
+            }
         }
     }
 
     /**
-     * Vidéo terminée (event STATE_ENDED de ExoPlayer).
+     * Vidéo terminée (event STATE_ENDED de ExoPlayer) : elle est enregistrée comme vue.
      * Si un épisode suivant existe dans la liste, on avance automatiquement.
      * Sinon, on émet PlayerUiState.Ended pour revenir à l'écran précédent.
      */
-    fun onPlaybackEnded() {
-        currentTorrentLink?.let { link ->
-            viewModelScope.launch { deleteWatchProgress(link) }
-        }
-        val nextIdx = _currentEpisodeIndex.value + 1
-        if (nextIdx in _episodeLinks.value.indices) {
-            navigateToEpisode(nextIdx)
+    fun onPlaybackEnded(durationMs: Long) {
+        onProgressTick(positionMs = durationMs, durationMs = durationMs)
+        val current = _currentEpisodeIndex.value
+        if (current >= 0 && current < _episodeLinks.value.lastIndex) {
+            navigateToEpisode(current + 1)
         } else {
             _uiState.value = PlayerUiState.Ended
         }
@@ -145,9 +150,7 @@ class PlayerViewModel @Inject constructor(
      * PlayerScreen observera resumePositionMs == 0L et seekTo(0).
      */
     fun restartFromBeginning() {
-        currentTorrentLink?.let { link ->
-            viewModelScope.launch { deleteWatchProgress(link) }
-        }
+        playing?.let { viewModelScope.launch { deleteWatchProgress(it.link) } }
         val current = _uiState.value
         if (current is PlayerUiState.Ready) {
             _uiState.value = current.copy(positionMs = 0L, resumePositionMs = 0L)
@@ -160,17 +163,14 @@ class PlayerViewModel @Inject constructor(
      * Appelé depuis PlayerScreen au démarrage ou lors d'un changement de torrentId.
      */
     fun loadEpisodeContext(torrentId: String, currentLink: String) {
+        this.torrentId = torrentId
         if (torrentId.isBlank()) return
         viewModelScope.launch {
             getTorrentInfo(torrentId).onSuccess { torrent ->
-                val videoFiles = torrent.files
-                    .filter { it.isVideo && it.selected }
-                    .sortedBy { it.name }
-                val links = videoFiles.map { torrent.links.getOrNull(it.id - 1) ?: "" }
-                val titles = videoFiles.map { it.name }
-                _episodeLinks.value = links
-                _episodeTitles.value = titles
-                _currentEpisodeIndex.value = links.indexOf(currentLink).takeIf { it >= 0 } ?: 0
+                val videos = torrent.videos
+                _episodeLinks.value = videos.map { it.link }
+                _episodeTitles.value = videos.map { it.file.name }
+                _currentEpisodeIndex.value = videos.indexOfFirst { it.link == currentLink }
             }
         }
     }

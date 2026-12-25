@@ -80,7 +80,7 @@ private val POSTER_HEIGHT = 240.dp
 @Composable
 fun HomeScreen(
     onTorrentSelected: (String) -> Unit,
-    onContinueWatching: (link: String, title: String) -> Unit,
+    onContinueWatching: (link: String, title: String, torrentId: String) -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: TorrentsViewModel = hiltViewModel()
 ) {
@@ -203,7 +203,7 @@ fun HomeScreen(
                                     ContinueWatchingCard(
                                         watchHistory = item,
                                         metadata = metadataMap[item.filename],
-                                        onClick = { onContinueWatching(item.fileLink, item.filename) },
+                                        onClick = { onContinueWatching(item.fileLink, item.filename, item.torrentId) },
                                         onDelete = { viewModel.deleteFromContinueWatching(item.fileLink) }
                                     )
                                 }

@@ -4,6 +4,8 @@ import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import java.net.URLDecoder
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Faux Real-Debrid : un vrai serveur HTTP sur l'émulateur, qui répond comme l'API publique
@@ -16,6 +18,9 @@ class FakeRealDebrid {
 
     /** Si vrai, `device/credentials` reste en « authorization_pending » (403), comme Real-Debrid avant validation. */
     var pendingAuthorization = true
+
+    /** Liens que l'app a demandé à lire, dans l'ordre. */
+    val requestedLinks = CopyOnWriteArrayList<String>()
 
     fun start() {
         server.dispatcher = object : Dispatcher() {
@@ -30,7 +35,10 @@ class FakeRealDebrid {
                     path == "/rest/1.0/user" -> json(USER)
                     path == "/rest/1.0/torrents" -> json(TORRENTS)
                     path.startsWith("/rest/1.0/torrents/info/") -> json(torrentInfo(path.substringAfterLast('/')))
-                    path == "/rest/1.0/unrestrict/link" -> json(UNRESTRICTED)
+                    path == "/rest/1.0/unrestrict/link" -> {
+                        requestedLinks += URLDecoder.decode(request.body.readUtf8().substringAfter("link="), "UTF-8")
+                        json(UNRESTRICTED)
+                    }
                     else -> MockResponse().setResponseCode(404).setBody("""{"error":"unknown_resource"}""")
                 }
             }
@@ -78,14 +86,16 @@ class FakeRealDebrid {
                 {"id":"$SERIES_ID","hash":"bbb","filename":"$SERIES_FILENAME","bytes":4200000000,"status":"downloaded",
                  "progress":100,"seeders":4,"speed":0,"added":"2026-05-02T10:00:00.000Z",
                  "links":["https://real-debrid.com/d/2","https://real-debrid.com/d/3"],
-                 "files":[{"id":1,"path":"/Sintel.S01E01.1080p.mkv","bytes":2100000000,"selected":1},
-                          {"id":2,"path":"/Sintel.S01E02.1080p.mkv","bytes":2100000000,"selected":1}]}
+                 "files":[{"id":1,"path":"/Lisez-moi.nfo","bytes":1000,"selected":0},
+                          {"id":2,"path":"/Sintel.S01E01.1080p.mkv","bytes":2100000000,"selected":1},
+                          {"id":3,"path":"/Sintel.S01E02.1080p.mkv","bytes":2100000000,"selected":1}]}
             """.trimIndent()
             else -> """
                 {"id":"$MOVIE_ID","hash":"aaa","filename":"$MOVIE_FILENAME","bytes":1500000000,"status":"downloaded",
                  "progress":100,"seeders":10,"speed":0,"added":"2026-05-01T10:00:00.000Z",
                  "links":["https://real-debrid.com/d/1"],
-                 "files":[{"id":1,"path":"/$MOVIE_FILENAME","bytes":1500000000,"selected":1}]}
+                 "files":[{"id":1,"path":"/Sample/sample.mkv","bytes":1000000,"selected":0},
+                          {"id":2,"path":"/$MOVIE_FILENAME","bytes":1500000000,"selected":1}]}
             """.trimIndent()
         }
     }

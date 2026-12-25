@@ -30,18 +30,11 @@ class SaveWatchProgressUseCaseTest {
     }
 
     @Test
-    fun `delete called when progress reaches 95 percent threshold`() = runTest {
-        val e = entry(positionMs = 9_500L, durationMs = 10_000L) // 95%
-        useCase(e)
-        coVerify(exactly = 1) { repository.delete("https://link") }
-        coVerify(exactly = 0) { repository.save(any()) }
-    }
-
-    @Test
-    fun `delete called when progress is above 95 percent`() = runTest {
+    fun `finished video is kept so that it shows as watched`() = runTest {
         val e = entry(positionMs = 9_900L, durationMs = 10_000L) // 99%
         useCase(e)
-        coVerify(exactly = 1) { repository.delete("https://link") }
+        coVerify(exactly = 1) { repository.save(e) }
+        coVerify(exactly = 0) { repository.delete(any()) }
     }
 
     @Test

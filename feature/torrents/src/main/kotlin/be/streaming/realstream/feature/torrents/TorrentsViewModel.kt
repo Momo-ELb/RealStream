@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -85,8 +86,10 @@ class TorrentsViewModel @Inject constructor(
     private val _watchProgress = MutableStateFlow<Map<String, Int>>(emptyMap())
     val watchProgress: StateFlow<Map<String, Int>> = _watchProgress.asStateFlow()
 
-    private val _continueWatching = MutableStateFlow<List<WatchHistory>>(emptyList())
-    val continueWatching: StateFlow<List<WatchHistory>> = _continueWatching.asStateFlow()
+    /** Suit la base : la liste est à jour au retour du lecteur. */
+    val continueWatching: StateFlow<List<WatchHistory>> = watchHistoryRepository.observeRecentInProgress()
+        .onEach { items -> items.forEach { requestMetadata(it.filename) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val favorites: StateFlow<List<Favorite>> = favoriteRepository.observeFavorites()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -113,11 +116,6 @@ class TorrentsViewModel @Inject constructor(
                 onSuccess = { count -> Log.d(TAG, "Downloads disponibles : $count éléments") },
                 onFailure = { Log.e(TAG, "checkDownloads erreur: ${it.message}") }
             )
-        }
-        viewModelScope.launch {
-            val items = watchHistoryRepository.getRecentInProgress()
-            _continueWatching.value = items
-            items.forEach { requestMetadata(it.filename) }
         }
     }
 
@@ -148,26 +146,23 @@ class TorrentsViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Charge la progression de visionnage pour un torrent : itère sur TOUS les links
-     * (séries multi-épisodes) et stocke la progression MAX par torrent.id.
-     */
     fun deleteFromContinueWatching(fileLink: String) {
-        viewModelScope.launch {
-            watchHistoryRepository.delete(fileLink)
-            _continueWatching.update { list -> list.filter { it.fileLink != fileLink } }
-        }
+        viewModelScope.launch { watchHistoryRepository.delete(fileLink) }
     }
 
+    /**
+     * Charge la progression de visionnage pour un torrent : itère sur TOUS les links
+     * (séries multi-épisodes) et stocke la progression MAX par torrent.id. Les vidéos terminées ne comptent pas :
+     * un épisode vu à 100 % cacherait celui qui est en cours.
+     */
     fun requestWatchProgress(torrentId: String, links: List<String>) {
         if (links.isEmpty()) return
         viewModelScope.launch {
-            val maxProgress = links
-                .mapNotNull { watchHistoryRepository.get(it)?.progressPercent }
-                .maxOrNull()
-            if (maxProgress != null && maxProgress > 0) {
-                _watchProgress.update { it + (torrentId to maxProgress) }
-            }
+            val progress = links
+                .mapNotNull { watchHistoryRepository.get(it) }
+                .filterNot { it.isFinished }
+                .maxOfOrNull { it.progressPercent } ?: 0
+            _watchProgress.update { if (progress > 0) it + (torrentId to progress) else it - torrentId }
         }
     }
 
@@ -190,18 +185,21 @@ class TorrentsViewModel @Inject constructor(
             _detailWatchHistory.value = emptyMap()
             getTorrentInfo(id).fold(
                 onSuccess = { torrent ->
+                    // L'historique d'abord : sinon le bouton affiche « Lire » avant de devenir « Reprendre ».
+                    _detailWatchHistory.value = torrent.videos.associate { it.link to watchHistoryRepository.get(it.link) }
                     _detailState.value = TorrentDetailUiState.Success(torrent)
                     requestMetadata(torrent.filename)
-                    val historyMap = torrent.files
-                        .filter { it.isVideo && it.selected }
-                        .associate { file ->
-                            val link = torrent.links.getOrNull(file.id - 1) ?: ""
-                            link to watchHistoryRepository.get(link)
-                        }
-                    _detailWatchHistory.value = historyMap
                 },
                 onFailure = { _detailState.value = TorrentDetailUiState.Error(it.toUserMessage()) }
             )
+        }
+    }
+
+    /** « Recommencer » : oublie la position de [fileLink], puis lance la lecture avec [play]. */
+    fun restart(fileLink: String, play: () -> Unit) {
+        viewModelScope.launch {
+            watchHistoryRepository.delete(fileLink)
+            play()
         }
     }
 }

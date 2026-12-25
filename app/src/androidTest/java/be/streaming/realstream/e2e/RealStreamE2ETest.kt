@@ -41,7 +41,8 @@ import javax.inject.Inject
  *
  * 1. Premier lancement : écran des CGU → défilement, délai, case à cocher → écran de connexion avec le
  *    code d'activation renvoyé par l'API.
- * 2. Déjà connecté : l'accueil liste les torrents, la fiche détail montre le bouton Lire / les épisodes.
+ * 2. Déjà connecté : l'accueil liste les torrents, la fiche détail montre le bouton Lire / les épisodes, et chaque
+ *    épisode ouvre son propre lien.
  * 3. Réglages : compte affiché, les 8 langues proposées, le passage en néerlandais recharge l'interface.
  * 4. Arabe : l'interface est en miroir (RTL) et traduite.
  * 5. Connexion complète : jeton chiffré sur le disque, effacé à la déconnexion.
@@ -146,6 +147,20 @@ class RealStreamE2ETest {
         compose.onNodeWithText(FakeRealDebrid.SERIES_FILENAME).performClick()
         waitForText("Episodes")
         compose.onNodeWithText("Sintel.S01E02.1080p.mkv", substring = true).assertIsDisplayed()
+    }
+
+    /** Le premier fichier du torrent n'est pas sélectionné : chaque épisode doit quand même ouvrir son propre lien. */
+    @Test
+    fun episode_opensItsOwnLink() {
+        acceptedTerms(); loggedIn()
+        launch()
+        waitForText(FakeRealDebrid.SERIES_FILENAME)
+        compose.onNodeWithText(FakeRealDebrid.SERIES_FILENAME).performClick()
+        waitForText("Episodes")
+
+        compose.onNodeWithText("Sintel.S01E02.1080p.mkv").performClick()
+        compose.waitUntil(15_000) { fake.requestedLinks.isNotEmpty() }
+        assertEquals(listOf("https://real-debrid.com/d/3"), fake.requestedLinks)
     }
 
     @Test

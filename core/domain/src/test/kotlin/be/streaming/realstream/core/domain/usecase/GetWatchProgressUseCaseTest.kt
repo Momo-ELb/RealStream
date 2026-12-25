@@ -33,11 +33,11 @@ class GetWatchProgressUseCaseTest {
     }
 
     @Test
-    fun `returns null and purges when entry is finished`() = runTest {
+    fun `finished video restarts from the beginning and stays marked as watched`() = runTest {
         val e = entry(positionMs = 9_800L, durationMs = 10_000L) // 98%
         coEvery { repository.get("link") } returns e
         assertNull(useCase("link"))
-        coVerify { repository.delete("link") }
+        coVerify(exactly = 0) { repository.delete(any()) }
     }
 
     @Test
