@@ -2,4 +2,16 @@
 <resources>
     <string name="error_retry">Retry</string>
     <string name="error_back">Back</string>
+    <string name="message_offline">No internet connection. Check your network.</string>
+    <string name="message_timeout">The connection timed out. Try again in a moment.</string>
+    <string name="message_session_expired">Your session has expired. Log in again.</string>
+    <string name="message_access_denied">Access denied. Check your Real-Debrid subscription.</string>
+    <string name="message_not_found">This content can\'t be found.</string>
+    <string name="message_too_many_requests">Too many requests. Wait a minute, then try again.</string>
+    <string name="message_service_unavailable">The service is temporarily unavailable. Try again.</string>
+    <string name="message_unexpected">An unexpected error occurred.</string>
+    <string name="message_video_unsupported">This device can\'t play this file.</string>
+    <string name="message_video_offline">The video can\'t be loaded. Check your connection.</string>
+    <string name="message_video_unreachable">This file can\'t be opened.</string>
+    <string name="message_playback_failed">Playback ran into an error.</string>
 </resources>

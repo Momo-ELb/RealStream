@@ -2,4 +2,16 @@
 <resources>
     <string name="error_retry">Reintentar</string>
     <string name="error_back">Atrás</string>
+    <string name="message_offline">Sin conexión a internet. Comprueba tu red.</string>
+    <string name="message_timeout">La conexión ha caducado. Inténtalo de nuevo en un momento.</string>
+    <string name="message_session_expired">Tu sesión ha caducado. Vuelve a iniciar sesión.</string>
+    <string name="message_access_denied">Acceso denegado. Comprueba tu suscripción a Real-Debrid.</string>
+    <string name="message_not_found">No se encuentra este contenido.</string>
+    <string name="message_too_many_requests">Demasiadas solicitudes. Espera un minuto y vuelve a intentarlo.</string>
+    <string name="message_service_unavailable">El servicio no está disponible temporalmente. Inténtalo de nuevo.</string>
+    <string name="message_unexpected">Se ha producido un error inesperado.</string>
+    <string name="message_video_unsupported">Este dispositivo no puede reproducir este archivo.</string>
+    <string name="message_video_offline">No se puede cargar el vídeo. Comprueba tu conexión.</string>
+    <string name="message_video_unreachable">No se puede abrir este archivo.</string>
+    <string name="message_playback_failed">Se ha producido un error durante la reproducción.</string>
 </resources>

@@ -3,10 +3,9 @@ name: SonarQube
 # Bonnes pratiques, bugs, vulnérabilités, duplication et couverture de code (SonarQube Community Build).
 # Le serveur est créé pour l'analyse puis jeté : ni compte SonarCloud, ni secret à configurer. Le résultat est dans le
 # résumé du job et dans l'artefact « sonarqube ». Règles et seuils : .github/scripts/sonarqube.py.
+# Sur chaque PR, pas une seconde fois après la fusion : le code est le même.
 on:
   pull_request:
-    branches: [ main, develop ]
-  push:
     branches: [ main, develop ]
   workflow_dispatch:
 
@@ -19,7 +18,9 @@ concurrency:
 
 jobs:
   sonarqube:
-    name: Quality gate
+    name: Tests JVM et quality gate
+    # Ramener main dans develop n'apporte aucun code nouveau.
+    if: github.head_ref != 'main' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 40
     services:
@@ -42,7 +43,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Tests JVM avec couverture
-        run: ./gradlew -Pcoverage createDebugUnitTestCoverageReport :core:domain:jacocoTestReport --no-daemon
+        # --continue : un module en échec ne cache pas les échecs des autres.
+        run: ./gradlew -Pcoverage createDebugUnitTestCoverageReport :core:domain:jacocoTestReport --continue --no-daemon
 
       - name: Régler SonarQube (règles, quality gate)
         run: |
@@ -63,5 +65,7 @@ jobs:
         if: always()
         with:
           name: sonarqube
-          path: build/sonarqube/
+          path: |
+            build/sonarqube/
+            **/build/reports/tests/
           if-no-files-found: ignore

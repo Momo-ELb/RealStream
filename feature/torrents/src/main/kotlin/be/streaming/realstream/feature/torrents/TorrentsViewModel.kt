@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
 import androidx.paging.filter
-import androidx.paging.map
 import be.streaming.realstream.core.domain.model.Favorite
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.TorrentSort
@@ -13,6 +12,7 @@ import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.model.toUserMessage
 import be.streaming.realstream.core.domain.repository.FavoriteRepository
 import be.streaming.realstream.core.domain.repository.MetadataRepository
+import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 import be.streaming.realstream.core.domain.usecase.GetTorrentInfoUseCase
@@ -23,9 +23,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,8 +38,9 @@ import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 private const val TAG = "TorrentsViewModel"
+private const val SEARCH_DEBOUNCE_MS = 300L
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
 class TorrentsViewModel @Inject constructor(
     getTorrents: GetTorrentsUseCase,
@@ -43,7 +48,8 @@ class TorrentsViewModel @Inject constructor(
     private val torrentRepository: TorrentRepository,
     private val metadataRepository: MetadataRepository,
     private val watchHistoryRepository: WatchHistoryRepository,
-    private val favoriteRepository: FavoriteRepository
+    private val favoriteRepository: FavoriteRepository,
+    private val preferences: PlayerPreferenceRepository
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
@@ -53,14 +59,15 @@ class TorrentsViewModel @Inject constructor(
     val sortOrder: StateFlow<TorrentSort> = _sortOrder.asStateFlow()
     fun setSortOrder(sort: TorrentSort) { _sortOrder.value = sort }
 
-    val torrentsPager = combine(_searchQuery, _sortOrder) { query, sort -> Pair(query, sort) }
-        .flatMapLatest { (query, sort) ->
-            getTorrents(sort).map { pagingData ->
-                if (query.isBlank()) pagingData
-                else pagingData.filter { it.filename.contains(query, ignoreCase = true) }
-            }
-        }
-        .cachedIn(viewModelScope)
+    /** Liste de Real-Debrid : redemandée quand le tri change, pas à chaque lettre tapée dans la recherche. */
+    private val allTorrents = _sortOrder.flatMapLatest { getTorrents(it) }.cachedIn(viewModelScope)
+
+    val torrentsPager = combine(
+        allTorrents,
+        _searchQuery.debounce { if (it.isBlank()) 0L else SEARCH_DEBOUNCE_MS }
+    ) { torrents, query ->
+        if (query.isBlank()) torrents else torrents.filter { it.filename.contains(query.trim(), ignoreCase = true) }
+    }.cachedIn(viewModelScope)
 
     fun setSearchQuery(query: String) { _searchQuery.value = query }
 
@@ -85,11 +92,14 @@ class TorrentsViewModel @Inject constructor(
     private val _watchProgress = MutableStateFlow<Map<String, Int>>(emptyMap())
     val watchProgress: StateFlow<Map<String, Int>> = _watchProgress.asStateFlow()
 
-    private val _continueWatching = MutableStateFlow<List<WatchHistory>>(emptyList())
-    val continueWatching: StateFlow<List<WatchHistory>> = _continueWatching.asStateFlow()
+    /** Suit la base : la liste est à jour au retour du lecteur. Nulle tant que la base n'est pas lue. */
+    val continueWatching: StateFlow<List<WatchHistory>?> = watchHistoryRepository.observeRecentInProgress()
+        .onEach { items -> items.forEach { requestMetadata(it.filename) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val favorites: StateFlow<List<Favorite>> = favoriteRepository.observeFavorites()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** Nulle tant que la base n'est pas lue. */
+    val favorites: StateFlow<List<Favorite>?> = favoriteRepository.observeFavorites()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val favoriteIds: StateFlow<Set<String>> = favoriteRepository.observeFavoriteIds()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
@@ -114,11 +124,17 @@ class TorrentsViewModel @Inject constructor(
                 onFailure = { Log.e(TAG, "checkDownloads erreur: ${it.message}") }
             )
         }
+        // Changer de langue recrée l'activité, pas ce ViewModel : titres et résumés sont redemandés dans la nouvelle.
         viewModelScope.launch {
-            val items = watchHistoryRepository.getRecentInProgress()
-            _continueWatching.value = items
-            items.forEach { requestMetadata(it.filename) }
+            preferences.getLanguage().distinctUntilChanged().drop(1).collect { reloadMetadata() }
         }
+    }
+
+    private suspend fun reloadMetadata() {
+        val known = metadataMutex.withLock {
+            _metadataByFilename.value.keys.also { _metadataByFilename.value = emptyMap() }
+        }
+        known.forEach(::requestMetadata)
     }
 
     /**
@@ -140,34 +156,32 @@ class TorrentsViewModel @Inject constructor(
             if (!shouldFetch) return@launch
             Log.d(TAG, "Fetching TMDB metadata for: $filename")
             val result = metadataRepository.resolveMetadata(filename)
-            Log.d(TAG, "TMDB result for '$filename': posterUrl=${result?.posterUrl ?: "NULL"}")
+            Log.d(TAG, "TMDB result for '$filename': posterUrl=${result.getOrNull()?.posterUrl ?: "NULL"}")
             metadataMutex.withLock {
-                _metadataByFilename.update { it + (filename to result) }
+                // TMDB injoignable : rien n'est retenu, la fiche sera redemandée au prochain affichage de la carte.
+                result.onSuccess { metadata -> _metadataByFilename.update { it + (filename to metadata) } }
                 inFlightFetches -= filename
             }
         }
     }
 
-    /**
-     * Charge la progression de visionnage pour un torrent : itère sur TOUS les links
-     * (séries multi-épisodes) et stocke la progression MAX par torrent.id.
-     */
     fun deleteFromContinueWatching(fileLink: String) {
-        viewModelScope.launch {
-            watchHistoryRepository.delete(fileLink)
-            _continueWatching.update { list -> list.filter { it.fileLink != fileLink } }
-        }
+        viewModelScope.launch { watchHistoryRepository.delete(fileLink) }
     }
 
+    /**
+     * Charge la progression de visionnage pour un torrent : itère sur TOUS les links
+     * (séries multi-épisodes) et stocke la progression MAX par torrent.id. Les vidéos terminées ne comptent pas :
+     * un épisode vu à 100 % cacherait celui qui est en cours.
+     */
     fun requestWatchProgress(torrentId: String, links: List<String>) {
         if (links.isEmpty()) return
         viewModelScope.launch {
-            val maxProgress = links
-                .mapNotNull { watchHistoryRepository.get(it)?.progressPercent }
-                .maxOrNull()
-            if (maxProgress != null && maxProgress > 0) {
-                _watchProgress.update { it + (torrentId to maxProgress) }
-            }
+            val progress = links
+                .mapNotNull { watchHistoryRepository.get(it) }
+                .filterNot { it.isFinished }
+                .maxOfOrNull { it.progressPercent } ?: 0
+            _watchProgress.update { if (progress > 0) it + (torrentId to progress) else it - torrentId }
         }
     }
 
@@ -190,18 +204,21 @@ class TorrentsViewModel @Inject constructor(
             _detailWatchHistory.value = emptyMap()
             getTorrentInfo(id).fold(
                 onSuccess = { torrent ->
+                    // L'historique d'abord : sinon le bouton affiche « Lire » avant de devenir « Reprendre ».
+                    _detailWatchHistory.value = torrent.videos.associate { it.link to watchHistoryRepository.get(it.link) }
                     _detailState.value = TorrentDetailUiState.Success(torrent)
                     requestMetadata(torrent.filename)
-                    val historyMap = torrent.files
-                        .filter { it.isVideo && it.selected }
-                        .associate { file ->
-                            val link = torrent.links.getOrNull(file.id - 1) ?: ""
-                            link to watchHistoryRepository.get(link)
-                        }
-                    _detailWatchHistory.value = historyMap
                 },
                 onFailure = { _detailState.value = TorrentDetailUiState.Error(it.toUserMessage()) }
             )
+        }
+    }
+
+    /** « Recommencer » : oublie la position de [fileLink], puis lance la lecture avec [play]. */
+    fun restart(fileLink: String, play: () -> Unit) {
+        viewModelScope.launch {
+            watchHistoryRepository.delete(fileLink)
+            play()
         }
     }
 }

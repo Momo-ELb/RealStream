@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import be.streaming.realstream.core.data.local.entity.WatchHistoryEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface WatchHistoryDao {
@@ -26,5 +27,5 @@ interface WatchHistoryDao {
         ORDER BY watchedAt DESC
         LIMIT 10
     """)
-    suspend fun getRecentInProgress(): List<WatchHistoryEntity>
+    fun observeRecentInProgress(): Flow<List<WatchHistoryEntity>>
 }

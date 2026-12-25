@@ -2,13 +2,13 @@ name: Security
 
 # 1. Secrets : gitleaks sur tout l'historique git.
 # 2. Dépendances : chaque bibliothèque livrée est vérifiée contre la base OSV ; sur les PR, dependency-review en plus.
-# 3. APK de release : permissions, composants ouverts, clés oubliées, logs, signature.
+# 3. APK de release : permissions, composants ouverts, clés oubliées, logs, signature, puis premier lancement sur un émulateur.
 # CodeQL (codeql.yml) et SonarQube (sonarqube.yml) analysent le code.
 on:
   pull_request:
     branches: [ main, develop ]
   push:
-    branches: [ main, develop ]
+    branches: [ main ]
   schedule:
     - cron: '41 4 * * 1' # chaque lundi : vulnérabilités publiées depuis le dernier push
   workflow_dispatch:
@@ -23,6 +23,8 @@ concurrency:
 jobs:
   secrets:
     name: Secrets (gitleaks)
+    # Ramener main dans develop n'apporte aucun code nouveau.
+    if: github.head_ref != 'main' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -42,6 +44,8 @@ jobs:
 
   dependencies:
     name: Dépendances (OSV)
+    # Ramener main dans develop n'apporte aucun code nouveau.
+    if: github.head_ref != 'main' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -71,6 +75,8 @@ jobs:
 
   release-apk:
     name: APK de release
+    # Ramener main dans develop n'apporte aucun code nouveau.
+    if: github.head_ref != 'main' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -85,3 +91,21 @@ jobs:
         run: ./gradlew :app:assembleRelease --no-daemon
       - name: Contrôler l'APK
         run: python3 .github/scripts/apk_audit.py app/build/outputs/apk/release/app-release.apk
+      - name: Activer KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Les tests E2E tournent sur l'APK de debug : ce que R8 casse ne se voit qu'ici.
+      - name: Lancer l'APK sur un émulateur Android TV
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          disk-size: 4096M
+          ram-size: 2048M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 .github/scripts/release_smoke.py app/build/outputs/apk/release/app-release.apk

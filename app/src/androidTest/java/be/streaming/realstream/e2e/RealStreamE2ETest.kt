@@ -1,7 +1,5 @@
 package be.streaming.realstream.e2e
 
-import android.content.Context
-import android.content.SharedPreferences
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
@@ -9,7 +7,6 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onAllNodesWithText
@@ -18,93 +15,30 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.test.core.app.ActivityScenario
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import be.streaming.realstream.MainActivity
-import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import javax.inject.Inject
 
 /**
- * Parcours de bout en bout sur l'émulateur Android TV, avec la vraie app (Hilt, Room, DataStore,
- * Compose TV) et un faux Real-Debrid local ([FakeRealDebrid]). Rien ne sort de l'appareil.
+ * Parcours de bout en bout sur l'émulateur Android TV, hors lecture ([PlayerE2ETest]).
  *
  * 1. Premier lancement : écran des CGU → défilement, délai, case à cocher → écran de connexion avec le
  *    code d'activation renvoyé par l'API.
- * 2. Déjà connecté : l'accueil liste les torrents, la fiche détail montre le bouton Lire / les épisodes.
+ * 2. Déjà connecté : l'accueil liste les torrents, la fiche détail montre le bouton Lire / les épisodes, et chaque
+ *    épisode ouvre son propre lien.
  * 3. Réglages : compte affiché, les 8 langues proposées, le passage en néerlandais recharge l'interface.
  * 4. Arabe : l'interface est en miroir (RTL) et traduite.
- * 5. Connexion complète : jeton chiffré sur le disque, effacé à la déconnexion.
+ * 5. Connexion complète : jeton chiffré sur le disque, effacé à la déconnexion. Jeton expiré : renouvelé sans rien
+ *    montrer ; accès révoqué : retour à la connexion.
  * 6. Télécommande seule : de l'accueil à la fiche d'un film, puis Retour.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
-class RealStreamE2ETest {
-
-    @get:Rule(order = 0) val hiltRule = HiltAndroidRule(this)
-    @get:Rule(order = 1) val compose = createEmptyComposeRule()
-
-    /** EncryptedSharedPreferences de l'app (jeton Real-Debrid), fourni par AppModule. */
-    @Inject lateinit var securePrefs: SharedPreferences
-
-    private val context: Context get() = ApplicationProvider.getApplicationContext()
-    private val fake = FakeRealDebrid()
-    private var scenario: ActivityScenario<MainActivity>? = null
-
-    @Before
-    fun setUp() {
-        fake.start()
-        FakeNetworkModule.baseUrl = fake.baseUrl
-        hiltRule.inject()
-        resetAppState()
-    }
-
-    @After
-    fun tearDown() {
-        scenario?.close()
-        resetAppState()
-        fake.shutdown()
-    }
-
-    private fun resetAppState() {
-        securePrefs.edit().clear().commit()
-        context.getSharedPreferences("realstream_terms", Context.MODE_PRIVATE).edit().clear().commit()
-        context.getSharedPreferences("realstream_locale", Context.MODE_PRIVATE).edit().clear().commit()
-    }
-
-    private fun acceptedTerms() {
-        context.getSharedPreferences("realstream_terms", Context.MODE_PRIVATE).edit().putBoolean("terms_accepted", true).commit()
-    }
-
-    private fun loggedIn() {
-        securePrefs.edit().putString("access_token", "e2e-token").putString("refresh_token", "r").commit()
-    }
-
-    private fun language(code: String) {
-        context.getSharedPreferences("realstream_locale", Context.MODE_PRIVATE).edit().putString("language", code).commit()
-    }
-
-    private fun launch() {
-        scenario = ActivityScenario.launch(MainActivity::class.java)
-    }
-
-    private fun waitForText(text: String, substring: Boolean = false, timeoutMs: Long = 15_000) {
-        compose.waitUntil(timeoutMs) {
-            compose.onAllNodes(androidx.compose.ui.test.hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
-
-    // ---------------------------------------------------------------------------------------------
+class RealStreamE2ETest : E2ETest() {
 
     @Test
     fun firstLaunch_consentThenActivationCodeFromApi() {
@@ -145,14 +79,43 @@ class RealStreamE2ETest {
         waitForText(FakeRealDebrid.SERIES_FILENAME)
         compose.onNodeWithText(FakeRealDebrid.SERIES_FILENAME).performClick()
         waitForText("Episodes")
-        compose.onNodeWithText("Sintel.S01E02.1080p.mkv", substring = true).assertIsDisplayed()
+        compose.onNodeWithText(FakeRealDebrid.EPISODE_2).assertIsDisplayed()
+    }
+
+    /** Un titre connu de TMDB remplace le nom du fichier sur l'accueil et sur la fiche. */
+    @Test
+    fun tmdb_titleAndSummaryReplaceTheFilename() {
+        acceptedTerms(); loggedIn()
+        tmdb.movies["Big Buck Bunny"] = BUNNY
+        launch()
+
+        waitForText("The Big Rabbit")
+        compose.onNodeWithText("The Big Rabbit").performClick()
+        waitForText("A peaceful rabbit settles scores.")
+        compose.onNodeWithText("The Big Rabbit").assertIsDisplayed()
+    }
+
+    /** Le premier fichier du torrent n'est pas sélectionné : chaque épisode doit quand même ouvrir son propre lien. */
+    @Test
+    fun episode_opensItsOwnLink() {
+        acceptedTerms(); loggedIn()
+        launch()
+        waitForText(FakeRealDebrid.SERIES_FILENAME)
+        compose.onNodeWithText(FakeRealDebrid.SERIES_FILENAME).performClick()
+        waitForText("Episodes")
+
+        compose.onNodeWithText(FakeRealDebrid.EPISODE_2).performClick()
+        compose.waitUntil(15_000) { fake.requestedLinks.isNotEmpty() }
+        assertEquals(listOf(FakeRealDebrid.EPISODE_2_LINK), fake.requestedLinks)
     }
 
     @Test
     fun settings_showsAccountAndEightLanguages_switchToDutch() {
         acceptedTerms(); loggedIn()
+        tmdb.movies["Big Buck Bunny"] = BUNNY
         launch()
         waitForText(FakeRealDebrid.USERNAME, substring = true)
+        waitForText("The Big Rabbit")
 
         compose.onNodeWithContentDescription("Settings").performClick()
         waitForText("Connected account")
@@ -165,6 +128,9 @@ class RealStreamE2ETest {
         // L'activité est recréée dans la langue choisie
         waitForText("Instellingen")
         compose.onNodeWithText("Systeemtaal").performScrollTo().assertIsDisplayed()
+        // Les titres déjà affichés suivent aussi
+        press(KeyEvent.KEYCODE_BACK)
+        waitForText("Het Grote Konijn")
     }
 
     @Test
@@ -205,6 +171,27 @@ class RealStreamE2ETest {
         assertEquals(emptySet<String>(), securePrefs.all.keys)
     }
 
+    /** Jeton expiré : l'app en demande un nouveau, l'utilisateur ne voit que sa liste. */
+    @Test
+    fun expiredToken_isRenewedSilently() {
+        acceptedTerms(); loggedIn()
+        fake.validToken = FakeRealDebrid.RENEWED_TOKEN
+        launch()
+        waitForText(FakeRealDebrid.MOVIE_FILENAME)
+        assertEquals(FakeRealDebrid.RENEWED_TOKEN, securePrefs.getString("access_token", null))
+    }
+
+    /** Accès révoqué sur real-debrid.com : retour à l'écran de connexion, plus aucun secret sur l'appareil. */
+    @Test
+    fun revokedSession_returnsToLogin() {
+        acceptedTerms(); loggedIn()
+        fake.validToken = "aucun"
+        fake.refreshRefused = true
+        launch()
+        waitForText(FakeRealDebrid.USER_CODE)
+        assertEquals(emptySet<String>(), securePrefs.all.keys)
+    }
+
     /** De l'accueil à la fiche d'un film avec les seules touches de la télécommande, puis Retour. */
     @Test
     fun remoteOnly_homeToDetailAndBack() {
@@ -224,10 +211,14 @@ class RealStreamE2ETest {
         waitForText("Play", substring = true)
         press(KeyEvent.KEYCODE_BACK)
         waitForText(FakeRealDebrid.SERIES_FILENAME)
+        // Le focus revient sur le film qu'on vient de quitter
+        compose.waitUntil(5_000) { compose.onAllNodes(movieFocused).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun press(keyCode: Int) {
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
-        compose.waitForIdle()
+    private companion object {
+        val BUNNY = mapOf(
+            "en" to ("The Big Rabbit" to "A peaceful rabbit settles scores."),
+            "nl" to ("Het Grote Konijn" to "Een vreedzaam konijn rekent af.")
+        )
     }
 }

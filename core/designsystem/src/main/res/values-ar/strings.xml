@@ -2,4 +2,16 @@
 <resources>
     <string name="error_retry">إعادة المحاولة</string>
     <string name="error_back">رجوع</string>
+    <string name="message_offline">لا يوجد اتصال بالإنترنت. تحقّق من شبكتك.</string>
+    <string name="message_timeout">انتهت مهلة الاتصال. حاول مرة أخرى بعد لحظات.</string>
+    <string name="message_session_expired">انتهت جلستك. سجّل الدخول من جديد.</string>
+    <string name="message_access_denied">تم رفض الوصول. تحقّق من اشتراكك في Real-Debrid.</string>
+    <string name="message_not_found">تعذّر العثور على هذا المحتوى.</string>
+    <string name="message_too_many_requests">طلبات كثيرة جدًا. انتظر دقيقة ثم حاول مرة أخرى.</string>
+    <string name="message_service_unavailable">الخدمة غير متاحة مؤقتًا. حاول مرة أخرى.</string>
+    <string name="message_unexpected">حدث خطأ غير متوقع.</string>
+    <string name="message_video_unsupported">لا يمكن لهذا الجهاز تشغيل هذا الملف.</string>
+    <string name="message_video_offline">تعذّر تحميل الفيديو. تحقّق من اتصالك.</string>
+    <string name="message_video_unreachable">تعذّر فتح هذا الملف.</string>
+    <string name="message_playback_failed">حدث خطأ أثناء التشغيل.</string>
 </resources>

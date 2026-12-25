@@ -32,6 +32,8 @@
     <string name="settings_language_system">System default</string>
     <string name="settings_section_about">About</string>
     <string name="settings_version">RealStream v%1$s</string>
+    <!-- Phrase exigée telle quelle par les conditions de l'API TMDB. -->
+    <string name="settings_tmdb_notice" translatable="false">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="settings_legal">Legal notices</string>
     <string name="settings_terms">Terms of use</string>
     <string name="dialog_close">Close</string>
@@ -65,5 +67,5 @@
     <string name="sort_size">Size ↓</string>
     <string name="settings_changelog">What\'s new</string>
     <string name="changelog_title">What\'s new in RealStream</string>
-    <string name="changelog_content">v1.1\n\n• Interface in 8 languages: français, English, Nederlands, español, italiano, Türkçe, русский, العربية\n• Security hardening and automated checks\n\nv1.0\n\n• Real-Debrid authentication\n• Built-in ExoPlayer with TV controls\n• Watch history and resume playback\n• Episode navigation\n• Favorites (long press)\n• Android TV Watch Next row sync\n• Deep link from Watch Next to video\n• Torrent search by name\n• Subtitles with language persistence\n• EN/FR multilingual support\n• External player: VLC / MX Player</string>
+    <string name="changelog_content">v1.2\n\n• Posters and summaries in the app\'s language\n• Continue Watching row on the Android TV home screen\n• Player: OK pauses, left and right skip 10 seconds, down opens audio and subtitles\n• Playback stops when you leave the app and resumes where it stopped\n• Every episode opens the right file, and the next one is suggested\n• The Real-Debrid connection renews itself\n\nv1.1\n\n• Interface in 8 languages: français, English, Nederlands, español, italiano, Türkçe, русский, العربية\n• Security hardening and automated checks\n\nv1.0\n\n• Real-Debrid authentication\n• Built-in ExoPlayer with TV controls\n• Watch history and resume playback\n• Episode navigation\n• Favorites (long press)\n• Android TV Watch Next row sync\n• Deep link from Watch Next to video\n• Torrent search by name\n• Subtitles with language persistence\n• EN/FR multilingual support\n• External player: VLC / MX Player</string>
 </resources>

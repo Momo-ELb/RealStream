@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -33,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,39 +44,16 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-
-private fun parseStyledText(text: String, redColor: androidx.compose.ui.graphics.Color): AnnotatedString =
-    buildAnnotatedString {
-        var remaining = text
-        while (remaining.isNotEmpty()) {
-            val start = remaining.indexOf("{red}")
-            if (start == -1) { append(remaining); break }
-            append(remaining.substring(0, start))
-            remaining = remaining.substring(start + 5)
-            val end = remaining.indexOf("{/red}")
-            if (end == -1) { withStyle(SpanStyle(color = redColor)) { append(remaining) }; break }
-            withStyle(SpanStyle(color = redColor)) { append(remaining.substring(0, end)) }
-            remaining = remaining.substring(end + 6)
-        }
-    }
-
-private const val SCROLL_STEP = 320f
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LegalConsentScreen(onAccepted: () -> Unit) {
     val scrollState = rememberScrollState()
-    val coroutineScope = rememberCoroutineScope()
     var isChecked by remember { mutableStateOf(false) }
     var timerSeconds by remember { mutableIntStateOf(5) }
 
@@ -142,25 +117,7 @@ fun LegalConsentScreen(onAccepted: () -> Unit) {
                             indication = null,
                             onClick = {}
                         )
-                        .onKeyEvent { event ->
-                            if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
-                            when (event.key) {
-                                Key.DirectionDown -> {
-                                    if (reachedBottom) {
-                                        // Bottom reached: hand focus to checkbox
-                                        checkboxFocus.requestFocus()
-                                    } else {
-                                        coroutineScope.launch { scrollState.scrollBy(SCROLL_STEP) }
-                                    }
-                                    true
-                                }
-                                Key.DirectionUp -> {
-                                    coroutineScope.launch { scrollState.scrollBy(-SCROLL_STEP) }
-                                    true
-                                }
-                                else -> false
-                            }
-                        },
+                        .scrollWithRemote(scrollState, onLeaveDown = { checkboxFocus.requestFocus() }),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     shape = MaterialTheme.shapes.medium
                 ) {

@@ -8,11 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
@@ -65,30 +65,37 @@ private val MX_PACKAGES = listOf("com.mxtech.videoplayer.pro", "com.mxtech.video
 
 @Composable
 fun AppNavigation(
-    modifier: Modifier = Modifier,
-    mainViewModel: MainViewModel = hiltViewModel(),
-    initialPlayLink: String? = null,
-    initialPlayTitle: String? = null
+    mainViewModel: MainViewModel,
+    modifier: Modifier = Modifier
 ) {
     val isAuthenticated by mainViewModel.isAuthenticated.collectAsStateWithLifecycle()
     val termsAccepted by mainViewModel.termsAccepted.collectAsStateWithLifecycle()
     val preferredPlayer by mainViewModel.preferredPlayer.collectAsStateWithLifecycle()
+    val playRequest by mainViewModel.playRequest.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     // Résolus pendant la composition (lint LocalContextGetResourceValueCall) pour le toast hors composition
     val vlcNotInstalled = stringResource(R.string.player_not_installed, "VLC")
     val mxNotInstalled = stringResource(R.string.player_not_installed, "MX Player")
-    val startDestination = when {
-        !termsAccepted -> Screen.LegalConsent.route
-        isAuthenticated -> Screen.Home.route
-        else -> Screen.Auth.route
+    // Fixée au premier affichage : la changer ensuite recréerait le graphe et viderait l'historique de navigation.
+    val startDestination = rememberSaveable {
+        when {
+            !termsAccepted -> Screen.LegalConsent.route
+            isAuthenticated -> Screen.Home.route
+            else -> Screen.Auth.route
+        }
     }
 
-    LaunchedEffect(isAuthenticated, initialPlayLink) {
-        if (isAuthenticated && initialPlayLink != null && initialPlayTitle != null) {
-            navController.navigate(Screen.Player.createRoute(initialPlayLink, initialPlayTitle))
-        }
+    fun goToAuth() {
+        if (navController.currentDestination?.route == Screen.Auth.route) return
+        navController.navigate(Screen.Auth.route) { popUpTo(0) { inclusive = true } }
+    }
+
+    // Déconnexion, ou session refusée par Real-Debrid : retour à la connexion, où qu'on soit.
+    LaunchedEffect(isAuthenticated) {
+        val consentShown = navController.currentDestination?.route == Screen.LegalConsent.route
+        if (!isAuthenticated && !consentShown) goToAuth()
     }
 
     fun playExternal(link: String, title: String, torrentId: String, packages: List<String>, notInstalledMessage: String) {
@@ -106,14 +113,24 @@ fun AppNavigation(
         }
     }
 
-    fun playVideo(link: String, title: String, torrentId: String = "") {
-        when (preferredPlayer) {
+    fun playVideo(link: String, title: String, torrentId: String, player: PreferredPlayer = preferredPlayer) {
+        when (player) {
             PreferredPlayer.EXOPLAYER ->
                 navController.navigate(Screen.Player.createRoute(link, title, torrentId))
             PreferredPlayer.VLC ->
                 playExternal(link, title, torrentId, VLC_PACKAGES, vlcNotInstalled)
             PreferredPlayer.MX_PLAYER ->
                 playExternal(link, title, torrentId, MX_PACKAGES, mxNotInstalled)
+        }
+    }
+
+    // Carte de l'accueil du téléviseur : la vidéo s'ouvre au-dessus de notre accueil, quel que soit l'écran en cours.
+    LaunchedEffect(isAuthenticated, playRequest) {
+        val request = playRequest
+        if (isAuthenticated && request != null) {
+            mainViewModel.onPlayRequestHandled()
+            navController.popBackStack(Screen.Home.route, inclusive = false)
+            playVideo(request.video.fileLink, request.video.filename, request.video.torrentId, request.player)
         }
     }
 
@@ -149,7 +166,7 @@ fun AppNavigation(
                 onTorrentSelected = { id ->
                     navController.navigate(Screen.TorrentDetail.createRoute(id))
                 },
-                onContinueWatching = { link, title -> playVideo(link, title) },
+                onContinueWatching = { link, title, torrentId -> playVideo(link, title, torrentId) },
                 onOpenSettings = { navController.navigate(Screen.Settings.route) }
             )
         }
@@ -157,11 +174,7 @@ fun AppNavigation(
         composable(Screen.Settings.route) {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
-                onLogout = {
-                    navController.navigate(Screen.Auth.route) {
-                        popUpTo(0) { inclusive = true }
-                    }
-                }
+                onLogout = ::goToAuth
             )
         }
 

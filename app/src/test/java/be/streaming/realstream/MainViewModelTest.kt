@@ -2,8 +2,10 @@ package be.streaming.realstream
 
 import app.cash.turbine.test
 import be.streaming.realstream.core.domain.model.PreferredPlayer
+import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.repository.AuthRepository
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
+import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 import be.streaming.realstream.core.domain.usecase.GetStreamUrlUseCase
 import io.mockk.coEvery
 import io.mockk.every
@@ -41,6 +43,7 @@ class MainViewModelTest {
     private lateinit var authRepository: AuthRepository
     private lateinit var playerPreferenceRepository: PlayerPreferenceRepository
     private lateinit var getStreamUrlUseCase: GetStreamUrlUseCase
+    private lateinit var watchHistoryRepository: WatchHistoryRepository
     private lateinit var viewModel: MainViewModel
 
     @Before
@@ -49,6 +52,7 @@ class MainViewModelTest {
         authRepository = mockk()
         playerPreferenceRepository = mockk()
         getStreamUrlUseCase = mockk()
+        watchHistoryRepository = mockk()
     }
 
     @After
@@ -66,7 +70,7 @@ class MainViewModelTest {
         every { authRepository.isAuthenticated() } returns flowOf(isAuthenticated)
         every { playerPreferenceRepository.hasAcceptedTerms() } returns hasAcceptedTerms
         every { playerPreferenceRepository.getPreferredPlayer() } returns flowOf(preferredPlayer)
-        return MainViewModel(authRepository, playerPreferenceRepository, getStreamUrlUseCase)
+        return MainViewModel(authRepository, playerPreferenceRepository, getStreamUrlUseCase, watchHistoryRepository)
     }
 
     @Test
@@ -136,5 +140,32 @@ class MainViewModelTest {
             assertFalse(item)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    // ── Carte « Continuer à regarder » de l'accueil du téléviseur ─────────────
+
+    @Test
+    fun `a requested video is opened once, in the chosen player`() = runTest {
+        val film = WatchHistory("link", "t1", "Film.mkv", positionMs = 50L, durationMs = 100L, watchedAt = 0L)
+        coEvery { watchHistoryRepository.get("link") } returns film
+        viewModel = buildViewModel(preferredPlayer = PreferredPlayer.VLC)
+
+        viewModel.requestPlayback("link")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(PlayRequest(film, PreferredPlayer.VLC), viewModel.playRequest.value)
+
+        viewModel.onPlayRequestHandled()
+        assertEquals(null, viewModel.playRequest.value)
+    }
+
+    /** N'importe quelle app peut ouvrir l'activité : un lien inconnu ne doit pas partir vers Real-Debrid. */
+    @Test
+    fun `a link that was never watched here is ignored`() = runTest {
+        coEvery { watchHistoryRepository.get(any()) } returns null
+        viewModel = buildViewModel()
+
+        viewModel.requestPlayback("https://example.com/autre")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(null, viewModel.playRequest.value)
     }
 }

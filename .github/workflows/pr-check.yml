@@ -3,12 +3,16 @@ name: PR Check
 on:
   pull_request:
     branches: [ main, develop ]
-  push:
-    branches: [ develop ]
+
+concurrency:
+  group: pr-check-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   lint-and-test:
-    name: Lint + Unit Tests
+    name: Lint + Debug APK
+    # Ramener main dans develop n'apporte aucun code nouveau.
+    if: github.head_ref != 'main' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
 
     steps:
@@ -27,9 +31,7 @@ jobs:
       - name: Run lint
         run: ./gradlew lint
 
-      - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
-
+      # Les tests JVM tournent dans sonarqube.yml, avec la couverture.
       - name: Build debug APK
         run: ./gradlew assembleDebug
 
@@ -40,9 +42,3 @@ jobs:
           name: lint-report
           path: '**/build/reports/lint-results-*.html'
 
-      - name: Upload test report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-report
-          path: '**/build/reports/tests/'

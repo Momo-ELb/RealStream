@@ -45,8 +45,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import be.streaming.realstream.core.designsystem.component.ChoiceDialog
+import be.streaming.realstream.core.designsystem.component.DialogAction
 import be.streaming.realstream.core.designsystem.component.ErrorScreen
-import be.streaming.realstream.core.designsystem.component.PrimaryButton
+import be.streaming.realstream.core.designsystem.text.text
 
 @Composable
 fun AuthScreen(
@@ -68,28 +70,13 @@ fun AuthScreen(
     }
 
     if (showExitDialog) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.75f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                modifier = Modifier
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
-                    .padding(48.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(stringResource(R.string.auth_cancel_title), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.auth_cancel_body), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 18.sp)
-                Spacer(Modifier.height(32.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    PrimaryButton(text = stringResource(R.string.auth_cancel_continue), onClick = { showExitDialog = false })
-                    PrimaryButton(text = stringResource(R.string.auth_cancel_quit), onClick = { activity?.finish() })
-                }
-            }
-        }
+        ChoiceDialog(
+            title = stringResource(R.string.auth_cancel_title),
+            text = stringResource(R.string.auth_cancel_body),
+            safe = DialogAction(stringResource(R.string.auth_cancel_continue)) { showExitDialog = false },
+            other = DialogAction(stringResource(R.string.auth_cancel_quit)) { activity?.finish() },
+            onDismiss = { showExitDialog = false }
+        )
     }
 
     Box(
@@ -115,22 +102,21 @@ fun AuthScreen(
                 PollingContent(userCode = userCode, verificationUrl = verificationUrl)
             }
 
-            is AuthUiState.Error -> {
-                val message = when (state.errorType) {
-                    AuthErrorType.UNKNOWN -> stringResource(R.string.auth_error_unknown)
-                    AuthErrorType.CODE_EXPIRED -> stringResource(R.string.auth_error_expired)
-                }
-                ErrorScreen(
-                    message = message,
-                    onPrimaryAction = { viewModel.retry() },
-                    primaryActionLabel = stringResource(R.string.auth_retry)
-                )
-            }
+            is AuthUiState.Error -> LoginFailed(state.message.text(), onRetry = viewModel::retry)
+
+            is AuthUiState.CodeExpired -> LoginFailed(stringResource(R.string.auth_error_expired), onRetry = viewModel::retry)
 
             else -> Unit
         }
     }
 }
+
+@Composable
+private fun LoginFailed(message: String, onRetry: () -> Unit) = ErrorScreen(
+    message = message,
+    onPrimaryAction = onRetry,
+    primaryActionLabel = stringResource(R.string.auth_retry)
+)
 
 @Composable
 private fun LoadingContent() {

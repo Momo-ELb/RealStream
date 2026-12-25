@@ -430,6 +430,8 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
   Les endonymes du sélecteur de langue sont dans `AppLanguages.kt`, pas dans les ressources.
 - Signature release : `keystore.properties` en local, ou variables `KEYSTORE_FILE/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD`
   (secrets `KEYSTORE_B64` + mots de passe dans `release.yml`) ; sans rien, clé de debug (la CI compile toujours).
+  `release.yml` refuse de publier sans la clé permanente (empreinte dans `.github/scripts/apk_audit.py`) ou si TMDB refuse
+  `TMDB_API_KEY`. Une version = `versionCode`, `store/release-notes.md` et `changelog_content` dans les 8 langues.
 - Tests JVM (`./gradlew testDebugUnitTest`, avec `LANG=C.UTF-8`) :
   - Intégration : `RealDebridStackTest` (`core/data`) = vrai client HTTP + vraie base Room face à un faux Real-Debrid.
   - Base : `DatabaseMigrationTest`, `DatabaseRobustnessTest`. Monter `version` dans `RealStreamDatabase` exige une entrée
@@ -438,8 +440,9 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
   - UX : `ScreensUxTest` (`app`) = chaque écran dans les 8 langues sur un téléviseur 960 × 540 dp, à la télécommande.
     Un nouvel écran s'y ajoute. `AppSecurityTest` : permissions et composants ouverts du manifeste fusionné.
 - E2E : `app/src/androidTest` (Hilt test + `FakeRealDebrid` MockWebServer, émulateur Android TV API 34 dans `e2e.yml`).
+  `PlayerE2ETest` lit une vraie vidéo : `assets/video.mp4`, mire de 60 s avec 2 pistes audio et 2 de sous-titres (fr, en).
 - Sécurité et qualité en CI : `codeql.yml`, `security.yml` (gitleaks, OSV avec exceptions dans `.github/osv-ignore.txt`,
-  contrôle de l'APK de release), `sonarqube.yml` (serveur jetable, sans compte ; seuils dans `.github/scripts/sonarqube.py`,
+  contrôle de l'APK de release puis premier lancement sur émulateur), `sonarqube.yml` (serveur jetable, sans compte ; seuils dans `.github/scripts/sonarqube.py`,
   à resserrer quand le code s'améliore), Dependabot. Une permission ou un composant ouvert en plus se déclare dans
   `AppSecurityTest` et dans `.github/scripts/apk_audit.py`.
 - Google Play : risque élevé de refus/retrait (client debrid) et de strike sur le compte commun — voir `store/play-risk.md`.

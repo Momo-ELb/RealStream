@@ -14,6 +14,5 @@
     <string name="auth_scan_opens_page">Al escanear se abre la página y se muestra tu código</string>
     <string name="auth_qr_description">Código QR de Real-Debrid</string>
     <string name="auth_retry">Reintentar</string>
-    <string name="auth_error_unknown">Error desconocido</string>
     <string name="auth_error_expired">Código caducado. Inténtalo de nuevo.</string>
 </resources>

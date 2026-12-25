@@ -21,3 +21,6 @@ updates:
       interval: weekly
       day: monday
     target-branch: develop
+    groups:
+      actions:
+        patterns: ["*"]

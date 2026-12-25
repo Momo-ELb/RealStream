@@ -7,5 +7,8 @@
     <string name="player_subtitles_off">Выкл.</string>
     <string name="player_close">Закрыть</string>
     <string name="player_back_to_exit">Нажмите «Назад» ещё раз, чтобы выйти из воспроизведения</string>
-    <string name="player_error_generic">Ошибка воспроизведения</string>
+    <string name="player_restart">Начать сначала</string>
+    <string name="player_previous_episode">Предыдущая серия</string>
+    <string name="player_next_episode">Следующая серия</string>
+    <string name="player_track_number">Дорожка %d</string>
 </resources>
