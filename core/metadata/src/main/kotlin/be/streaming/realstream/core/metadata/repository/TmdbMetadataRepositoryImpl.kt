@@ -9,13 +9,22 @@ import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.metadata.BuildConfig
 import be.streaming.realstream.core.metadata.api.TmdbApiService
 import be.streaming.realstream.core.metadata.dto.TmdbMovieDto
+import be.streaming.realstream.core.metadata.dto.TmdbSearchResponse
 import be.streaming.realstream.core.metadata.parser.FilenameParser
+import kotlinx.coroutines.CancellationException
+import retrofit2.HttpException
+import retrofit2.Response
 import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG = "TmdbMetadataRepo"
 private const val POSTER_SIZE = "w342" // ~228×342px, suffisant pour cards 160dp en Compose
 private const val BACKDROP_SIZE = "w1280"
+
+private const val TYPE_NOT_FOUND = "not_found"
+
+/** Ecrit jusqu'a la 1.1.1 pour un titre inconnu, mais aussi apres une panne ou sans cle : a redemander. */
+private const val LEGACY_TYPE_NONE = "none"
 
 @Singleton
 class TmdbMetadataRepositoryImpl @Inject constructor(
@@ -28,44 +37,45 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
         private const val CACHE_TTL_MS = 7 * 24 * 3600 * 1000L
     }
 
-    override suspend fun resolveMetadata(filename: String): MediaMetadata? {
+    override suspend fun resolveMetadata(filename: String): Result<MediaMetadata?> {
         // 1. Verifier le cache Room avant tout appel reseau.
-        val cached = cacheDao.get(filename)
+        val cached = cacheDao.get(filename)?.takeUnless { it.type == LEGACY_TYPE_NONE }
         if (cached != null && System.currentTimeMillis() - cached.cachedAt < CACHE_TTL_MS) {
             Log.d(TAG, "resolveMetadata('$filename') → cache HIT (type=${cached.type})")
-            return cached.toMediaMetadata()
+            return Result.success(cached.toMediaMetadata())
         }
 
         // 2. Cache MISS ou entree expiree : appel reseau.
         val parsed = FilenameParser.parse(filename)
         Log.d(TAG, "resolveMetadata('$filename') → cache MISS, parsed=$parsed")
 
-        val result = runCatching {
-            when (parsed) {
-                is ParsedFilename.Movie -> resolveMovie(parsed)
-                is ParsedFilename.TvEpisode -> resolveTv(parsed)
-                is ParsedFilename.TvSeason -> resolveTvSeason(parsed)
+        // 3. Stocker en cache, y compris « inconnu de TMDB » pour ne pas le redemander. Une panne n'est pas stockee :
+        //    elle priverait le titre de son affiche pendant tout le TTL.
+        return runCatching { fetch(parsed) }
+            .onSuccess { cacheDao.upsert(it.toCacheEntity(filename)) }
+            .onFailure { error ->
+                if (error is CancellationException) throw error
+                Log.w(TAG, "resolveMetadata('$filename') FAILED", error)
             }
-        }.onSuccess { meta ->
-            Log.d(TAG, "resolveMetadata('$filename') → result=${meta?.let { "${it.title} posterUrl=${it.posterUrl}" } ?: "NULL"}")
-        }.onFailure { err ->
-            Log.w(TAG, "resolveMetadata('$filename') FAILED", err)
-        }.getOrNull()
-
-        // 3. Stocker en cache (y compris les resultats null → type "none")
-        //    afin d'eviter de re-interroger TMDB pour des fichiers non reconnus.
-        cacheDao.upsert(result.toCacheEntity(filename))
-
-        return result
     }
 
+    private suspend fun fetch(parsed: ParsedFilename): MediaMetadata? = when (parsed) {
+        is ParsedFilename.Movie -> resolveMovie(parsed)
+        is ParsedFilename.TvEpisode -> resolveTv(parsed)
+        is ParsedFilename.TvSeason -> resolveTvSeason(parsed)
+    }
+
+    /** Premier resultat d'une recherche ; une reponse en erreur (cle refusee, TMDB en panne) n'est pas « aucun resultat ». */
+    private fun <T> Response<TmdbSearchResponse<T>>.firstResult(): T? =
+        if (isSuccessful) body()?.results?.firstOrNull() else throw HttpException(this)
+
     // ---------------------------------------------------------------------------
-    // Fonctions de resolution reseau (inchangees)
+    // Fonctions de resolution reseau
     // ---------------------------------------------------------------------------
 
     private suspend fun resolveMovie(parsed: ParsedFilename.Movie): MediaMetadata.Movie? {
         val searchResp = api.searchMovie(query = parsed.title, year = parsed.year)
-        val first = searchResp.body()?.results?.firstOrNull() ?: return null
+        val first = searchResp.firstResult() ?: return null
         val details = api.getMovieDetails(first.id).body() ?: return movieFromSearch(first)
         return MediaMetadata.Movie(
             title = details.title,
@@ -81,7 +91,7 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
 
     private suspend fun resolveTv(parsed: ParsedFilename.TvEpisode): MediaMetadata.TvShow? {
         val searchResp = api.searchTv(query = parsed.title, year = parsed.year)
-        val first = searchResp.body()?.results?.firstOrNull() ?: return null
+        val first = searchResp.firstResult() ?: return null
         val details = api.getTvDetails(first.id).body()
         val episode = runCatching {
             api.getSeasonDetails(first.id, parsed.seasonNumber).body()
@@ -116,7 +126,7 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
 
     private suspend fun resolveTvSeason(parsed: ParsedFilename.TvSeason): MediaMetadata.TvShow? {
         val searchResp = api.searchTv(query = parsed.title, year = parsed.year)
-        val first = searchResp.body()?.results?.firstOrNull() ?: return null
+        val first = searchResp.firstResult() ?: return null
         val details = api.getTvDetails(first.id).body()
         val seasonDetails = runCatching {
             api.getSeasonDetails(first.id, parsed.seasonNumber).body()
@@ -153,7 +163,7 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
 /**
  * Serialise un [MediaMetadata] (ou null) en [MetadataCacheEntity].
  *
- * - null → type "none" avec tous les champs optionnels a null.
+ * - null → type "not_found" avec tous les champs optionnels a null.
  * - [MediaMetadata.Movie] → type "movie".
  * - [MediaMetadata.TvShow] → type "tvshow".
  */
@@ -162,7 +172,7 @@ private fun MediaMetadata?.toCacheEntity(filename: String): MetadataCacheEntity 
     return when (this) {
         null -> MetadataCacheEntity(
             filename = filename,
-            type = "none",
+            type = TYPE_NOT_FOUND,
             title = null,
             overview = null,
             posterUrl = null,
@@ -217,14 +227,12 @@ private fun MediaMetadata?.toCacheEntity(filename: String): MetadataCacheEntity 
 /**
  * Deserialise un [MetadataCacheEntity] en [MediaMetadata].
  *
- * - type "none" → null (metadata introuvable lors du dernier appel reseau).
+ * - type "not_found" → null (titre inconnu de TMDB lors du dernier appel reseau).
  * - type "movie" → [MediaMetadata.Movie].
  * - type "tvshow" → [MediaMetadata.TvShow].
- * - type inconnu → null (defensive).
  */
 private fun MetadataCacheEntity.toMediaMetadata(): MediaMetadata? {
     return when (type) {
-        "none" -> null
         "movie" -> MediaMetadata.Movie(
             title = title ?: return null,
             overview = overview,

@@ -37,7 +37,7 @@ import javax.inject.Inject
 
 /**
  * Parcours de bout en bout sur l'émulateur Android TV, avec la vraie app (Hilt, Room, DataStore,
- * Compose TV) et un faux Real-Debrid local ([FakeRealDebrid]). Rien ne sort de l'appareil.
+ * Compose TV), un faux Real-Debrid ([FakeRealDebrid]) et un faux TMDB ([FakeTmdb]) locaux. Rien ne sort de l'appareil.
  *
  * 1. Premier lancement : écran des CGU → défilement, délai, case à cocher → écran de connexion avec le
  *    code d'activation renvoyé par l'API.
@@ -61,12 +61,16 @@ class RealStreamE2ETest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val fake = FakeRealDebrid()
+    private val tmdb = FakeTmdb()
     private var scenario: ActivityScenario<MainActivity>? = null
 
     @Before
     fun setUp() {
         fake.start()
         FakeNetworkModule.baseUrl = fake.baseUrl
+        tmdb.start()
+        FakeMetadataModule.baseUrl = tmdb.baseUrl
+        context.deleteDatabase("realstream.db") // fiches TMDB et historique d'un test précédent
         hiltRule.inject()
         resetAppState()
     }
@@ -76,6 +80,7 @@ class RealStreamE2ETest {
         scenario?.close()
         resetAppState()
         fake.shutdown()
+        tmdb.shutdown()
     }
 
     private fun resetAppState() {
@@ -151,6 +156,19 @@ class RealStreamE2ETest {
         compose.onNodeWithText(FakeRealDebrid.SERIES_FILENAME).performClick()
         waitForText("Episodes")
         compose.onNodeWithText("Sintel.S01E02.1080p.mkv", substring = true).assertIsDisplayed()
+    }
+
+    /** Un titre connu de TMDB remplace le nom du fichier sur l'accueil et sur la fiche. */
+    @Test
+    fun tmdb_titleAndSummaryReplaceTheFilename() {
+        acceptedTerms(); loggedIn()
+        tmdb.movies["Big Buck Bunny"] = "Le Gros Lapin" to "Un lapin paisible règle ses comptes."
+        launch()
+
+        waitForText("Le Gros Lapin")
+        compose.onNodeWithText("Le Gros Lapin").performClick()
+        waitForText("Un lapin paisible règle ses comptes.")
+        compose.onNodeWithText("Le Gros Lapin").assertIsDisplayed()
     }
 
     /** Le premier fichier du torrent n'est pas sélectionné : chaque épisode doit quand même ouvrir son propre lien. */

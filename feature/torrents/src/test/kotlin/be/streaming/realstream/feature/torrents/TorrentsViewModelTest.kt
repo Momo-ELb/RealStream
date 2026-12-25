@@ -32,6 +32,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TorrentsViewModelTest {
@@ -70,6 +71,7 @@ class TorrentsViewModelTest {
         every { favoriteRepository.observeFavorites() } returns flowOf(emptyList())
         every { favoriteRepository.observeFavoriteIds() } returns flowOf(emptySet())
         every { watchHistoryRepository.observeRecentInProgress() } returns flowOf(emptyList())
+        coEvery { metadataRepository.resolveMetadata(any()) } returns Result.success(null)
         viewModel = createViewModel()
     }
 
@@ -142,7 +144,7 @@ class TorrentsViewModelTest {
             backdropUrl = null, releaseYear = 1999, rating = 8.7, genres = emptyList(),
             runtimeMinutes = 136
         )
-        coEvery { metadataRepository.resolveMetadata("The.Matrix.1999.mkv") } returns fakeMeta
+        coEvery { metadataRepository.resolveMetadata("The.Matrix.1999.mkv") } returns Result.success(fakeMeta)
 
         viewModel.requestMetadata("The.Matrix.1999.mkv")
         testDispatcher.scheduler.advanceUntilIdle()
@@ -153,7 +155,7 @@ class TorrentsViewModelTest {
 
     @Test
     fun `requestMetadata is idempotent — second call hits cache`() = runTest {
-        coEvery { metadataRepository.resolveMetadata("The.Matrix.1999.mkv") } returns null
+        coEvery { metadataRepository.resolveMetadata("The.Matrix.1999.mkv") } returns Result.success(null)
 
         viewModel.requestMetadata("The.Matrix.1999.mkv")
         testDispatcher.scheduler.advanceUntilIdle()
@@ -161,6 +163,20 @@ class TorrentsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify(exactly = 1) { metadataRepository.resolveMetadata("The.Matrix.1999.mkv") }
+    }
+
+    @Test
+    fun `requestMetadata asks again after an outage`() = runTest {
+        coEvery { metadataRepository.resolveMetadata("film.mkv") } returnsMany
+            listOf(Result.failure(IOException("hors ligne")), Result.success(null))
+
+        repeat(3) {
+            viewModel.requestMetadata("film.mkv")
+            testDispatcher.scheduler.advanceUntilIdle()
+        }
+
+        // 1er appel en panne, 2e réussi (titre inconnu de TMDB), 3e inutile
+        coVerify(exactly = 2) { metadataRepository.resolveMetadata("film.mkv") }
     }
 
     @Test

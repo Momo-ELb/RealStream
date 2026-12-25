@@ -33,7 +33,7 @@ Isolement des responsabilités TMDB (parsing filename, API client, cache). Aucun
 |---|---|---|
 | HTTP client | Réutilise OkHttp/Retrofit existants | DRY, mutualise interceptors |
 | Authentification TMDB | Query param `api_key` (v3) | Plus simple que v4 Bearer pour notre usage read-only |
-| Clé API | `BuildConfig.TMDB_API_KEY` lu depuis `local.properties` | Jamais committée (gitignored) |
+| Clé API | `BuildConfig.TMDB_API_KEY` lu depuis `local.properties`, ou la variable d'environnement `TMDB_API_KEY` en CI | Jamais committée (gitignored, secret GitHub) |
 | Cache mémoire HTTP | OkHttp `Cache(File, 10 MB)` | Réduit appels réseau, partagé dans le module |
 | Cache DB métadonnées | **Pas en V1** — Coil cache les images, OkHttp cache les JSON | Évite over-engineering |
 | Images | Coil 2.7 (déjà dans le projet) | Loading + placeholder + memory/disk cache natif |

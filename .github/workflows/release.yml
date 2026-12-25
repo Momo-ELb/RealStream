@@ -39,9 +39,19 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
+      # Sans cette clé, tout marche sauf les affiches et les résumés : la 1.1.1 est sortie ainsi, sans que rien ne le dise.
+      - name: Signaler une clé TMDB absente
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          if [ -z "$TMDB_API_KEY" ]; then
+            echo "::warning title=Secret TMDB_API_KEY absent::Cette version n'affichera ni affiches ni résumés."
+          fi
+
       - name: Build release APK
         run: ./gradlew assembleRelease --no-daemon
         env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}

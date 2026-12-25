@@ -138,9 +138,10 @@ class TorrentsViewModel @Inject constructor(
             if (!shouldFetch) return@launch
             Log.d(TAG, "Fetching TMDB metadata for: $filename")
             val result = metadataRepository.resolveMetadata(filename)
-            Log.d(TAG, "TMDB result for '$filename': posterUrl=${result?.posterUrl ?: "NULL"}")
+            Log.d(TAG, "TMDB result for '$filename': posterUrl=${result.getOrNull()?.posterUrl ?: "NULL"}")
             metadataMutex.withLock {
-                _metadataByFilename.update { it + (filename to result) }
+                // TMDB injoignable : rien n'est retenu, la fiche sera redemandée au prochain affichage de la carte.
+                result.onSuccess { metadata -> _metadataByFilename.update { it + (filename to metadata) } }
                 inFlightFetches -= filename
             }
         }

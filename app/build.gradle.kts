@@ -129,6 +129,7 @@ dependencies {
 
     // E2E (émulateur Android TV) : Hilt de test, Compose UI test, vrai serveur HTTP local qui joue Real-Debrid
     androidTestImplementation(project(":core:network"))
+    androidTestImplementation(project(":core:metadata"))
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(platform(libs.androidx.compose.bom))

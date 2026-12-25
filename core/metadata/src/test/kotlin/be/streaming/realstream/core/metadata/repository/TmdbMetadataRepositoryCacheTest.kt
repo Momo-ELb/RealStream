@@ -10,11 +10,13 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Response
+import java.io.IOException
 
 class TmdbMetadataRepositoryCacheTest {
 
@@ -50,7 +52,7 @@ class TmdbMetadataRepositoryCacheTest {
     fun `returns cached movie without network call when within TTL`() = runTest {
         coEvery { cacheDao.get("Inception.mkv") } returns freshMovieEntity()
 
-        val result = repository.resolveMetadata("Inception.mkv")
+        val result = repository.resolveMetadata("Inception.mkv").getOrThrow()
 
         // Cache hit: result must be a Movie with the cached title
         assertNotNull(result)
@@ -89,49 +91,48 @@ class TmdbMetadataRepositoryCacheTest {
         coVerify(exactly = 1) { api.searchMovie(any(), any(), any(), any()) }
     }
 
+    /** Entrée « titre inconnu », telle que l'app l'écrit ([type] « none » jusqu'à la 1.1.1). */
+    private fun unknownTitleEntity(type: String) =
+        freshMovieEntity("Unknown.avi").copy(type = type, title = null, posterUrl = null)
+
     @Test
-    fun `cache hit for type none returns null without network call`() = runTest {
-        // "none" entity within TTL means the last network call found nothing
-        val noneEntity = MetadataCacheEntity(
-            filename = "Unknown.avi",
-            type = "none",
-            title = null,
-            overview = null,
-            posterUrl = null,
-            backdropUrl = null,
-            releaseYear = null,
-            rating = null,
-            genres = null,
-            runtimeMinutes = null,
-            seasonNumber = null,
-            episodeNumber = null,
-            episodeTitle = null,
-            episodeOverview = null,
-            cachedAt = System.currentTimeMillis()
-        )
-        coEvery { cacheDao.get("Unknown.avi") } returns noneEntity
+    fun `cached unknown title returns null without network call`() = runTest {
+        coEvery { cacheDao.get("Unknown.avi") } returns unknownTitleEntity("not_found")
 
-        val result = repository.resolveMetadata("Unknown.avi")
+        assertNull(repository.resolveMetadata("Unknown.avi").getOrThrow())
 
-        // type "none" deserialises to null
-        assertNull(result)
-        // No network calls
         coVerify(exactly = 0) { api.searchMovie(any(), any(), any(), any()) }
         coVerify(exactly = 0) { api.searchTv(any(), any(), any(), any()) }
     }
 
     @Test
-    fun `caches null network result as none type`() = runTest {
-        // Cache miss for this filename
-        coEvery { cacheDao.get("Random.Unknown.avi") } returns null
-        // API returns empty results → resolveMovie returns null
+    fun `none entry of an older version is asked again, it may come from an outage`() = runTest {
+        coEvery { cacheDao.get("Unknown.avi") } returns unknownTitleEntity("none")
         coEvery { api.searchMovie(any(), any(), any(), any()) } returns emptyMovieSearchResponse()
 
-        repository.resolveMetadata("Random.Unknown.avi")
+        repository.resolveMetadata("Unknown.avi")
 
-        // The null result must be persisted with type = "none"
-        coVerify {
-            cacheDao.upsert(match { entity -> entity.type == "none" })
-        }
+        coVerify(exactly = 1) { api.searchMovie(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `unknown title is cached`() = runTest {
+        coEvery { cacheDao.get("Random.Unknown.avi") } returns null
+        coEvery { api.searchMovie(any(), any(), any(), any()) } returns emptyMovieSearchResponse()
+
+        assertNull(repository.resolveMetadata("Random.Unknown.avi").getOrThrow())
+
+        coVerify { cacheDao.upsert(match { entity -> entity.type == "not_found" }) }
+    }
+
+    @Test
+    fun `an outage or a refused key is never cached`() = runTest {
+        coEvery { cacheDao.get("Inception.mkv") } returns null
+        coEvery { api.searchMovie(any(), any(), any(), any()) } returns
+            Response.error(401, """{"status_code":7}""".toResponseBody()) andThenThrows IOException("hors ligne")
+
+        repeat(2) { assertTrue(repository.resolveMetadata("Inception.mkv").isFailure) }
+
+        coVerify(exactly = 0) { cacheDao.upsert(any()) }
     }
 }

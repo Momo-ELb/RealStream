@@ -49,7 +49,7 @@ class TmdbMetadataRepositoryImplTest {
         mockWebServer.enqueue(MockResponse().setBody(SEARCH_MOVIE_INCEPTION))
         mockWebServer.enqueue(MockResponse().setBody(MOVIE_DETAILS_INCEPTION))
 
-        val result = repository.resolveMetadata("Inception.2010.1080p.BluRay.x264-SPARKS.mkv")
+        val result = repository.resolveMetadata("Inception.2010.1080p.BluRay.x264-SPARKS.mkv").getOrThrow()
 
         assertTrue(result is MediaMetadata.Movie)
         result as MediaMetadata.Movie
@@ -66,7 +66,7 @@ class TmdbMetadataRepositoryImplTest {
         mockWebServer.enqueue(MockResponse().setBody(TV_DETAILS_BREAKING_BAD))
         mockWebServer.enqueue(MockResponse().setBody(SEASON_5_BREAKING_BAD))
 
-        val result = repository.resolveMetadata("Breaking.Bad.S05E14.1080p.BluRay.x264-DEMAND.mkv")
+        val result = repository.resolveMetadata("Breaking.Bad.S05E14.1080p.BluRay.x264-DEMAND.mkv").getOrThrow()
 
         assertTrue(result is MediaMetadata.TvShow)
         result as MediaMetadata.TvShow
@@ -79,15 +79,16 @@ class TmdbMetadataRepositoryImplTest {
     @Test
     fun `returns null when no search results`() = runTest {
         mockWebServer.enqueue(MockResponse().setBody("""{"page":1,"results":[],"total_results":0}"""))
-        val result = repository.resolveMetadata("Random.Unknown.Movie.2099.mkv")
+        val result = repository.resolveMetadata("Random.Unknown.Movie.2099.mkv").getOrThrow()
         assertNull(result)
     }
 
     @Test
-    fun `returns null on network error without throwing`() = runTest {
-        mockWebServer.enqueue(MockResponse().setResponseCode(500))
-        val result = repository.resolveMetadata("Some.Movie.2020.mkv")
-        assertNull(result)
+    fun `an error answer is a failure, not an unknown title`() = runTest {
+        listOf(401, 429, 500).forEach { code ->
+            mockWebServer.enqueue(MockResponse().setResponseCode(code))
+            assertTrue("HTTP $code", repository.resolveMetadata("Some.Movie.2020.mkv").isFailure)
+        }
     }
 
     @Test
@@ -95,7 +96,7 @@ class TmdbMetadataRepositoryImplTest {
         mockWebServer.enqueue(MockResponse().setBody(SEARCH_MOVIE_INCEPTION))
         mockWebServer.enqueue(MockResponse().setResponseCode(500))
 
-        val result = repository.resolveMetadata("Inception.2010.mkv")
+        val result = repository.resolveMetadata("Inception.2010.mkv").getOrThrow()
 
         assertNotNull(result)
         result as MediaMetadata.Movie
