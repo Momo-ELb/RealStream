@@ -21,14 +21,15 @@ class FakeTmdb {
     private val server = MockWebServer()
     val baseUrl: String get() = server.url("/3/").toString()
 
-    /** Texte cherché (titre lu dans le nom du fichier) → titre et résumé de la fiche. */
-    val movies = mutableMapOf<String, Pair<String, String>>()
+    /** Texte cherché (titre lu dans le nom du fichier) → langue → titre et résumé de la fiche. */
+    val movies = mutableMapOf<String, Map<String, Pair<String, String>>>()
 
     fun start() {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val url = request.requestUrl ?: return MockResponse().setResponseCode(400)
-                val movie = movies[url.queryParameter("query")].takeIf { url.encodedPath == "/3/search/movie" }
+                val movie = movies[url.queryParameter("query")]?.get(url.queryParameter("language"))
+                    .takeIf { url.encodedPath == "/3/search/movie" }
                 return when {
                     movie != null -> json("""{"page":1,"results":[${card(movie)}],"total_results":1}""")
                     url.encodedPath.startsWith("/3/search/") -> json("""{"page":1,"results":[],"total_results":0}""")

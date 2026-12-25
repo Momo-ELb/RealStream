@@ -3,12 +3,15 @@ package be.streaming.realstream.core.metadata.repository
 import be.streaming.realstream.core.data.local.dao.MetadataCacheDao
 import be.streaming.realstream.core.data.local.entity.MetadataCacheEntity
 import be.streaming.realstream.core.domain.model.MediaMetadata
+import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.metadata.api.TmdbApiService
 import be.streaming.realstream.core.metadata.dto.TmdbMovieDto
 import be.streaming.realstream.core.metadata.dto.TmdbSearchResponse
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertNotNull
@@ -22,7 +25,8 @@ class TmdbMetadataRepositoryCacheTest {
 
     private val api: TmdbApiService = mockk(relaxed = true)
     private val cacheDao: MetadataCacheDao = mockk(relaxed = true)
-    private val repository = TmdbMetadataRepositoryImpl(api = api, cacheDao = cacheDao)
+    private val preferences: PlayerPreferenceRepository = mockk { every { getLanguage() } returns flowOf("fr") }
+    private val repository = TmdbMetadataRepositoryImpl(api, cacheDao, preferences)
 
     /** Base "movie" cache entity with a fresh cachedAt (within TTL). */
     private fun freshMovieEntity(filename: String = "Inception.mkv"): MetadataCacheEntity =
@@ -50,7 +54,7 @@ class TmdbMetadataRepositoryCacheTest {
 
     @Test
     fun `returns cached movie without network call when within TTL`() = runTest {
-        coEvery { cacheDao.get("Inception.mkv") } returns freshMovieEntity()
+        coEvery { cacheDao.get("fr:Inception.mkv") } returns freshMovieEntity()
 
         val result = repository.resolveMetadata("Inception.mkv").getOrThrow()
 
@@ -64,9 +68,22 @@ class TmdbMetadataRepositoryCacheTest {
     }
 
     @Test
+    fun `each language has its own entry`() = runTest {
+        coEvery { cacheDao.get("fr:Inception.mkv") } returns freshMovieEntity()
+        coEvery { cacheDao.get("nl:Inception.mkv") } returns null
+        coEvery { api.searchMovie(any(), any(), any(), any()) } returns emptyMovieSearchResponse()
+        every { preferences.getLanguage() } returns flowOf("nl")
+
+        repository.resolveMetadata("Inception.mkv")
+
+        coVerify(exactly = 1) { api.searchMovie(any(), any(), "nl", any()) }
+        coVerify { cacheDao.upsert(match { it.filename == "nl:Inception.mkv" }) }
+    }
+
+    @Test
     fun `calls network and upserts when cache miss`() = runTest {
         // Cache miss
-        coEvery { cacheDao.get("Inception.mkv") } returns null
+        coEvery { cacheDao.get("fr:Inception.mkv") } returns null
         // API returns empty results (network call happens, null result is cached)
         coEvery { api.searchMovie(any(), any(), any(), any()) } returns emptyMovieSearchResponse()
 
@@ -82,7 +99,7 @@ class TmdbMetadataRepositoryCacheTest {
     fun `calls network when cache entry is expired`() = runTest {
         // Expired entry: cachedAt = 0L means TTL has long passed
         val expiredEntity = freshMovieEntity().copy(cachedAt = 0L)
-        coEvery { cacheDao.get("Inception.mkv") } returns expiredEntity
+        coEvery { cacheDao.get("fr:Inception.mkv") } returns expiredEntity
         coEvery { api.searchMovie(any(), any(), any(), any()) } returns emptyMovieSearchResponse()
 
         repository.resolveMetadata("Inception.mkv")
@@ -97,7 +114,7 @@ class TmdbMetadataRepositoryCacheTest {
 
     @Test
     fun `cached unknown title returns null without network call`() = runTest {
-        coEvery { cacheDao.get("Unknown.avi") } returns unknownTitleEntity("not_found")
+        coEvery { cacheDao.get("fr:Unknown.avi") } returns unknownTitleEntity("not_found")
 
         assertNull(repository.resolveMetadata("Unknown.avi").getOrThrow())
 
@@ -107,7 +124,7 @@ class TmdbMetadataRepositoryCacheTest {
 
     @Test
     fun `none entry of an older version is asked again, it may come from an outage`() = runTest {
-        coEvery { cacheDao.get("Unknown.avi") } returns unknownTitleEntity("none")
+        coEvery { cacheDao.get("fr:Unknown.avi") } returns unknownTitleEntity("none")
         coEvery { api.searchMovie(any(), any(), any(), any()) } returns emptyMovieSearchResponse()
 
         repository.resolveMetadata("Unknown.avi")
@@ -117,7 +134,7 @@ class TmdbMetadataRepositoryCacheTest {
 
     @Test
     fun `unknown title is cached`() = runTest {
-        coEvery { cacheDao.get("Random.Unknown.avi") } returns null
+        coEvery { cacheDao.get("fr:Random.Unknown.avi") } returns null
         coEvery { api.searchMovie(any(), any(), any(), any()) } returns emptyMovieSearchResponse()
 
         assertNull(repository.resolveMetadata("Random.Unknown.avi").getOrThrow())
@@ -127,7 +144,7 @@ class TmdbMetadataRepositoryCacheTest {
 
     @Test
     fun `an outage or a refused key is never cached`() = runTest {
-        coEvery { cacheDao.get("Inception.mkv") } returns null
+        coEvery { cacheDao.get("fr:Inception.mkv") } returns null
         coEvery { api.searchMovie(any(), any(), any(), any()) } returns
             Response.error(401, """{"status_code":7}""".toResponseBody()) andThenThrows IOException("hors ligne")
 

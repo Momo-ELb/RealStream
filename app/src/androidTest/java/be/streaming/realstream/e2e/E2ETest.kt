@@ -8,7 +8,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import be.streaming.realstream.MainActivity
+import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import dagger.hilt.android.testing.HiltAndroidRule
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -25,6 +27,7 @@ abstract class E2ETest {
 
     /** EncryptedSharedPreferences de l'app (jeton Real-Debrid), fourni par AppModule. */
     @Inject lateinit var securePrefs: SharedPreferences
+    @Inject lateinit var preferences: PlayerPreferenceRepository
 
     protected val context: Context get() = ApplicationProvider.getApplicationContext()
     protected val fake = FakeRealDebrid()
@@ -53,7 +56,8 @@ abstract class E2ETest {
     private fun resetAppState() {
         securePrefs.edit().clear().commit()
         context.getSharedPreferences("realstream_terms", Context.MODE_PRIVATE).edit().clear().commit()
-        context.getSharedPreferences("realstream_locale", Context.MODE_PRIVATE).edit().clear().commit()
+        language("system")
+        runBlocking { preferences.setSubtitleLanguage(null) }
     }
 
     protected fun acceptedTerms() {
@@ -67,9 +71,7 @@ abstract class E2ETest {
             .commit()
     }
 
-    protected fun language(code: String) {
-        context.getSharedPreferences("realstream_locale", Context.MODE_PRIVATE).edit().putString("language", code).commit()
-    }
+    protected fun language(code: String) = runBlocking { preferences.setLanguage(code) }
 
     protected fun launch() {
         scenario = ActivityScenario.launch(MainActivity::class.java)

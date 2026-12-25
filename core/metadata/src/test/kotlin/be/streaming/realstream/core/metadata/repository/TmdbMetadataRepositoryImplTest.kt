@@ -2,8 +2,11 @@ package be.streaming.realstream.core.metadata.repository
 
 import be.streaming.realstream.core.data.local.dao.MetadataCacheDao
 import be.streaming.realstream.core.domain.model.MediaMetadata
+import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.metadata.api.TmdbApiService
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -16,6 +19,7 @@ import org.junit.Before
 import org.junit.Test
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.util.Locale
 
 class TmdbMetadataRepositoryImplTest {
 
@@ -26,6 +30,7 @@ class TmdbMetadataRepositoryImplTest {
     // relaxed = true : get() retourne null (cache miss), upsert() ne fait rien
     // → les tests continuent d'exercer le chemin réseau
     private val cacheDao: MetadataCacheDao = mockk(relaxed = true)
+    private val preferences: PlayerPreferenceRepository = mockk { every { getLanguage() } returns flowOf("nl") }
 
     @Before
     fun setUp() {
@@ -36,7 +41,7 @@ class TmdbMetadataRepositoryImplTest {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(TmdbApiService::class.java)
-        repository = TmdbMetadataRepositoryImpl(api, cacheDao)
+        repository = TmdbMetadataRepositoryImpl(api, cacheDao, preferences)
     }
 
     @After
@@ -101,6 +106,43 @@ class TmdbMetadataRepositoryImplTest {
         assertNotNull(result)
         result as MediaMetadata.Movie
         assertEquals("Inception", result.title) // Fallback sur search result
+    }
+
+    @Test
+    fun `everything is asked in the language of the app`() = runTest {
+        mockWebServer.enqueue(MockResponse().setBody(SEARCH_TV_BREAKING_BAD))
+        mockWebServer.enqueue(MockResponse().setBody(TV_DETAILS_BREAKING_BAD))
+        mockWebServer.enqueue(MockResponse().setBody(SEASON_5_BREAKING_BAD))
+
+        repository.resolveMetadata("Breaking.Bad.S05E14.mkv").getOrThrow()
+
+        assertEquals(listOf("nl", "nl", "nl"), List(3) { mockWebServer.takeRequest().requestUrl?.queryParameter("language") })
+    }
+
+    @Test
+    fun `system follows the language of the television`() = runTest {
+        every { preferences.getLanguage() } returns flowOf("system")
+        mockWebServer.enqueue(MockResponse().setBody("""{"page":1,"results":[],"total_results":0}"""))
+        val television = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            repository.resolveMetadata("Inception.2010.mkv")
+        } finally {
+            Locale.setDefault(television)
+        }
+        assertEquals("tr", mockWebServer.takeRequest().requestUrl?.queryParameter("language"))
+    }
+
+    @Test
+    fun `a summary nobody translated is shown in English`() = runTest {
+        mockWebServer.enqueue(MockResponse().setBody(SEARCH_MOVIE_INCEPTION))
+        mockWebServer.enqueue(MockResponse().setBody(MOVIE_DETAILS_INCEPTION.replace("Cobb steals secrets...", "")))
+        mockWebServer.enqueue(MockResponse().setBody(MOVIE_DETAILS_INCEPTION))
+
+        val movie = repository.resolveMetadata("Inception.2010.mkv").getOrThrow()
+
+        assertEquals("Cobb steals secrets...", movie?.overview)
+        assertEquals(listOf("nl", "nl", "en"), List(3) { mockWebServer.takeRequest().requestUrl?.queryParameter("language") })
     }
 
     companion object {

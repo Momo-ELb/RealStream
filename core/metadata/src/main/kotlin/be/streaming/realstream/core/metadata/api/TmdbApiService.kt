@@ -11,13 +11,14 @@ import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
 
+/** `language` : code à deux lettres de la langue des titres, résumés et genres. */
 interface TmdbApiService {
 
     @GET("search/movie")
     suspend fun searchMovie(
         @Query("query") query: String,
         @Query("year") year: Int? = null,
-        @Query("language") language: String = "fr-FR",
+        @Query("language") language: String,
         @Query("include_adult") includeAdult: Boolean = false
     ): Response<TmdbSearchResponse<TmdbMovieDto>>
 
@@ -25,26 +26,26 @@ interface TmdbApiService {
     suspend fun searchTv(
         @Query("query") query: String,
         @Query("first_air_date_year") year: Int? = null,
-        @Query("language") language: String = "fr-FR",
+        @Query("language") language: String,
         @Query("include_adult") includeAdult: Boolean = false
     ): Response<TmdbSearchResponse<TmdbTvDto>>
 
     @GET("movie/{id}")
     suspend fun getMovieDetails(
         @Path("id") id: Int,
-        @Query("language") language: String = "fr-FR"
+        @Query("language") language: String
     ): Response<TmdbMovieDetailsDto>
 
     @GET("tv/{id}")
     suspend fun getTvDetails(
         @Path("id") id: Int,
-        @Query("language") language: String = "fr-FR"
+        @Query("language") language: String
     ): Response<TmdbTvDetailsDto>
 
     @GET("tv/{tvId}/season/{seasonNumber}")
     suspend fun getSeasonDetails(
         @Path("tvId") tvId: Int,
         @Path("seasonNumber") seasonNumber: Int,
-        @Query("language") language: String = "fr-FR"
+        @Query("language") language: String
     ): Response<TmdbSeasonDetailsDto>
 }

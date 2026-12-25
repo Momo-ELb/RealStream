@@ -165,8 +165,9 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
             every { observeFavoriteIds() } returns flowOf(setOf("T1"))
         }
         val metadata = mockk<MetadataRepository> { coEvery { resolveMetadata(any()) } returns Result.success(null) }
+        val preferences = mockk<PlayerPreferenceRepository> { every { getLanguage() } returns flowOf("system") }
         return TorrentsViewModel(
-            GetTorrentsUseCase(torrents), GetTorrentInfoUseCase(torrents), torrents, metadata, history, favorites
+            GetTorrentsUseCase(torrents), GetTorrentInfoUseCase(torrents), torrents, metadata, history, favorites, preferences
         )
     }
 

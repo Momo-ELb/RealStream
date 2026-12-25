@@ -13,6 +13,7 @@ import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.model.toUserMessage
 import be.streaming.realstream.core.domain.repository.FavoriteRepository
 import be.streaming.realstream.core.domain.repository.MetadataRepository
+import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 import be.streaming.realstream.core.domain.usecase.GetTorrentInfoUseCase
@@ -23,6 +24,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -44,7 +47,8 @@ class TorrentsViewModel @Inject constructor(
     private val torrentRepository: TorrentRepository,
     private val metadataRepository: MetadataRepository,
     private val watchHistoryRepository: WatchHistoryRepository,
-    private val favoriteRepository: FavoriteRepository
+    private val favoriteRepository: FavoriteRepository,
+    private val preferences: PlayerPreferenceRepository
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
@@ -117,6 +121,17 @@ class TorrentsViewModel @Inject constructor(
                 onFailure = { Log.e(TAG, "checkDownloads erreur: ${it.message}") }
             )
         }
+        // Changer de langue recrée l'activité, pas ce ViewModel : titres et résumés sont redemandés dans la nouvelle.
+        viewModelScope.launch {
+            preferences.getLanguage().distinctUntilChanged().drop(1).collect { reloadMetadata() }
+        }
+    }
+
+    private suspend fun reloadMetadata() {
+        val known = metadataMutex.withLock {
+            _metadataByFilename.value.keys.also { _metadataByFilename.value = emptyMap() }
+        }
+        known.forEach(::requestMetadata)
     }
 
     /**

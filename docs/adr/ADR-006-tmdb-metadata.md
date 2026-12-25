@@ -52,8 +52,8 @@ Pipeline déterministe :
    - Saison/Épisode = parsing direct du pattern série
    - Année (si présente) = `\b(19|20)\d{2}\b` après le titre
 4. **Recherche TMDB** :
-   - Film : `GET /search/movie?query=<titre>&year=<année>&language=fr-FR`
-   - Série : `GET /search/tv?query=<titre>&first_air_date_year=<année>&language=fr-FR`
+   - Film : `GET /search/movie?query=<titre>&year=<année>&language=<langue de l'app>`
+   - Série : `GET /search/tv?query=<titre>&first_air_date_year=<année>&language=<langue de l'app>`
 5. **Sélection** : premier résultat (TMDB trie par popularité). En V1 on ne fait pas de fuzzy matching fancy.
 6. **Si série + besoin épisode précis** : `GET /tv/{tv_id}/season/{season_number}` puis filtrer par `episode_number`
 

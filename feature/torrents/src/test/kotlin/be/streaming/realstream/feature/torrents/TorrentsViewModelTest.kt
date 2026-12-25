@@ -12,6 +12,7 @@ import be.streaming.realstream.core.domain.model.UserMessage
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.repository.FavoriteRepository
 import be.streaming.realstream.core.domain.repository.MetadataRepository
+import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 import be.streaming.realstream.core.domain.usecase.GetTorrentInfoUseCase
@@ -46,6 +47,8 @@ class TorrentsViewModelTest {
     private val metadataRepository: MetadataRepository = mockk(relaxed = true)
     private val watchHistoryRepository: WatchHistoryRepository = mockk(relaxed = true)
     private val favoriteRepository: FavoriteRepository = mockk(relaxed = true)
+    private val language = MutableStateFlow("fr")
+    private val preferences: PlayerPreferenceRepository = mockk { every { getLanguage() } returns language }
     private lateinit var viewModel: TorrentsViewModel
 
     private val fakeTorrent = Torrent(
@@ -77,13 +80,20 @@ class TorrentsViewModelTest {
         viewModel = createViewModel()
     }
 
+    private fun movie(title: String) = MediaMetadata.Movie(
+        title = title, overview = null, posterUrl = "https://img/m.jpg",
+        backdropUrl = null, releaseYear = 1999, rating = 8.7, genres = emptyList(),
+        runtimeMinutes = 136
+    )
+
     private fun createViewModel() = TorrentsViewModel(
         getTorrents = getTorrents,
         getTorrentInfo = getTorrentInfo,
         torrentRepository = torrentRepository,
         metadataRepository = metadataRepository,
         watchHistoryRepository = watchHistoryRepository,
-        favoriteRepository = favoriteRepository
+        favoriteRepository = favoriteRepository,
+        preferences = preferences
     )
 
     @After
@@ -120,6 +130,18 @@ class TorrentsViewModelTest {
     }
 
     @Test
+    fun `titles already shown are asked again when the language changes`() = runTest {
+        coEvery { metadataRepository.resolveMetadata("Matrix.mkv") } answers { Result.success(movie("Matrix [${language.value}]")) }
+        viewModel.requestMetadata("Matrix.mkv")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals("Matrix [fr]", viewModel.metadataByFilename.value["Matrix.mkv"]?.title)
+
+        language.value = "nl"
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals("Matrix [nl]", viewModel.metadataByFilename.value["Matrix.mkv"]?.title)
+    }
+
+    @Test
     fun `TorrentFile isVideo returns true for video extensions`() {
         val mkv = TorrentFile(1, "/movie.mkv", 1000L, true)
         val mp4 = TorrentFile(2, "/series.mp4", 1000L, true)
@@ -138,11 +160,7 @@ class TorrentsViewModelTest {
 
     @Test
     fun `requestMetadata fetches and caches result`() = runTest {
-        val fakeMeta = MediaMetadata.Movie(
-            title = "The Matrix", overview = null, posterUrl = "https://img/m.jpg",
-            backdropUrl = null, releaseYear = 1999, rating = 8.7, genres = emptyList(),
-            runtimeMinutes = 136
-        )
+        val fakeMeta = movie("The Matrix")
         coEvery { metadataRepository.resolveMetadata("The.Matrix.1999.mkv") } returns Result.success(fakeMeta)
 
         viewModel.requestMetadata("The.Matrix.1999.mkv")

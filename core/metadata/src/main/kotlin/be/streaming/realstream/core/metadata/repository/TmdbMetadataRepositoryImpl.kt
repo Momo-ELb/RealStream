@@ -6,20 +6,24 @@ import be.streaming.realstream.core.data.local.entity.MetadataCacheEntity
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.ParsedFilename
 import be.streaming.realstream.core.domain.repository.MetadataRepository
+import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.metadata.BuildConfig
 import be.streaming.realstream.core.metadata.api.TmdbApiService
 import be.streaming.realstream.core.metadata.dto.TmdbMovieDto
 import be.streaming.realstream.core.metadata.dto.TmdbSearchResponse
 import be.streaming.realstream.core.metadata.parser.FilenameParser
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import retrofit2.HttpException
 import retrofit2.Response
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG = "TmdbMetadataRepo"
 private const val POSTER_SIZE = "w342" // ~228×342px, suffisant pour cards 160dp en Compose
 private const val BACKDROP_SIZE = "w1280"
+private const val ENGLISH = "en"
 
 private const val TYPE_NOT_FOUND = "not_found"
 
@@ -29,7 +33,8 @@ private const val LEGACY_TYPE_NONE = "none"
 @Singleton
 class TmdbMetadataRepositoryImpl @Inject constructor(
     private val api: TmdbApiService,
-    private val cacheDao: MetadataCacheDao
+    private val cacheDao: MetadataCacheDao,
+    private val preferences: PlayerPreferenceRepository
 ) : MetadataRepository {
 
     companion object {
@@ -38,8 +43,11 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
     }
 
     override suspend fun resolveMetadata(filename: String): Result<MediaMetadata?> {
+        val language = appLanguage()
+        val cacheKey = "$language:$filename" // une fiche par langue : titre, resume et genres sont traduits
+
         // 1. Verifier le cache Room avant tout appel reseau.
-        val cached = cacheDao.get(filename)?.takeUnless { it.type == LEGACY_TYPE_NONE }
+        val cached = cacheDao.get(cacheKey)?.takeUnless { it.type == LEGACY_TYPE_NONE }
         if (cached != null && System.currentTimeMillis() - cached.cachedAt < CACHE_TTL_MS) {
             Log.d(TAG, "resolveMetadata('$filename') → cache HIT (type=${cached.type})")
             return Result.success(cached.toMediaMetadata())
@@ -51,19 +59,28 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
 
         // 3. Stocker en cache, y compris « inconnu de TMDB » pour ne pas le redemander. Une panne n'est pas stockee :
         //    elle priverait le titre de son affiche pendant tout le TTL.
-        return runCatching { fetch(parsed) }
-            .onSuccess { cacheDao.upsert(it.toCacheEntity(filename)) }
+        return runCatching { fetch(parsed, language) }
+            .onSuccess { cacheDao.upsert(it.toCacheEntity(cacheKey)) }
             .onFailure { error ->
                 if (error is CancellationException) throw error
                 Log.w(TAG, "resolveMetadata('$filename') FAILED", error)
             }
     }
 
-    private suspend fun fetch(parsed: ParsedFilename): MediaMetadata? = when (parsed) {
-        is ParsedFilename.Movie -> resolveMovie(parsed)
-        is ParsedFilename.TvEpisode -> resolveTv(parsed)
-        is ParsedFilename.TvSeason -> resolveTvSeason(parsed)
+    /** Langue choisie dans l'app, ou celle du televiseur. */
+    private suspend fun appLanguage(): String =
+        preferences.getLanguage().first().takeUnless { it == "system" }
+            ?: Locale.getDefault().toLanguageTag().substringBefore('-')
+
+    private suspend fun fetch(parsed: ParsedFilename, language: String): MediaMetadata? = when (parsed) {
+        is ParsedFilename.Movie -> resolveMovie(parsed, language)
+        is ParsedFilename.TvEpisode -> resolveTv(parsed, language)
+        is ParsedFilename.TvSeason -> resolveTvSeason(parsed, language)
     }
+
+    /** TMDB renvoie un resume vide quand personne ne l'a traduit : l'anglais vaut alors mieux que rien. */
+    private suspend fun String?.orEnglish(language: String, inEnglish: suspend () -> String?): String? =
+        if (!isNullOrBlank() || language == ENGLISH) this else runCatching { inEnglish() }.getOrNull()
 
     /** Premier resultat d'une recherche ; une reponse en erreur (cle refusee, TMDB en panne) n'est pas « aucun resultat ». */
     private fun <T> Response<TmdbSearchResponse<T>>.firstResult(): T? =
@@ -73,13 +90,13 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
     // Fonctions de resolution reseau
     // ---------------------------------------------------------------------------
 
-    private suspend fun resolveMovie(parsed: ParsedFilename.Movie): MediaMetadata.Movie? {
-        val searchResp = api.searchMovie(query = parsed.title, year = parsed.year)
+    private suspend fun resolveMovie(parsed: ParsedFilename.Movie, language: String): MediaMetadata.Movie? {
+        val searchResp = api.searchMovie(query = parsed.title, year = parsed.year, language = language)
         val first = searchResp.firstResult() ?: return null
-        val details = api.getMovieDetails(first.id).body() ?: return movieFromSearch(first)
+        val details = api.getMovieDetails(first.id, language).body() ?: return movieFromSearch(first)
         return MediaMetadata.Movie(
             title = details.title,
-            overview = details.overview,
+            overview = details.overview.orEnglish(language) { api.getMovieDetails(first.id, ENGLISH).body()?.overview },
             posterUrl = details.posterPath?.let { imageUrl(POSTER_SIZE, it) },
             backdropUrl = details.backdropPath?.let { imageUrl(BACKDROP_SIZE, it) },
             releaseYear = details.releaseDate?.take(4)?.toIntOrNull(),
@@ -89,18 +106,19 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
         )
     }
 
-    private suspend fun resolveTv(parsed: ParsedFilename.TvEpisode): MediaMetadata.TvShow? {
-        val searchResp = api.searchTv(query = parsed.title, year = parsed.year)
+    private suspend fun resolveTv(parsed: ParsedFilename.TvEpisode, language: String): MediaMetadata.TvShow? {
+        val searchResp = api.searchTv(query = parsed.title, year = parsed.year, language = language)
         val first = searchResp.firstResult() ?: return null
-        val details = api.getTvDetails(first.id).body()
+        val details = api.getTvDetails(first.id, language).body()
         val episode = runCatching {
-            api.getSeasonDetails(first.id, parsed.seasonNumber).body()
+            api.getSeasonDetails(first.id, parsed.seasonNumber, language).body()
                 ?.episodes?.firstOrNull { it.episodeNumber == parsed.episodeNumber }
         }.getOrNull()
 
         return MediaMetadata.TvShow(
             title = details?.name ?: first.name,
-            overview = details?.overview ?: first.overview,
+            overview = (details?.overview ?: first.overview)
+                .orEnglish(language) { api.getTvDetails(first.id, ENGLISH).body()?.overview },
             posterUrl = (details?.posterPath ?: first.posterPath)?.let { imageUrl(POSTER_SIZE, it) },
             backdropUrl = (details?.backdropPath ?: first.backdropPath)?.let { imageUrl(BACKDROP_SIZE, it) },
             releaseYear = (details?.firstAirDate ?: first.firstAirDate)?.take(4)?.toIntOrNull(),
@@ -124,12 +142,12 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
         runtimeMinutes = null
     )
 
-    private suspend fun resolveTvSeason(parsed: ParsedFilename.TvSeason): MediaMetadata.TvShow? {
-        val searchResp = api.searchTv(query = parsed.title, year = parsed.year)
+    private suspend fun resolveTvSeason(parsed: ParsedFilename.TvSeason, language: String): MediaMetadata.TvShow? {
+        val searchResp = api.searchTv(query = parsed.title, year = parsed.year, language = language)
         val first = searchResp.firstResult() ?: return null
-        val details = api.getTvDetails(first.id).body()
+        val details = api.getTvDetails(first.id, language).body()
         val seasonDetails = runCatching {
-            api.getSeasonDetails(first.id, parsed.seasonNumber).body()
+            api.getSeasonDetails(first.id, parsed.seasonNumber, language).body()
         }.getOrNull()
 
         // Preferer le poster specifique a la saison, sinon celui de la serie
@@ -139,7 +157,8 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
 
         return MediaMetadata.TvShow(
             title = details?.name ?: first.name,
-            overview = details?.overview ?: first.overview,
+            overview = (details?.overview ?: first.overview)
+                .orEnglish(language) { api.getTvDetails(first.id, ENGLISH).body()?.overview },
             posterUrl = posterPath?.let { imageUrl(POSTER_SIZE, it) },
             backdropUrl = (details?.backdropPath ?: first.backdropPath)?.let { imageUrl(BACKDROP_SIZE, it) },
             releaseYear = (details?.firstAirDate ?: first.firstAirDate)?.take(4)?.toIntOrNull(),
@@ -161,17 +180,17 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
 // ---------------------------------------------------------------------------
 
 /**
- * Serialise un [MediaMetadata] (ou null) en [MetadataCacheEntity].
+ * Serialise un [MediaMetadata] (ou null) en [MetadataCacheEntity], rangee sous [cacheKey] (langue et nom du fichier).
  *
  * - null → type "not_found" avec tous les champs optionnels a null.
  * - [MediaMetadata.Movie] → type "movie".
  * - [MediaMetadata.TvShow] → type "tvshow".
  */
-private fun MediaMetadata?.toCacheEntity(filename: String): MetadataCacheEntity {
+private fun MediaMetadata?.toCacheEntity(cacheKey: String): MetadataCacheEntity {
     val now = System.currentTimeMillis()
     return when (this) {
         null -> MetadataCacheEntity(
-            filename = filename,
+            filename = cacheKey,
             type = TYPE_NOT_FOUND,
             title = null,
             overview = null,
@@ -188,7 +207,7 @@ private fun MediaMetadata?.toCacheEntity(filename: String): MetadataCacheEntity 
             cachedAt = now
         )
         is MediaMetadata.Movie -> MetadataCacheEntity(
-            filename = filename,
+            filename = cacheKey,
             type = "movie",
             title = title,
             overview = overview,
@@ -205,7 +224,7 @@ private fun MediaMetadata?.toCacheEntity(filename: String): MetadataCacheEntity 
             cachedAt = now
         )
         is MediaMetadata.TvShow -> MetadataCacheEntity(
-            filename = filename,
+            filename = cacheKey,
             type = "tvshow",
             title = title,
             overview = overview,

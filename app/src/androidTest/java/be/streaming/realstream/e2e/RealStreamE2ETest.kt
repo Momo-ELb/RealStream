@@ -86,13 +86,13 @@ class RealStreamE2ETest : E2ETest() {
     @Test
     fun tmdb_titleAndSummaryReplaceTheFilename() {
         acceptedTerms(); loggedIn()
-        tmdb.movies["Big Buck Bunny"] = "Le Gros Lapin" to "Un lapin paisible règle ses comptes."
+        tmdb.movies["Big Buck Bunny"] = BUNNY
         launch()
 
-        waitForText("Le Gros Lapin")
-        compose.onNodeWithText("Le Gros Lapin").performClick()
-        waitForText("Un lapin paisible règle ses comptes.")
-        compose.onNodeWithText("Le Gros Lapin").assertIsDisplayed()
+        waitForText("The Big Rabbit")
+        compose.onNodeWithText("The Big Rabbit").performClick()
+        waitForText("A peaceful rabbit settles scores.")
+        compose.onNodeWithText("The Big Rabbit").assertIsDisplayed()
     }
 
     /** Le premier fichier du torrent n'est pas sélectionné : chaque épisode doit quand même ouvrir son propre lien. */
@@ -112,8 +112,10 @@ class RealStreamE2ETest : E2ETest() {
     @Test
     fun settings_showsAccountAndEightLanguages_switchToDutch() {
         acceptedTerms(); loggedIn()
+        tmdb.movies["Big Buck Bunny"] = BUNNY
         launch()
         waitForText(FakeRealDebrid.USERNAME, substring = true)
+        waitForText("The Big Rabbit")
 
         compose.onNodeWithContentDescription("Settings").performClick()
         waitForText("Connected account")
@@ -126,6 +128,9 @@ class RealStreamE2ETest : E2ETest() {
         // L'activité est recréée dans la langue choisie
         waitForText("Instellingen")
         compose.onNodeWithText("Systeemtaal").performScrollTo().assertIsDisplayed()
+        // Les titres déjà affichés suivent aussi
+        press(KeyEvent.KEYCODE_BACK)
+        waitForText("Het Grote Konijn")
     }
 
     @Test
@@ -206,5 +211,12 @@ class RealStreamE2ETest : E2ETest() {
         waitForText("Play", substring = true)
         press(KeyEvent.KEYCODE_BACK)
         waitForText(FakeRealDebrid.SERIES_FILENAME)
+    }
+
+    private companion object {
+        val BUNNY = mapOf(
+            "en" to ("The Big Rabbit" to "A peaceful rabbit settles scores."),
+            "nl" to ("Het Grote Konijn" to "Een vreedzaam konijn rekent af.")
+        )
     }
 }
