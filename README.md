@@ -59,7 +59,7 @@ Toolchain: AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21, JDK 21, compileSdk/targetSdk 
 | `codeql.yml` | CodeQL static security analysis (java-kotlin, security-extended) |
 | `sonarqube.yml` | JVM unit tests with coverage (incl. `ResourcesConsistencyTest` for the 8 languages), then SonarQube Community Build on a throwaway server: bugs, vulnerabilities, code smells, duplication, coverage; rules and thresholds in `.github/scripts/sonarqube.py` |
 | `security.yml` | gitleaks on the whole git history, OSV check of every shipped dependency, audit of the release APK (`.github/scripts/apk_audit.py`), then its first launch on an Android TV emulator (`.github/scripts/release_smoke.py`) |
-| `release.yml` | on tag `v*`: release APK, signed with `KEYSTORE_B64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` secrets when present; posters and summaries need the `TMDB_API_KEY` secret |
+| `release.yml` | on tag `v*`: release APK. Needs the `KEYSTORE_B64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` and `TMDB_API_KEY` secrets; stops if one is missing, if TMDB refuses its key, or if the APK is not signed with the permanent key |
 
 Each check runs once, on the pull request; a merge back from `main` to `develop` is not checked again. Merge only when green.
 

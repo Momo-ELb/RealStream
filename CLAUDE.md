@@ -430,6 +430,8 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
   Les endonymes du sélecteur de langue sont dans `AppLanguages.kt`, pas dans les ressources.
 - Signature release : `keystore.properties` en local, ou variables `KEYSTORE_FILE/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD`
   (secrets `KEYSTORE_B64` + mots de passe dans `release.yml`) ; sans rien, clé de debug (la CI compile toujours).
+  `release.yml` refuse de publier sans la clé permanente (empreinte dans `.github/scripts/apk_audit.py`) ou si TMDB refuse
+  `TMDB_API_KEY`. Une version = `versionCode`, `store/release-notes.md` et `changelog_content` dans les 8 langues.
 - Tests JVM (`./gradlew testDebugUnitTest`, avec `LANG=C.UTF-8`) :
   - Intégration : `RealDebridStackTest` (`core/data`) = vrai client HTTP + vraie base Room face à un faux Real-Debrid.
   - Base : `DatabaseMigrationTest`, `DatabaseRobustnessTest`. Monter `version` dans `RealStreamDatabase` exige une entrée
