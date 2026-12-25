@@ -214,7 +214,7 @@ private fun PlaybackEffects(player: ExoPlayer, viewModel: PlayerViewModel) {
         player.play()
         while (true) {
             delay(PROGRESS_TICK_MS)
-            saveProgress()
+            if (player.isPlaying) saveProgress() // en pause ou en arrière-plan, rien n'est regardé : la date de lecture ne bouge pas
         }
     }
 

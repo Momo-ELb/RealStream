@@ -2,6 +2,8 @@
 
 package be.streaming.realstream.e2e
 
+import android.content.Intent
+import android.media.tv.TvContract.WatchNextPrograms
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -19,6 +21,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
@@ -37,6 +40,7 @@ import javax.inject.Inject
  * 2. Fin d'un épisode : il est marqué « Vu », le suivant démarre tout seul.
  * 3. Télécommande : ← et → déplacent la lecture, OK met en pause, ↓ ouvre les pistes et le focus y reste.
  * 4. Vidéo injoignable : on peut réessayer à la télécommande, et c'est bien l'épisode en cours qui repart.
+ * 5. Ligne « Continuer à regarder » de l'accueil Android TV : la carte ouvre le film où il s'est arrêté.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -132,7 +136,46 @@ class PlayerE2ETest : E2ETest() {
         assertEquals(listOf(FakeRealDebrid.EPISODE_2_LINK), fake.requestedLinks)
     }
 
+    /** Le vrai fournisseur TV d'Android, qui refuse ce qu'une app n'a pas le droit de demander. */
+    @Test
+    fun startedFilm_hasACardOnTheTvHome_thatOpensItWhereItStopped() {
+        context.contentResolver.delete(WatchNextPrograms.CONTENT_URI, null, null)
+        open(FakeRealDebrid.MOVIE_FILENAME)
+        compose.onNodeWithText("Play", substring = true).performClick()
+        waitForPlayback()
+        onPlayer { it.seekTo(20_000) }
+        waitForPlayback(from = 20_500)
+        leavePlayer()
+
+        val (title, open) = waitForCard()
+        assertEquals("Big.Buck.Bunny.2008.1080p", title)
+
+        // L'app est ouverte sur la fiche du film
+        context.startActivity(open)
+        waitForPlayback(from = 20_500)
+
+        // L'app est fermée ; Retour ramène ensuite à son accueil
+        scenario?.close()
+        scenario = ActivityScenario.launch(open)
+        waitForPlayback(from = 20_500)
+        leavePlayer()
+        waitForText(FakeRealDebrid.SERIES_FILENAME)
+    }
+
     // ---------------------------------------------------------------------------------------------
+
+    /** Titre de la carte de l'app dans « Continuer à regarder », et ce que l'accueil du téléviseur ouvre quand on la choisit. */
+    private fun waitForCard(): Pair<String, Intent> {
+        val columns = arrayOf(WatchNextPrograms.COLUMN_TITLE, WatchNextPrograms.COLUMN_INTENT_URI)
+        var card: Pair<String, Intent>? = null
+        waitUntil("Aucune carte dans « Continuer à regarder »") {
+            card = context.contentResolver.query(WatchNextPrograms.CONTENT_URI, columns, null, null, null)?.use { cards ->
+                if (cards.moveToFirst()) cards.getString(0) to Intent.parseUri(cards.getString(1), Intent.URI_INTENT_SCHEME) else null
+            }
+            card != null
+        }
+        return checkNotNull(card)
+    }
 
     /** De l'accueil à la fiche de [filename]. */
     private fun open(filename: String) {

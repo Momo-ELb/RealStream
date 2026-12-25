@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
@@ -66,14 +65,13 @@ private val MX_PACKAGES = listOf("com.mxtech.videoplayer.pro", "com.mxtech.video
 
 @Composable
 fun AppNavigation(
-    modifier: Modifier = Modifier,
-    mainViewModel: MainViewModel = hiltViewModel(),
-    initialPlayLink: String? = null,
-    initialPlayTitle: String? = null
+    mainViewModel: MainViewModel,
+    modifier: Modifier = Modifier
 ) {
     val isAuthenticated by mainViewModel.isAuthenticated.collectAsStateWithLifecycle()
     val termsAccepted by mainViewModel.termsAccepted.collectAsStateWithLifecycle()
     val preferredPlayer by mainViewModel.preferredPlayer.collectAsStateWithLifecycle()
+    val playRequest by mainViewModel.playRequest.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -100,12 +98,6 @@ fun AppNavigation(
         if (!isAuthenticated && !consentShown) goToAuth()
     }
 
-    LaunchedEffect(isAuthenticated, initialPlayLink) {
-        if (isAuthenticated && initialPlayLink != null && initialPlayTitle != null) {
-            navController.navigate(Screen.Player.createRoute(initialPlayLink, initialPlayTitle))
-        }
-    }
-
     fun playExternal(link: String, title: String, torrentId: String, packages: List<String>, notInstalledMessage: String) {
         coroutineScope.launch {
             val streamUrl = mainViewModel.resolveStreamUrl(link)
@@ -121,14 +113,24 @@ fun AppNavigation(
         }
     }
 
-    fun playVideo(link: String, title: String, torrentId: String) {
-        when (preferredPlayer) {
+    fun playVideo(link: String, title: String, torrentId: String, player: PreferredPlayer = preferredPlayer) {
+        when (player) {
             PreferredPlayer.EXOPLAYER ->
                 navController.navigate(Screen.Player.createRoute(link, title, torrentId))
             PreferredPlayer.VLC ->
                 playExternal(link, title, torrentId, VLC_PACKAGES, vlcNotInstalled)
             PreferredPlayer.MX_PLAYER ->
                 playExternal(link, title, torrentId, MX_PACKAGES, mxNotInstalled)
+        }
+    }
+
+    // Carte de l'accueil du téléviseur : la vidéo s'ouvre au-dessus de notre accueil, quel que soit l'écran en cours.
+    LaunchedEffect(isAuthenticated, playRequest) {
+        val request = playRequest
+        if (isAuthenticated && request != null) {
+            mainViewModel.onPlayRequestHandled()
+            navController.popBackStack(Screen.Home.route, inclusive = false)
+            playVideo(request.video.fileLink, request.video.filename, request.video.torrentId, request.player)
         }
     }
 

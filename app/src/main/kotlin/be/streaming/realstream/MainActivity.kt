@@ -1,12 +1,14 @@
 package be.streaming.realstream
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -38,10 +40,12 @@ class MainActivity : ComponentActivity() {
         super.attachBaseContext(ctx)
     }
 
+    private val viewModel: MainViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val playLink  = intent?.getStringExtra(WatchNextManager.EXTRA_PLAY_LINK)
-        val playTitle = intent?.getStringExtra(WatchNextManager.EXTRA_PLAY_TITLE)
+        // Recréée (changement de langue, mémoire), l'activité garde son intent : la vidéo a déjà été ouverte.
+        if (savedInstanceState == null) openRequestedVideo(intent)
         // Sens de lecture suivant la langue choisie dans l'app (arabe = droite à gauche) : la fenêtre a été
         // créée avant que la locale forcée par attachBaseContext soit prise en compte par le DecorView.
         val rtl = TextUtils.getLayoutDirectionFromLocale(resources.configuration.locales[0]) == View.LAYOUT_DIRECTION_RTL
@@ -50,14 +54,24 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
             RealStreamTheme {
                 AppNavigation(
+                    mainViewModel = viewModel,
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background),
-                    initialPlayLink  = playLink,
-                    initialPlayTitle = playTitle
+                        .background(MaterialTheme.colorScheme.background)
                 )
             }
             }
         }
+    }
+
+    /** L'app était déjà ouverte. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openRequestedVideo(intent)
+    }
+
+    /** Carte de la ligne « Continuer à regarder » de l'accueil du téléviseur. */
+    private fun openRequestedVideo(intent: Intent) {
+        intent.getStringExtra(WatchNextManager.EXTRA_PLAY_LINK)?.let(viewModel::requestPlayback)
     }
 }

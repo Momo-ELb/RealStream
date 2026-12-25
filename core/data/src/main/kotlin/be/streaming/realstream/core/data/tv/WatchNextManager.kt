@@ -1,110 +1,148 @@
 package be.streaming.realstream.core.data.tv
 
 import android.annotation.SuppressLint
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.tvprovider.media.tv.TvContractCompat
+import androidx.tvprovider.media.tv.TvContractCompat.WatchNextPrograms
 import androidx.tvprovider.media.tv.WatchNextProgram
+import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.WatchHistory
+import be.streaming.realstream.core.domain.repository.MetadataRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private const val TAG = "WatchNextManager"
+
+// Seuils conseillés par Google : pas de carte pour une vidéo à peine ouverte.
+private const val STARTED_PERCENT = 3
+private const val STARTED_MS = 120_000L
+
 /**
- * Manages the Android TV "Watch Next" row integration.
- *
- * Writes or updates a [WatchNextProgram] entry in the system TV provider whenever
- * watch-history is saved, and removes it when the entry is deleted (e.g. video finished).
- *
- * Gracefully no-ops on non-TV / pre-O devices via an API-level guard and [runCatching].
+ * Ligne « Continuer à regarder » (Watch Next) de l'accueil Android TV : une carte par vidéo commencée, retirée quand elle
+ * est terminée ou oubliée. Sans accueil compatible (Android 7, certains téléviseurs), il ne se passe rien.
  */
 @Singleton
 class WatchNextManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val metadata: MetadataRepository
 ) {
 
-    /**
-     * Inserts or updates a Watch Next entry for [history].
-     * Matches on [WatchHistory.fileLink] used as the internal provider ID.
-     */
-    suspend fun upsert(history: WatchHistory) = withContext(Dispatchers.IO) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return@withContext
-        runCatching {
-            val existingId = findExistingId(history.fileLink)
-            val values = buildProgram(history).toContentValues()
-            if (existingId != null) {
-                context.contentResolver.update(
-                    TvContractCompat.buildWatchNextProgramUri(existingId),
-                    values, null, null
-                )
-            } else {
-                context.contentResolver.insert(
-                    TvContractCompat.WatchNextPrograms.CONTENT_URI,
-                    values
-                )
+    private val resolver get() = context.contentResolver
+
+    private class Card(val uri: Uri, val visible: Boolean)
+
+    /** Crée la carte de [history], ou y met la position à jour. */
+    suspend fun upsert(history: WatchHistory) = onTvHome {
+        val card = findCard(history.fileLink)
+        when {
+            card?.visible == true -> resolver.update(card.uri, position(history), null, null)
+            card != null || history.isStarted() -> {
+                // Carte retirée de la ligne par l'utilisateur, qui a ensuite repris la vidéo : Android en demande une nouvelle.
+                card?.let { resolver.delete(it.uri, null, null) }
+                resolver.insert(WatchNextPrograms.CONTENT_URI, newCard(history).toContentValues())
+            }
+        }
+    }
+
+    /** Retire la carte de [fileLink], s'il y en a une. */
+    suspend fun remove(fileLink: String) = onTvHome {
+        findCard(fileLink)?.let { resolver.delete(it.uri, null, null) }
+    }
+
+    /** La ligne est un plus : son échec ne doit pas empêcher d'enregistrer la position de lecture. */
+    private suspend fun onTvHome(change: suspend () -> Unit) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        withContext(Dispatchers.IO) {
+            try {
+                change()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Ligne « Continuer à regarder » non mise à jour", e)
             }
         }
     }
 
     /**
-     * Removes the Watch Next entry whose internal provider ID matches [fileLink].
-     * Safe to call when no entry exists.
+     * Carte de [fileLink]. Le système refuse toute condition dans la requête d'une app (SecurityException), mais ne lui
+     * rend que ses propres cartes : on cherche donc parmi elles.
      */
-    suspend fun remove(fileLink: String) = withContext(Dispatchers.IO) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return@withContext
-        runCatching {
-            val id = findExistingId(fileLink) ?: return@runCatching
-            context.contentResolver.delete(
-                TvContractCompat.buildWatchNextProgramUri(id),
-                null, null
-            )
+    private fun findCard(fileLink: String): Card? {
+        val columns = arrayOf(
+            WatchNextPrograms._ID, WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID, WatchNextPrograms.COLUMN_BROWSABLE
+        )
+        return resolver.query(WatchNextPrograms.CONTENT_URI, columns, null, null, null)?.use { cursor ->
+            while (cursor.moveToNext()) {
+                if (cursor.getString(1) == fileLink) {
+                    return@use Card(TvContractCompat.buildWatchNextProgramUri(cursor.getLong(0)), visible = cursor.getInt(2) != 0)
+                }
+            }
+            null
         }
     }
 
-    /** Returns the row ID of an existing Watch Next entry for [fileLink], or null. */
-    private fun findExistingId(fileLink: String): Long? {
-        val cursor = context.contentResolver.query(
-            TvContractCompat.WatchNextPrograms.CONTENT_URI,
-            arrayOf(TvContractCompat.WatchNextPrograms._ID),
-            "${TvContractCompat.WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID} = ?",
-            arrayOf(fileLink),
-            null
-        ) ?: return null
-        return cursor.use { if (it.moveToFirst()) it.getLong(0) else null }
+    private fun WatchHistory.isStarted() = progressPercent >= STARTED_PERCENT || positionMs >= STARTED_MS
+
+    private fun position(history: WatchHistory) = ContentValues().apply {
+        put(WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS, history.positionMs.toCardMillis())
+        put(WatchNextPrograms.COLUMN_DURATION_MILLIS, history.durationMs.toCardMillis())
+        put(WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS, history.watchedAt)
     }
 
     /**
-     * Builds a [WatchNextProgram] from [WatchHistory] fields.
+     * Carte complète, avec le titre et l'image de TMDB s'ils sont connus.
      *
      * `RestrictedApi` : les setters de `WatchNextProgram.Builder` sont hérités de `BasePreviewProgram.Builder`,
      * annoté `@RestrictTo(LIBRARY_GROUP)` dans androidx.tvprovider 1.1.0 ; c'est l'API publique documentée
      * par Google pour la ligne « Watch Next » (faux positif connu de lint).
      */
     @SuppressLint("RestrictedApi")
-    private fun buildProgram(history: WatchHistory): WatchNextProgram {
-        val launchIntent = context.packageManager
-            .getLaunchIntentForPackage(context.packageName)
-            ?.apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                putExtra(EXTRA_PLAY_LINK, history.fileLink)
-                putExtra(EXTRA_PLAY_TITLE, history.filename)
-            }
+    private suspend fun newCard(history: WatchHistory): WatchNextProgram {
+        val media = metadata.resolveMetadata(history.filename).getOrNull()
+        val portrait = media?.posterUrl.takeIf { media?.backdropUrl == null }
+        val wide = media?.backdropUrl ?: "android.resource://${context.packageName}/${context.applicationInfo.banner}"
         return WatchNextProgram.Builder()
-            .setTitle(history.filename.substringBeforeLast("."))
-            .setInternalProviderId(history.fileLink)
-            .setWatchNextType(TvContractCompat.WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE)
+            .setWatchNextType(WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE)
             .setLastEngagementTimeUtcMillis(history.watchedAt)
-            .setLastPlaybackPositionMillis(history.positionMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
-            .setDurationMillis(history.durationMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
-            .apply { launchIntent?.let { setIntent(it) } }
+            .setLastPlaybackPositionMillis(history.positionMs.toCardMillis())
+            .setDurationMillis(history.durationMs.toCardMillis())
+            .setInternalProviderId(history.fileLink)
+            .setTitle(media?.title ?: history.filename.substringBeforeLast("."))
+            .setDescription(media?.overview)
+            .setPosterArtUri(Uri.parse(portrait ?: wide))
+            .setPosterArtAspectRatio(if (portrait != null) WatchNextPrograms.ASPECT_RATIO_2_3 else WatchNextPrograms.ASPECT_RATIO_16_9)
+            .setType(if (media is MediaMetadata.TvShow) WatchNextPrograms.TYPE_TV_EPISODE else WatchNextPrograms.TYPE_MOVIE)
+            .apply {
+                if (media is MediaMetadata.TvShow) {
+                    media.seasonNumber?.let { setSeasonNumber(it) }
+                    media.episodeNumber?.let { setEpisodeNumber(it) }
+                    media.episodeTitle?.let { setEpisodeTitle(it) }
+                }
+                playIntent(history.fileLink)?.let { setIntent(it) }
+            }
             .build()
     }
 
+    /**
+     * Ouvre l'app sur la vidéo. `getLaunchIntentForPackage` ne trouve rien : l'app n'est déclarée que pour l'accueil TV.
+     * Le lien suffit, MainActivity retrouve le reste dans l'historique.
+     */
+    private fun playIntent(fileLink: String): Intent? =
+        context.packageManager.getLeanbackLaunchIntentForPackage(context.packageName)?.putExtra(EXTRA_PLAY_LINK, fileLink)
+
+    private fun Long.toCardMillis(): Int = coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
     companion object {
-        const val EXTRA_PLAY_LINK  = "extra_play_link"
-        const val EXTRA_PLAY_TITLE = "extra_play_title"
+        /** Lien de la vidéo à ouvrir, dans l'intent d'une carte. */
+        const val EXTRA_PLAY_LINK = "extra_play_link"
     }
 }
