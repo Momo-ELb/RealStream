@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
 import androidx.paging.filter
-import androidx.paging.map
 import be.streaming.realstream.core.domain.model.Favorite
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.TorrentSort
@@ -24,11 +23,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -38,8 +38,9 @@ import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 private const val TAG = "TorrentsViewModel"
+private const val SEARCH_DEBOUNCE_MS = 300L
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
 class TorrentsViewModel @Inject constructor(
     getTorrents: GetTorrentsUseCase,
@@ -58,14 +59,15 @@ class TorrentsViewModel @Inject constructor(
     val sortOrder: StateFlow<TorrentSort> = _sortOrder.asStateFlow()
     fun setSortOrder(sort: TorrentSort) { _sortOrder.value = sort }
 
-    val torrentsPager = combine(_searchQuery, _sortOrder) { query, sort -> Pair(query, sort) }
-        .flatMapLatest { (query, sort) ->
-            getTorrents(sort).map { pagingData ->
-                if (query.isBlank()) pagingData
-                else pagingData.filter { it.filename.contains(query, ignoreCase = true) }
-            }
-        }
-        .cachedIn(viewModelScope)
+    /** Liste de Real-Debrid : redemandée quand le tri change, pas à chaque lettre tapée dans la recherche. */
+    private val allTorrents = _sortOrder.flatMapLatest { getTorrents(it) }.cachedIn(viewModelScope)
+
+    val torrentsPager = combine(
+        allTorrents,
+        _searchQuery.debounce { if (it.isBlank()) 0L else SEARCH_DEBOUNCE_MS }
+    ) { torrents, query ->
+        if (query.isBlank()) torrents else torrents.filter { it.filename.contains(query.trim(), ignoreCase = true) }
+    }.cachedIn(viewModelScope)
 
     fun setSearchQuery(query: String) { _searchQuery.value = query }
 
@@ -90,13 +92,14 @@ class TorrentsViewModel @Inject constructor(
     private val _watchProgress = MutableStateFlow<Map<String, Int>>(emptyMap())
     val watchProgress: StateFlow<Map<String, Int>> = _watchProgress.asStateFlow()
 
-    /** Suit la base : la liste est à jour au retour du lecteur. */
-    val continueWatching: StateFlow<List<WatchHistory>> = watchHistoryRepository.observeRecentInProgress()
+    /** Suit la base : la liste est à jour au retour du lecteur. Nulle tant que la base n'est pas lue. */
+    val continueWatching: StateFlow<List<WatchHistory>?> = watchHistoryRepository.observeRecentInProgress()
         .onEach { items -> items.forEach { requestMetadata(it.filename) } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val favorites: StateFlow<List<Favorite>> = favoriteRepository.observeFavorites()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** Nulle tant que la base n'est pas lue. */
+    val favorites: StateFlow<List<Favorite>?> = favoriteRepository.observeFavorites()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val favoriteIds: StateFlow<Set<String>> = favoriteRepository.observeFavoriteIds()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())

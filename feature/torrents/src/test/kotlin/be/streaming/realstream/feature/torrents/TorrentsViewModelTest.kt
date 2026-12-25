@@ -1,6 +1,9 @@
 package be.streaming.realstream.feature.torrents
 
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.PagingData
+import androidx.paging.testing.asSnapshot
 import app.cash.turbine.test
 import be.streaming.realstream.core.domain.model.ApiException
 import be.streaming.realstream.core.domain.model.Torrent
@@ -23,6 +26,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -70,7 +74,7 @@ class TorrentsViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        every { getTorrents() } returns flowOf(PagingData.empty())
+        every { getTorrents(any()) } returns flowOf(PagingData.empty())
         coEvery { torrentRepository.getUserInfo() } returns Result.success(Triple("testuser", "test@test.com", "premium"))
         coEvery { torrentRepository.checkDownloads() } returns Result.success(0)
         every { favoriteRepository.observeFavorites() } returns flowOf(emptyList())
@@ -244,6 +248,31 @@ class TorrentsViewModelTest {
         }
     }
 
+    /** Chaque lettre tapée redemandait toute la liste à Real-Debrid. */
+    @Test
+    fun `searching filters the list without asking for it again`() = runTest {
+        val loaded = LoadState.NotLoading(endOfPaginationReached = true).let { LoadStates(it, it, it) }
+        val films = listOf("Matrix.mkv", "Batman.mkv", "The.Batman.mkv").map { fakeTorrent.copy(id = it, filename = it) }
+        val requests = mutableListOf<TorrentSort>()
+        every { getTorrents(any()) } answers {
+            requests += firstArg<TorrentSort>()
+            flowOf(PagingData.from(films, loaded))
+        }
+        viewModel = createViewModel()
+        fun shown() = async { viewModel.torrentsPager.asSnapshot().map { it.filename } }
+
+        assertEquals(listOf("Matrix.mkv", "Batman.mkv", "The.Batman.mkv"), shown().await())
+        "batman ".indices.forEach { viewModel.setSearchQuery("batman ".take(it + 1)) }
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf("Batman.mkv", "The.Batman.mkv"), shown().await())
+        assertEquals(listOf(TorrentSort.DATE_DESC), requests)
+
+        viewModel.setSortOrder(TorrentSort.NAME_ASC)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals("La recherche reste en place", listOf("Batman.mkv", "The.Batman.mkv"), shown().await())
+        assertEquals(listOf(TorrentSort.DATE_DESC, TorrentSort.NAME_ASC), requests)
+    }
+
     @Test
     fun `requestWatchProgress ignores finished episodes`() = runTest {
         coEvery { watchHistoryRepository.get("https://link1") } returns progress("https://link1", percent = 100)
@@ -273,10 +302,10 @@ class TorrentsViewModelTest {
         viewModel = createViewModel()
 
         viewModel.continueWatching.test {
-            assertEquals(emptyList<WatchHistory>(), awaitItem())
+            assertNull("Pas encore lue", awaitItem())
             inProgress.value = listOf(progress("https://link1", percent = 42)) // on revient du lecteur
             testDispatcher.scheduler.advanceUntilIdle()
-            assertEquals(listOf("https://link1"), awaitItem().map { it.fileLink })
+            assertEquals(listOf("https://link1"), awaitItem()?.map { it.fileLink })
             cancelAndIgnoreRemainingEvents()
         }
         coVerify { metadataRepository.resolveMetadata("film.mkv") }

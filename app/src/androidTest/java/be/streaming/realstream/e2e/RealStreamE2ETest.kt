@@ -211,6 +211,8 @@ class RealStreamE2ETest : E2ETest() {
         waitForText("Play", substring = true)
         press(KeyEvent.KEYCODE_BACK)
         waitForText(FakeRealDebrid.SERIES_FILENAME)
+        // Le focus revient sur le film qu'on vient de quitter
+        compose.waitUntil(5_000) { compose.onAllNodes(movieFocused).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private companion object {

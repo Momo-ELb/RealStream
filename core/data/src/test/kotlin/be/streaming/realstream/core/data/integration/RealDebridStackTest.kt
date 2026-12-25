@@ -39,6 +39,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 
 /**
  * Intégration de la couche données : vrai client HTTP (OkHttp, AuthInterceptor, Retrofit, Gson), vraie base Room et
@@ -226,6 +227,17 @@ class RealDebridStackTest {
     fun `a non video file in a full page does not hide the next pages`() = runTest {
         serveTorrents((1..320).map { if (it == 10) torrentJson(it, "Notice.pdf") else torrentJson(it) })
         assertEquals((1..320).filter { it != 10 }.map { "T$it" }, allTorrentIds())
+    }
+
+    /** Triées une à une, les pages donnaient « A…Z » puis de nouveau « A…Z ». */
+    @Test
+    fun `sorting applies to the whole list, not page by page`() = runTest {
+        val shuffled = (1..1_200).shuffled(Random(7))
+        serveTorrents(shuffled.map { torrentJson(it, "Film.%04d.mkv".format(it)) })
+        suspend fun sorted(sort: TorrentSort) = torrents.getTorrents(sort).asSnapshot().map { it.id }
+
+        assertEquals((1..1_200).map { "T$it" }, sorted(TorrentSort.NAME_ASC))
+        assertEquals((1_200 downTo 1).map { "T$it" }, sorted(TorrentSort.SIZE_DESC))
     }
 
     @Test

@@ -2,6 +2,10 @@ package be.streaming.realstream.ux
 
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,6 +22,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import be.streaming.realstream.core.domain.model.ApiException
 import be.streaming.realstream.core.domain.model.DeviceCode
@@ -58,6 +64,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -201,6 +208,28 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
         assertUsable("Accueil")
     }
 
+    @Test
+    fun `the first card has the focus, and gets it back after a detail page`() {
+        val films = (1..12).map { "Film.%02d.mkv".format(it) }
+        val viewModel = homeViewModel(torrents = films, favorites = emptyList())
+        var onHome by mutableStateOf(true)
+        show {
+            val screens = rememberSaveableStateHolder() // ce que fait la navigation de l'app
+            if (onHome) screens.SaveableStateProvider("home") {
+                HomeScreen({ onHome = false }, onContinueWatching = { _, _, _ -> }, onOpenSettings = {}, viewModel = viewModel)
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(films.first()).assertIsFocused()
+
+        pressUntilFocused(Key.DirectionDown, films[5]) // 5 cartes par rangée
+        press(Key.DirectionCenter)
+        assertFalse("La fiche ne s'ouvre pas", onHome)
+        compose.runOnIdle { onHome = true }
+        compose.waitForIdle()
+        compose.onNodeWithText(films[5]).assertIsFocused()
+    }
+
     // ── Fiche d'une série ──────────────────────────────────────────────────────────────────────
 
     @Test
@@ -219,11 +248,19 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
         assertEquals(1, pressUntilFocused(Key.DirectionUp, string(TorrentsR.string.detail_play_episode, "S01E01")))
     }
 
-    private fun homeViewModel(detail: Torrent? = null): TorrentsViewModel {
-        val longName = "Un.Titre.De.Film.Vraiment.Tres.Long.Qui.Deborde.De.La.Carte.2024.MULTI.2160p.UHD.BluRay.mkv"
-        val torrents = mockk<TorrentRepository> {
+    private fun homeViewModel(
+        torrents: List<String> = listOf(LONG_NAME),
+        favorites: List<String> = listOf(LONG_NAME),
+        detail: Torrent? = null
+    ): TorrentsViewModel {
+        val repository = mockk<TorrentRepository> {
             every { getTorrents(any()) } returns flowOf(
-                PagingData.from(listOf(Torrent("T1", "h", longName, 1, TorrentStatus.DOWNLOADED, 100, 0, 0, "2026-01-01", listOf("l"))))
+                PagingData.from(
+                    torrents.mapIndexed { index, name ->
+                        Torrent("T${index + 1}", "h", name, 1, TorrentStatus.DOWNLOADED, 100, 0, 0, "2026-01-01", listOf("l"))
+                    },
+                    LOADED // sans cet état, l'accueil resterait sur « Chargement »
+                )
             )
             coEvery { getUserInfo() } returns Result.success(Triple("mohamed", "m@example.com", "premium"))
             coEvery { checkDownloads() } returns Result.success(0)
@@ -233,14 +270,14 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
             every { observeRecentInProgress() } returns flowOf(emptyList())
             coEvery { this@mockk.get(any()) } returns null
         }
-        val favorites = mockk<FavoriteRepository> {
-            every { observeFavorites() } returns flowOf(listOf(Favorite("T1", longName, 1)))
-            every { observeFavoriteIds() } returns flowOf(setOf("T1"))
+        val favoriteRepository = mockk<FavoriteRepository> {
+            every { observeFavorites() } returns flowOf(favorites.mapIndexed { index, name -> Favorite("T${index + 1}", name, 1) })
+            every { observeFavoriteIds() } returns flowOf(favorites.indices.map { "T${it + 1}" }.toSet())
         }
         val metadata = mockk<MetadataRepository> { coEvery { resolveMetadata(any()) } returns Result.success(null) }
         val preferences = mockk<PlayerPreferenceRepository> { every { getLanguage() } returns flowOf("system") }
         return TorrentsViewModel(
-            GetTorrentsUseCase(torrents), GetTorrentInfoUseCase(torrents), torrents, metadata, history, favorites, preferences
+            GetTorrentsUseCase(repository), GetTorrentInfoUseCase(repository), repository, metadata, history, favoriteRepository, preferences
         )
     }
 
@@ -276,6 +313,10 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
     }
 
     companion object {
+        private const val LONG_NAME =
+            "Un.Titre.De.Film.Vraiment.Tres.Long.Qui.Deborde.De.La.Carte.2024.MULTI.2160p.UHD.BluRay.mkv"
+        private val LOADED = LoadState.NotLoading(endOfPaginationReached = true).let { LoadStates(it, it, it) }
+
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun languages(): List<Array<Any>> = LANGUAGES.map { arrayOf(it) }

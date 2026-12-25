@@ -10,9 +10,14 @@ import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.TorrentSort
 import be.streaming.realstream.core.domain.model.TorrentStatus
 import be.streaming.realstream.core.network.api.RealDebridApiService
+import be.streaming.realstream.core.network.dto.TorrentDto
+import kotlinx.coroutines.CancellationException
 
 private const val TAG = "TorrentPagingSource"
 private const val FIRST_PAGE = 1
+
+/** Pour les tris qui demandent toute la liste ; Real-Debrid accepte jusqu'à 5000. */
+private const val WHOLE_LIST_PAGE_SIZE = 1000
 
 private val NON_VIDEO_EXTENSIONS = setOf(
     "pdf", "epub", "mobi", "azw", "djvu",
@@ -41,64 +46,65 @@ class TorrentPagingSource(
     override fun getRefreshKey(state: PagingState<Int, Torrent>): Int? =
         state.anchorPosition?.let { state.closestPageToPosition(it)?.prevKey?.plus(1) }
 
-    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Torrent> {
-        val page = params.key ?: FIRST_PAGE
-        Log.d(TAG, "load(page=$page, limit=${params.loadSize})")
-        return try {
-            val response = api.getTorrents(page = page, limit = params.loadSize)
-            Log.d(TAG, "/torrents → HTTP ${response.code()}")
-
-            if (!response.isSuccessful) {
-                val error = ApiException(response.code(), response.errorBody()?.string())
-                Log.w(TAG, "Erreur de /torrents : ${error.message}")
-                return LoadResult.Error(error)
-            }
-
-            // 204 = vraiment 0 torrent sur ce compte (à ne plus confondre avec le bug offset=0)
-            if (response.code() == 204) {
-                Log.d(TAG, "204 No Content — fin de pagination (page=$page)")
-                return LoadResult.Page(emptyList(), prevKey = null, nextKey = null)
-            }
-
-            val dtos = response.body() ?: emptyList()
-            Log.d(TAG, "Reçu ${dtos.size} torrents (page=$page)")
-
-            val torrents = dtos
-                .filter { it.status.uppercase() == "DOWNLOADED" }
-                .filter { isLikelyVideoTorrent(it.filename) }
-                .map { dto ->
-                    Torrent(
-                        id = dto.id,
-                        hash = dto.hash,
-                        filename = dto.filename,
-                        bytes = dto.bytes,
-                        status = runCatching { TorrentStatus.valueOf(dto.status.uppercase()) }
-                            .getOrDefault(TorrentStatus.ERROR),
-                        progress = dto.progress,
-                        seeders = dto.seeders,
-                        speed = dto.speed,
-                        added = dto.added,
-                        links = dto.links
-                    )
-                }
-            val sorted = when (sort) {
-                TorrentSort.DATE_DESC -> torrents  // ordre API = newest first
-                TorrentSort.NAME_ASC  -> torrents.sortedBy { it.filename.lowercase() }
-                TorrentSort.SIZE_DESC -> torrents.sortedByDescending { it.bytes }
-            }
-            dao.insertAll(sorted.map { it.toEntity() })
-
-            // Page partielle (< loadSize) = la dernière. On compte ce que l'API a renvoyé, pas ce qui reste
-            // après filtrage : un seul PDF dans une page pleine cachait sinon toutes les pages suivantes.
-            val nextKey = if (dtos.size < params.loadSize) null else page + 1
-            LoadResult.Page(
-                data = sorted,
-                prevKey = if (page == FIRST_PAGE) null else page - 1,
-                nextKey = nextKey
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Exception pendant load", e)
-            LoadResult.Error(e)
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Torrent> = try {
+        when (sort) {
+            TorrentSort.DATE_DESC -> loadPage(params.key ?: FIRST_PAGE, params.loadSize)
+            TorrentSort.NAME_ASC -> loadWholeList { videos -> videos.sortedBy { it.filename.lowercase() } }
+            TorrentSort.SIZE_DESC -> loadWholeList { videos -> videos.sortedByDescending { it.bytes } }
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Exception pendant load", e)
+        LoadResult.Error(e)
     }
+
+    /** Real-Debrid donne sa liste du plus récent au plus ancien : une page suffit pour commencer à afficher. */
+    private suspend fun loadPage(page: Int, size: Int): LoadResult<Int, Torrent> {
+        val received = fetch(page, size)
+        return LoadResult.Page(
+            data = received.toVideos().also { store(it) },
+            prevKey = if (page == FIRST_PAGE) null else page - 1,
+            // Page partielle = la dernière. On compte ce que l'API a renvoyé, pas ce qui reste après filtrage :
+            // un seul PDF dans une page pleine cachait sinon toutes les pages suivantes.
+            nextKey = if (received.size < size) null else page + 1
+        )
+    }
+
+    /** Les autres tris portent sur toute la liste : triées une à une, les pages se suivraient sans ordre entre elles. */
+    private suspend fun loadWholeList(sorted: (List<Torrent>) -> List<Torrent>): LoadResult<Int, Torrent> {
+        val all = mutableListOf<TorrentDto>()
+        var page = FIRST_PAGE
+        do {
+            val received = fetch(page++, WHOLE_LIST_PAGE_SIZE)
+            all += received
+        } while (received.size == WHOLE_LIST_PAGE_SIZE)
+        return LoadResult.Page(data = sorted(all.toVideos()).also { store(it) }, prevKey = null, nextKey = null)
+    }
+
+    /** Une page de la liste ; vide après la dernière (Real-Debrid répond alors 204, sans corps). */
+    private suspend fun fetch(page: Int, limit: Int): List<TorrentDto> {
+        val response = api.getTorrents(page = page, limit = limit)
+        Log.d(TAG, "/torrents page=$page limit=$limit → HTTP ${response.code()}, ${response.body()?.size ?: 0} torrents")
+        if (!response.isSuccessful) throw ApiException(response.code(), response.errorBody()?.string())
+        return response.body().orEmpty()
+    }
+
+    private suspend fun store(torrents: List<Torrent>) = dao.insertAll(torrents.map { it.toEntity() })
+
+    private fun List<TorrentDto>.toVideos(): List<Torrent> =
+        filter { it.status.equals("downloaded", ignoreCase = true) && isLikelyVideoTorrent(it.filename) }.map { dto ->
+            Torrent(
+                id = dto.id,
+                hash = dto.hash,
+                filename = dto.filename,
+                bytes = dto.bytes,
+                status = TorrentStatus.DOWNLOADED,
+                progress = dto.progress,
+                seeders = dto.seeders,
+                speed = dto.speed,
+                added = dto.added,
+                links = dto.links
+            )
+        }
 }
