@@ -56,10 +56,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.TextButton
+import be.streaming.realstream.core.designsystem.component.ChoiceDialog
+import be.streaming.realstream.core.designsystem.component.DialogAction
 import be.streaming.realstream.core.designsystem.component.ErrorScreen
 import be.streaming.realstream.core.designsystem.component.FocusableCard
 import be.streaming.realstream.core.designsystem.component.PosterImage
@@ -469,20 +469,11 @@ private fun ContinueWatchingCard(
     var showMenu by remember { mutableStateOf(false) }
 
     if (showMenu) {
-        AlertDialog(
-            onDismissRequest = { showMenu = false },
-            title = { Text(metadata?.title ?: watchHistory.filename) },
-            text = null,
-            confirmButton = {
-                TextButton(onClick = { showMenu = false; onClick() }) {
-                    Text(stringResource(R.string.home_continue_item))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showMenu = false; onDelete() }) {
-                    Text(stringResource(R.string.home_remove_from_list))
-                }
-            }
+        ChoiceDialog(
+            title = metadata?.title ?: watchHistory.filename,
+            safe = DialogAction(stringResource(R.string.home_continue_item)) { showMenu = false; onClick() },
+            other = DialogAction(stringResource(R.string.home_remove_from_list)) { showMenu = false; onDelete() },
+            onDismiss = { showMenu = false }
         )
     }
 

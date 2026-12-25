@@ -1,6 +1,9 @@
 package be.streaming.realstream.ux
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -9,8 +12,11 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import be.streaming.realstream.core.domain.model.ApiException
@@ -18,6 +24,7 @@ import be.streaming.realstream.core.domain.model.DeviceCode
 import be.streaming.realstream.core.domain.model.Favorite
 import be.streaming.realstream.core.domain.model.PreferredPlayer
 import be.streaming.realstream.core.domain.model.Torrent
+import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.TorrentStatus
 import be.streaming.realstream.core.domain.model.User
 import be.streaming.realstream.core.domain.repository.AuthRepository
@@ -43,6 +50,7 @@ import be.streaming.realstream.feature.torrents.HomeScreen
 import be.streaming.realstream.feature.torrents.LegalConsentScreen
 import be.streaming.realstream.feature.torrents.SettingsScreen
 import be.streaming.realstream.feature.torrents.SettingsViewModel
+import be.streaming.realstream.feature.torrents.TorrentDetailScreen
 import be.streaming.realstream.feature.torrents.TorrentsViewModel
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -50,6 +58,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -115,10 +124,60 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
         assertUsable("Connexion")
     }
 
+    @Test
+    fun `leaving the login asks first, with the focus on staying`() {
+        val auth = mockk<AuthRepository> {
+            coEvery { getDeviceCode() } returns
+                Result.success(DeviceCode("device", "ABCD1234", "https://real-debrid.com/device", 600, 5))
+            coEvery { pollToken(any()) } returns Result.failure(IllegalStateException("authorization_pending"))
+        }
+        val viewModel = AuthViewModel(GetDeviceCodeUseCase(auth), PollAuthTokenUseCase(auth))
+        lateinit var back: OnBackPressedDispatcher
+        compose.mainClock.autoAdvance = false
+        show {
+            back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+            AuthScreen(onAuthenticated = {}, viewModel = viewModel)
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+
+        compose.runOnUiThread { back.onBackPressed() }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText(string(AuthR.string.auth_cancel_continue)).assertIsDisplayed().assertIsFocused()
+        assertUsable("Quitter la connexion")
+        press(Key.DirectionCenter)
+        compose.mainClock.advanceTimeBy(1_000)
+
+        compose.onNodeWithText(string(AuthR.string.auth_cancel_continue)).assertDoesNotExist()
+        compose.onNodeWithText("ABCD1234").assertIsDisplayed()
+    }
+
     // ── Réglages ───────────────────────────────────────────────────────────────────────────────
 
     @Test
+    fun `legal notices can be read to the end with the remote only`() {
+        show { SettingsScreen(onBack = {}, onLogout = {}, viewModel = settingsViewModel()) }
+        compose.waitForIdle()
+        compose.onNodeWithText(string(TorrentsR.string.settings_legal)).performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onAllNodesWithText("{red}", substring = true).assertCountEquals(0)
+        assertUsable("Mentions légales des réglages")
+        val close = string(TorrentsR.string.dialog_close)
+        assertTrue("Le texte ne défile pas", pressUntilFocused(Key.DirectionDown, close) > 1)
+        press(Key.DirectionCenter)
+        compose.onNodeWithText(close).assertDoesNotExist()
+    }
+
+    @Test
     fun `settings are readable and every action has a name`() {
+        show { SettingsScreen(onBack = {}, onLogout = {}, viewModel = settingsViewModel()) }
+        compose.waitForIdle()
+
+        compose.onNodeWithText(string(TorrentsR.string.settings_title)).assertIsDisplayed()
+        assertUsable("Réglages")
+    }
+
+    private fun settingsViewModel(): SettingsViewModel {
         val streams = mockk<StreamRepository> {
             coEvery { getUser() } returns
                 Result.success(User(1, "mohamed", "m@example.com", "premium", 1, "2030-01-01T00:00:00.000Z", null))
@@ -127,12 +186,7 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
             every { getPreferredPlayer() } returns flowOf(PreferredPlayer.EXOPLAYER)
             every { getLanguage() } returns flowOf("system")
         }
-        val viewModel = SettingsViewModel(mockk(), streams, preferences)
-        show { SettingsScreen(onBack = {}, onLogout = {}, viewModel = viewModel) }
-        compose.waitForIdle()
-
-        compose.onNodeWithText(string(TorrentsR.string.settings_title)).assertIsDisplayed()
-        assertUsable("Réglages")
+        return SettingsViewModel(mockk(), streams, preferences)
     }
 
     // ── Accueil ────────────────────────────────────────────────────────────────────────────────
@@ -147,7 +201,25 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
         assertUsable("Accueil")
     }
 
-    private fun homeViewModel(): TorrentsViewModel {
+    // ── Fiche d'une série ──────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `episodes are browsed one by one with the remote`() {
+        val files = (1..12).map { TorrentFile(it, "/Serie.S01E%02d.mkv".format(it), 1_000_000_000L, selected = true) }
+        val series = Torrent("T2", "h", "Serie.S01", 1, TorrentStatus.DOWNLOADED, 100, 0, 0, "2026-01-01", files.map { "l${it.id}" }, files)
+        val viewModel = homeViewModel(detail = series)
+        show { TorrentDetailScreen(torrentId = "T2", onPlayFile = { _, _, _ -> }, onBack = {}, viewModel = viewModel) }
+        compose.waitForIdle()
+        assertUsable("Fiche d'une série")
+
+        assertEquals("Du bouton Lire au premier épisode", 1, pressUntilFocused(Key.DirectionDown, "Serie.S01E01.mkv"))
+        assertEquals(6, pressUntilFocused(Key.DirectionDown, "Serie.S01E07.mkv"))
+        assertEquals("↑ saute des épisodes", 1, pressUntilFocused(Key.DirectionUp, "Serie.S01E06.mkv"))
+        assertEquals(5, pressUntilFocused(Key.DirectionUp, "Serie.S01E01.mkv"))
+        assertEquals(1, pressUntilFocused(Key.DirectionUp, string(TorrentsR.string.detail_play_episode, "S01E01")))
+    }
+
+    private fun homeViewModel(detail: Torrent? = null): TorrentsViewModel {
         val longName = "Un.Titre.De.Film.Vraiment.Tres.Long.Qui.Deborde.De.La.Carte.2024.MULTI.2160p.UHD.BluRay.mkv"
         val torrents = mockk<TorrentRepository> {
             every { getTorrents(any()) } returns flowOf(
@@ -155,6 +227,7 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
             )
             coEvery { getUserInfo() } returns Result.success(Triple("mohamed", "m@example.com", "premium"))
             coEvery { checkDownloads() } returns Result.success(0)
+            detail?.let { coEvery { getTorrentInfo(it.id) } returns Result.success(it) }
         }
         val history = mockk<WatchHistoryRepository>(relaxed = true) {
             every { observeRecentInProgress() } returns flowOf(emptyList())

@@ -266,12 +266,13 @@ private fun DetailSuccessLayout(
                     contentPadding = PaddingValues(bottom = 32.dp)
                 ) {
                     itemsIndexed(videos) { index, video ->
+                        // Seul le premier remonte au bouton : ailleurs, ↑ va à l'épisode précédent.
                         val itemModifier = if (index == 0) {
                             Modifier
                                 .focusRequester(firstEpisodeFocus)
                                 .focusProperties { up = primaryButtonFocus }
                         } else {
-                            Modifier.focusProperties { up = primaryButtonFocus }
+                            Modifier
                         }
                         EpisodeRow(
                             file = video.file,

@@ -9,9 +9,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextLayoutResult
@@ -43,9 +45,20 @@ abstract class TvScreenTest(protected val language: String) {
     protected fun string(id: Int, vararg args: Any): String =
         ApplicationProvider.getApplicationContext<Application>().getString(id, *args)
 
+    /** Appuie sur [key] ; la touche va à la fenêtre du dessus, donc au dialogue s'il y en a un. */
     protected fun press(key: Key) {
-        compose.onAllNodes(isRoot()).onFirst().performKeyInput { pressKey(key) }
+        compose.onAllNodes(isRoot()).onLast().performKeyInput { pressKey(key) }
         compose.waitForIdle()
+    }
+
+    /** Appuie sur [key] jusqu'à ce que [text] ait le focus ; renvoie le nombre d'appuis. */
+    protected fun pressUntilFocused(key: Key, text: String): Int {
+        var presses = 0
+        while (compose.onAllNodes(hasText(text) and isFocused()).fetchSemanticsNodes().isEmpty()) {
+            press(key)
+            check(++presses < 100) { "« $text » n'est jamais atteint à la télécommande" }
+        }
+        return presses
     }
 
     /** Règles communes à tous les écrans ; [screen] sert au message d'erreur. */
