@@ -8,6 +8,7 @@ import be.streaming.realstream.core.network.dto.TorrentDto
 import be.streaming.realstream.core.network.dto.TorrentInfoDto
 import be.streaming.realstream.core.network.dto.UnrestrictedLinkDto
 import be.streaming.realstream.core.network.dto.UserDto
+import retrofit2.Call
 import retrofit2.Response
 import retrofit2.http.Field
 import retrofit2.http.FormUrlEncoded
@@ -45,14 +46,15 @@ interface RealDebridApiService {
         @Field("grant_type") grantType: String = DEVICE_GRANT_TYPE
     ): Response<TokenDto>
 
+    // Appel bloquant : il part de l'intercepteur, donc d'un fil OkHttp déjà occupé par l'appel refusé.
     @FormUrlEncoded
     @POST("oauth/v2/token")
-    suspend fun refreshToken(
+    fun refreshToken(
         @Field("client_id") clientId: String,
         @Field("client_secret") clientSecret: String,
         @Field("code") refreshToken: String,
         @Field("grant_type") grantType: String = DEVICE_GRANT_TYPE
-    ): Response<TokenDto>
+    ): Call<TokenDto>
 
     @GET("rest/1.0/user")
     suspend fun getUser(): Response<UserDto>

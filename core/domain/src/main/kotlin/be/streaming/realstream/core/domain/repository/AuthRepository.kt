@@ -7,7 +7,8 @@ import kotlinx.coroutines.flow.Flow
 interface AuthRepository {
     suspend fun getDeviceCode(): Result<DeviceCode>
     suspend fun pollToken(deviceCode: String): Result<AuthToken>
-    suspend fun refreshToken(refreshToken: String): Result<AuthToken>
+
+    /** Vrai tant que la session dure ; passe à faux à la déconnexion ou si Real-Debrid refuse de la prolonger. */
     fun isAuthenticated(): Flow<Boolean>
     fun hasToken(): Boolean
     suspend fun logout()

@@ -22,10 +22,7 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideAuthInterceptor(tokenProvider: dagger.Lazy<AuthTokenProvider>): AuthInterceptor =
-        AuthInterceptor(
-            tokenProvider = { tokenProvider.get().getToken() },
-            onTokenExpired = { tokenProvider.get().clearToken() }
-        )
+        AuthInterceptor { tokenProvider.get() }
 
     @Provides
     @Singleton
@@ -66,5 +63,15 @@ object NetworkModule {
 
 interface AuthTokenProvider {
     fun getToken(): String?
-    fun clearToken()
+
+    /**
+     * Demande à Real-Debrid un jeton pour remplacer [expired], en bloquant le fil réseau appelant.
+     *
+     * @return le jeton à utiliser, ou null s'il n'y en a pas : session terminée, ou Real-Debrid momentanément en panne.
+     * @throws java.io.IOException si Real-Debrid est injoignable ; la session est gardée.
+     */
+    fun renewToken(expired: String): String?
+
+    /** Oublie la session : l'app revient à l'écran de connexion. */
+    fun endSession()
 }

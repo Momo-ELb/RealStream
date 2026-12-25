@@ -28,10 +28,7 @@ object FakeNetworkModule {
     @Provides
     @Singleton
     fun provideAuthInterceptor(tokenProvider: dagger.Lazy<AuthTokenProvider>): AuthInterceptor =
-        AuthInterceptor(
-            tokenProvider = { tokenProvider.get().getToken() },
-            onTokenExpired = { tokenProvider.get().clearToken() }
-        )
+        AuthInterceptor { tokenProvider.get() }
 
     @Provides
     @Singleton

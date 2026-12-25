@@ -12,6 +12,10 @@ import be.streaming.realstream.core.data.repository.TorrentRepositoryImpl
 import be.streaming.realstream.core.domain.model.TorrentSort
 import be.streaming.realstream.core.network.api.RealDebridApiService
 import be.streaming.realstream.core.network.interceptor.AuthInterceptor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.Dispatcher
@@ -22,7 +26,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -32,6 +35,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 
 /**
@@ -66,7 +70,7 @@ class RealDebridStackTest {
         lateinit var tokens: AuthRepositoryImpl
         val client = OkHttpClient.Builder()
             .readTimeout(500, TimeUnit.MILLISECONDS)
-            .addInterceptor(AuthInterceptor({ tokens.getToken() }, { tokens.clearToken() }))
+            .addInterceptor(AuthInterceptor { tokens })
             .build()
         val api = Retrofit.Builder()
             .baseUrl(server.url("/"))
@@ -143,13 +147,69 @@ class RealDebridStackTest {
         assertFalse(auth.hasToken())
     }
 
+    // ── Jeton expiré ──────────────────────────────────────────────────────────────────────────
+
+    /** Se connecte, puis Real-Debrid n'accepte plus que [validToken]. */
+    private suspend fun loggedInThenExpired(validToken: String = "renewed") {
+        routes["/oauth/v2/device/credentials"] = { json("""{"client_id":"cid-value","client_secret":"key-value"}""") }
+        routes["/oauth/v2/token"] =
+            { json("""{"access_token":"access-value","expires_in":3600,"refresh_token":"refresh-value","token_type":"Bearer"}""") }
+        auth.pollToken("device-code-value").getOrThrow()
+        routes["/rest/1.0/user"] = { request ->
+            if (request.getHeader("Authorization") == "Bearer $validToken") {
+                json("""{"id":1,"username":"mo","email":"m@example.com","type":"premium","premium":1,"expiration":"2030","avatar":null}""")
+            } else {
+                json("""{"error":"bad_token","error_code":8}""", 401)
+            }
+        }
+    }
+
     @Test
-    fun `expired token is forgotten after a 401`() = runTest {
-        prefs.edit().putString("access_token", "expired").commit()
-        routes["/rest/1.0/user"] = { json("""{"error":"bad_token","error_code":8}""", 401) }
+    fun `an expired token is renewed once for all waiting calls`() = runTest {
+        loggedInThenExpired()
+        val renewals = CopyOnWriteArrayList<String>()
+        routes["/oauth/v2/token"] = { request ->
+            renewals += request.body.readUtf8()
+            json("""{"access_token":"renewed","expires_in":3600,"token_type":"Bearer"}""")
+        }
+
+        // Plus d'appels que les 5 qu'OkHttp mène de front vers un même serveur : le renouvellement ne doit pas attendre son tour
+        val users = List(8) { async(Dispatchers.IO) { streams.getUser() } }.awaitAll()
+
+        assertEquals(List(8) { "mo" }, users.map { it.getOrThrow().username })
+        assertEquals("Jeton demandé plusieurs fois", 1, renewals.size)
+        listOf("client_id=cid-value", "client_secret=key-value", "code=refresh-value").forEach {
+            assertTrue("$it absent de ${renewals[0]}", it in renewals[0])
+        }
+        assertEquals("renewed", auth.getToken())
+        assertEquals("Real-Debrid ne redonne pas toujours ce jeton", "refresh-value", prefs.getString("refresh_token", null))
+    }
+
+    @Test
+    fun `a revoked access ends the session and erases every secret`() = runTest {
+        loggedInThenExpired()
+        routes["/oauth/v2/token"] = { json("""{"error":"invalid_grant"}""", 403) }
+        assertTrue(auth.isAuthenticated().first())
 
         assertTrue(streams.getUser().isFailure)
-        assertNull(auth.getToken())
+
+        assertFalse("L'app doit revenir à la connexion", auth.isAuthenticated().first())
+        assertEquals("Il reste des secrets", emptyMap<String, Any>(), prefs.all)
+    }
+
+    @Test
+    fun `an outage during the renewal keeps the session`() = runTest {
+        loggedInThenExpired()
+        mapOf(
+            "503" to json("oops", 503),
+            "page HTML" to json("<html>portail Wi-Fi</html>"),
+            "jeton absent" to json("{}")
+        ).forEach { (name, response) ->
+            routes["/oauth/v2/token"] = { response }
+            assertTrue(name, streams.getUser().isFailure)
+            assertTrue(name, auth.isAuthenticated().first())
+            assertEquals(name, "refresh-value", prefs.getString("refresh_token", null))
+        }
     }
 
     // ── Liste des torrents ────────────────────────────────────────────────────────────────────

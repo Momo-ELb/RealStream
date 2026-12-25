@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -79,10 +80,24 @@ fun AppNavigation(
     // Résolus pendant la composition (lint LocalContextGetResourceValueCall) pour le toast hors composition
     val vlcNotInstalled = stringResource(R.string.player_not_installed, "VLC")
     val mxNotInstalled = stringResource(R.string.player_not_installed, "MX Player")
-    val startDestination = when {
-        !termsAccepted -> Screen.LegalConsent.route
-        isAuthenticated -> Screen.Home.route
-        else -> Screen.Auth.route
+    // Fixée au premier affichage : la changer ensuite recréerait le graphe et viderait l'historique de navigation.
+    val startDestination = rememberSaveable {
+        when {
+            !termsAccepted -> Screen.LegalConsent.route
+            isAuthenticated -> Screen.Home.route
+            else -> Screen.Auth.route
+        }
+    }
+
+    fun goToAuth() {
+        if (navController.currentDestination?.route == Screen.Auth.route) return
+        navController.navigate(Screen.Auth.route) { popUpTo(0) { inclusive = true } }
+    }
+
+    // Déconnexion, ou session refusée par Real-Debrid : retour à la connexion, où qu'on soit.
+    LaunchedEffect(isAuthenticated) {
+        val consentShown = navController.currentDestination?.route == Screen.LegalConsent.route
+        if (!isAuthenticated && !consentShown) goToAuth()
     }
 
     LaunchedEffect(isAuthenticated, initialPlayLink) {
@@ -157,11 +172,7 @@ fun AppNavigation(
         composable(Screen.Settings.route) {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
-                onLogout = {
-                    navController.navigate(Screen.Auth.route) {
-                        popUpTo(0) { inclusive = true }
-                    }
-                }
+                onLogout = ::goToAuth
             )
         }
 

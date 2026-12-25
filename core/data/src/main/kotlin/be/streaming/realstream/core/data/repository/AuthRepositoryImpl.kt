@@ -8,7 +8,9 @@ import be.streaming.realstream.core.domain.repository.AuthRepository
 import be.streaming.realstream.core.network.api.RealDebridApiService
 import be.streaming.realstream.core.network.di.AuthTokenProvider
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -21,19 +23,20 @@ private const val KEY_CLIENT_ID = "oauth_client_id"
 private const val KEY_CLIENT_SECRET = "oauth_client_secret"
 private const val CLIENT_ID = "X245A4XAIBGVM"
 
+/** Real-Debrid refuse de prolonger la session (accès révoqué) ; les autres codes sont des pannes passagères. */
+private val REFRESH_REFUSED = setOf(400, 401, 403)
+
 @Singleton
 class AuthRepositoryImpl @Inject constructor(
     private val api: RealDebridApiService,
     private val prefs: SharedPreferences
 ) : AuthRepository, AuthTokenProvider {
 
+    private val authenticated = MutableStateFlow(hasToken())
+
     override fun getToken(): String? = prefs.getString(KEY_ACCESS_TOKEN, null)
 
     override fun hasToken(): Boolean = prefs.getString(KEY_ACCESS_TOKEN, null) != null
-
-    override fun clearToken() {
-        prefs.edit().remove(KEY_ACCESS_TOKEN).apply()
-    }
 
     override suspend fun getDeviceCode(): Result<DeviceCode> = runCatching {
         val response = api.getDeviceCode(clientId = CLIENT_ID)
@@ -92,26 +95,36 @@ class AuthRepositoryImpl @Inject constructor(
         token
     }
 
-    override suspend fun refreshToken(refreshToken: String): Result<AuthToken> = runCatching {
-        val clientId = prefs.getString(KEY_CLIENT_ID, null) ?: CLIENT_ID
-        val clientSecret = prefs.getString(KEY_CLIENT_SECRET, null) ?: CLIENT_ID
-        val response = api.refreshToken(clientId = clientId, clientSecret = clientSecret, refreshToken = refreshToken)
-        val body = response.body() ?: error("Refresh failed: ${response.code()}")
-        val token = AuthToken(
-            accessToken = body.accessToken,
-            refreshToken = body.refreshToken ?: refreshToken,
-            expiresIn = body.expiresIn,
-            tokenType = body.tokenType
-        )
-        saveToken(token)
-        token
+    /** Un seul renouvellement à la fois : les appels refusés en même temps reprennent ensuite le même nouveau jeton. */
+    @Synchronized
+    override fun renewToken(expired: String): String? {
+        getToken()?.takeIf { it != expired }?.let { return it }
+
+        val refreshToken = prefs.getString(KEY_REFRESH_TOKEN, null).orEmpty()
+        return try {
+            val response = api.refreshToken(
+                clientId = prefs.getString(KEY_CLIENT_ID, null).orEmpty(),
+                clientSecret = prefs.getString(KEY_CLIENT_SECRET, null).orEmpty(),
+                refreshToken = refreshToken
+            ).execute()
+            Log.d(TAG, "refreshToken → HTTP ${response.code()}")
+            if (response.code() in REFRESH_REFUSED) endSession()
+            response.body()
+                ?.takeIf { prefs.getString(KEY_REFRESH_TOKEN, null).orEmpty() == refreshToken } // pas déconnecté entre-temps
+                ?.let { AuthToken(it.accessToken, it.refreshToken ?: refreshToken, it.expiresIn, it.tokenType) }
+                ?.also(::saveToken)
+                ?.accessToken
+        } catch (e: RuntimeException) {
+            // Réponse illisible (portail Wi-Fi…) : un appel raté, alors qu'OkHttp ferait planter l'app
+            throw IOException("Réponse illisible au renouvellement du jeton", e)
+        }
     }
 
-    override fun isAuthenticated(): Flow<Boolean> = flow {
-        emit(prefs.getString(KEY_ACCESS_TOKEN, null) != null)
-    }
+    override fun isAuthenticated(): Flow<Boolean> = authenticated.asStateFlow()
 
-    override suspend fun logout() {
+    override suspend fun logout() = endSession()
+
+    override fun endSession() {
         prefs.edit()
             .remove(KEY_ACCESS_TOKEN)
             .remove(KEY_REFRESH_TOKEN)
@@ -119,6 +132,7 @@ class AuthRepositoryImpl @Inject constructor(
             .remove(KEY_CLIENT_ID)
             .remove(KEY_CLIENT_SECRET)
             .apply()
+        authenticated.value = false
     }
 
     private fun saveToken(token: AuthToken) {
@@ -128,5 +142,6 @@ class AuthRepositoryImpl @Inject constructor(
             .putString(KEY_REFRESH_TOKEN, token.refreshToken)
             .putLong(KEY_TOKEN_EXPIRY, expiryMs)
             .apply()
+        authenticated.value = true
     }
 }

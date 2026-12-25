@@ -19,6 +19,12 @@ class FakeRealDebrid {
     /** Si vrai, `device/credentials` reste en « authorization_pending » (403), comme Real-Debrid avant validation. */
     var pendingAuthorization = true
 
+    /** Seul jeton accepté par `/rest/` ; null : tous le sont. */
+    var validToken: String? = null
+
+    /** Si vrai, Real-Debrid refuse de prolonger la session (accès révoqué par l'utilisateur). */
+    var refreshRefused = false
+
     /** Liens que l'app a demandé à lire, dans l'ordre. */
     val requestedLinks = CopyOnWriteArrayList<String>()
 
@@ -31,7 +37,9 @@ class FakeRealDebrid {
                     path == "/oauth/v2/device/credentials" ->
                         if (pendingAuthorization) MockResponse().setResponseCode(403).setBody("""{"error":null}""")
                         else json("""{"client_id":"CID","client_secret":"SECRET"}""")
-                    path == "/oauth/v2/token" -> json(TOKEN)
+                    path == "/oauth/v2/token" -> token(renewal = "code=refresh" in request.body.readUtf8())
+                    validToken != null && request.getHeader("Authorization") != "Bearer $validToken" ->
+                        MockResponse().setResponseCode(401).setBody("""{"error":"bad_token","error_code":8}""")
                     path == "/rest/1.0/user" -> json(USER)
                     path == "/rest/1.0/torrents" -> json(TORRENTS)
                     path.startsWith("/rest/1.0/torrents/info/") -> json(torrentInfo(path.substringAfterLast('/')))
@@ -48,11 +56,18 @@ class FakeRealDebrid {
 
     fun shutdown() = runCatching { server.shutdown() }
 
+    private fun token(renewal: Boolean): MockResponse = when {
+        !renewal -> json(TOKEN)
+        refreshRefused -> MockResponse().setResponseCode(403).setBody("""{"error":"invalid_grant"}""")
+        else -> json("""{"access_token":"$RENEWED_TOKEN","expires_in":3600,"token_type":"Bearer"}""")
+    }
+
     private fun json(body: String) = MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody(body)
 
     companion object {
         const val USER_CODE = "ABCD1234"
         const val USERNAME = "e2e_tester"
+        const val RENEWED_TOKEN = "e2e-token-2"
         const val MOVIE_ID = "T1"
         const val MOVIE_FILENAME = "Big.Buck.Bunny.2008.1080p.mkv"
         const val SERIES_ID = "T2"

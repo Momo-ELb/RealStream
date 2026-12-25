@@ -45,7 +45,8 @@ import javax.inject.Inject
  *    épisode ouvre son propre lien.
  * 3. Réglages : compte affiché, les 8 langues proposées, le passage en néerlandais recharge l'interface.
  * 4. Arabe : l'interface est en miroir (RTL) et traduite.
- * 5. Connexion complète : jeton chiffré sur le disque, effacé à la déconnexion.
+ * 5. Connexion complète : jeton chiffré sur le disque, effacé à la déconnexion. Jeton expiré : renouvelé sans rien
+ *    montrer ; accès révoqué : retour à la connexion.
  * 6. Télécommande seule : de l'accueil à la fiche d'un film, puis Retour.
  */
 @HiltAndroidTest
@@ -88,7 +89,10 @@ class RealStreamE2ETest {
     }
 
     private fun loggedIn() {
-        securePrefs.edit().putString("access_token", "e2e-token").putString("refresh_token", "r").commit()
+        securePrefs.edit()
+            .putString("access_token", "e2e-token").putString("refresh_token", "refresh")
+            .putString("oauth_client_id", "CID").putString("oauth_client_secret", "SECRET")
+            .commit()
     }
 
     private fun language(code: String) {
@@ -216,6 +220,27 @@ class RealStreamE2ETest {
         compose.onNodeWithText("Log out").performClick()
         waitForText("Confirm")
         compose.onNodeWithText("Confirm").performClick()
+        waitForText(FakeRealDebrid.USER_CODE)
+        assertEquals(emptySet<String>(), securePrefs.all.keys)
+    }
+
+    /** Jeton expiré : l'app en demande un nouveau, l'utilisateur ne voit que sa liste. */
+    @Test
+    fun expiredToken_isRenewedSilently() {
+        acceptedTerms(); loggedIn()
+        fake.validToken = FakeRealDebrid.RENEWED_TOKEN
+        launch()
+        waitForText(FakeRealDebrid.MOVIE_FILENAME)
+        assertEquals(FakeRealDebrid.RENEWED_TOKEN, securePrefs.getString("access_token", null))
+    }
+
+    /** Accès révoqué sur real-debrid.com : retour à l'écran de connexion, plus aucun secret sur l'appareil. */
+    @Test
+    fun revokedSession_returnsToLogin() {
+        acceptedTerms(); loggedIn()
+        fake.validToken = "aucun"
+        fake.refreshRefused = true
+        launch()
         waitForText(FakeRealDebrid.USER_CODE)
         assertEquals(emptySet<String>(), securePrefs.all.keys)
     }
