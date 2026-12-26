@@ -7,16 +7,16 @@ Android TV app for streaming your Real-Debrid torrents directly on your TV.
 ## Features
 
 - OAuth2 Device Flow authentication (no keyboard needed on TV)
-- Browse your Real-Debrid torrents and downloads
-- Stream directly via ExoPlayer (HLS, DASH, MP4, MKV)
-- 10-foot UI designed for D-pad navigation
-- Resume playback from where you left off
-- Multi-track audio and subtitle support
+- Your Real-Debrid account as a library of movies and shows, with posters and summaries from TMDB
+- One page per show, whatever number of torrents it is spread over, with episode names and what you have watched
+- Instant search and sort; the last known library stays available offline
+- Built-in player (Media3 ExoPlayer): resume, next episode, audio and subtitle tracks; VLC and MX Player also supported
+- Everything works with five remote keys, in 10-foot type ([screens and keys](docs/design/wireframes.md))
 - Interface in 8 languages (fr, en, nl, es, it, tr, ru, ar — RTL for Arabic)
 
 ## Tech Stack
 
-- **UI**: Jetpack Compose for TV + Material Design 3
+- **UI**: Jetpack Compose, own TV components in `:core:designsystem`
 - **Architecture**: Clean Architecture + MVVM (multi-module)
 - **Network**: Retrofit 3 + OkHttp 5
 - **Player**: Media3 / ExoPlayer
@@ -28,12 +28,14 @@ Android TV app for streaming your Real-Debrid torrents directly on your TV.
 
 ```
 :app
+:core:domain         ← Library, use cases, domain models (plain Kotlin)
 :core:network        ← Retrofit client, AuthInterceptor
-:core:data           ← Repositories, Room, DataStore
-:core:domain         ← Use cases, domain models
-:feature:auth        ← OAuth2 Device Flow screen
-:feature:torrents    ← Home, torrent list, detail
-:feature:player      ← ExoPlayer full-screen player
+:core:data           ← Repositories, Room, DataStore, Android TV home row
+:core:metadata       ← TMDB
+:core:designsystem   ← Theme and TV components
+:feature:auth        ← First login
+:feature:torrents    ← Library, search, details, settings
+:feature:player      ← Player
 ```
 
 ## Getting Started
@@ -63,7 +65,7 @@ Toolchain: AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21, JDK 21, compileSdk/targetSdk 
 
 Each check runs once, on the pull request; a merge back from `main` to `develop` is not checked again. Merge only when green.
 
-Store listing (8 languages, fastlane layout): `store/metadata/<locale>/`. Google Play risk assessment: `store/play-risk.md`.
+Store listing (en, es, fr, nl, fastlane layout): `store/metadata/<locale>/`. Google Play risk assessment: `store/play-risk.md`.
 
 ## API
 

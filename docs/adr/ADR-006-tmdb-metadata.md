@@ -6,7 +6,7 @@
 
 ## Contexte
 
-Real-Debrid n'expose **aucune métadonnée** (poster, synopsis, rating, durée). Pour enrichir l'UX (cf. wireframes Léa § 0–3), on intègre **TMDB API v3** (gratuit, posters HD, multilingue, support film + série).
+Real-Debrid n'expose **aucune métadonnée** (poster, synopsis, rating, durée). Pour enrichir l'UX, on intègre **TMDB API v3** (gratuit, posters HD, multilingue, support film + série).
 
 Inputs disponibles côté RD : `filename` (ex. `Pekin.express.S22E09.VOF.1080p.WEB.AAC2.0.H264-TFA.mkv`) + `bytes` + `id`. À transformer en fiche TMDB.
 
@@ -16,11 +16,10 @@ Inputs disponibles côté RD : `filename` (ex. `Pekin.express.S22E09.VOF.1080p.W
 
 ### 1. Module dédié `:core:metadata`
 
-Isolement des responsabilités TMDB (parsing filename, API client, cache). Aucune dépendance circulaire avec `:core:data` ou `:feature:*`. Exposé via `MetadataRepository` (interface dans `:core:domain`).
+Isolement des responsabilités TMDB (API client, cache). La lecture des noms de fichiers (`FilenameParser`) est dans `:core:domain`, qui s'en sert aussi pour ranger la bibliothèque (ADR-007). Aucune dépendance circulaire avec `:core:data` ou `:feature:*`. Exposé via `MetadataRepository` (interface dans `:core:domain`).
 
 ```
 :core:metadata
-├── parser/FilenameParser.kt        — regex titre/année/saison/épisode
 ├── api/TmdbApiService.kt           — Retrofit
 ├── dto/Tmdb*Dto.kt                 — DTOs Gson
 ├── repository/TmdbMetadataRepositoryImpl.kt
@@ -36,7 +35,7 @@ Isolement des responsabilités TMDB (parsing filename, API client, cache). Aucun
 | Clé API | `BuildConfig.TMDB_API_KEY` lu depuis `local.properties`, ou la variable d'environnement `TMDB_API_KEY` en CI | Jamais committée (gitignored, secret GitHub) |
 | Cache mémoire HTTP | OkHttp `Cache(File, 10 MB)` | Réduit appels réseau, partagé dans le module |
 | Cache DB métadonnées | **Pas en V1** — Coil cache les images, OkHttp cache les JSON | Évite over-engineering |
-| Images | Coil 2.7 (déjà dans le projet) | Loading + placeholder + memory/disk cache natif |
+| Images | Coil 3 | Loading + placeholder + memory/disk cache natif |
 | Parsing filename | Regex Kotlin pure JVM | Testable sans Android, JVM unit tests rapides |
 
 ### 3. Stratégie de matching filename → TMDB
@@ -55,13 +54,13 @@ Pipeline déterministe :
    - Film : `GET /search/movie?query=<titre>&year=<année>&language=<langue de l'app>`
    - Série : `GET /search/tv?query=<titre>&first_air_date_year=<année>&language=<langue de l'app>`
 5. **Sélection** : premier résultat (TMDB trie par popularité). En V1 on ne fait pas de fuzzy matching fancy.
-6. **Si série + besoin épisode précis** : `GET /tv/{tv_id}/season/{season_number}` puis filtrer par `episode_number`
+6. **Épisodes d'une série** : `GET /tv/{tv_id}/season/{season_number}` donne le nom, le résumé et l'image de toute la saison ; ce qui n'est pas traduit est redemandé en anglais
 
 ### 4. Cas d'erreur et fallback
 
 | Cas | Stratégie |
 |---|---|
-| Pas de match TMDB | Card = placeholder cyan avec icône film/tv + filename brut |
+| Pas de match TMDB | L'affiche est remplacée par le nom tiré du fichier et son poids |
 | Réseau down | Coil sert depuis cache, sinon placeholder |
 | TMDB rate limit (50 req/sec) | OkHttp `RateLimitInterceptor` (V2 si besoin), V1 = pas de problème vu le volume |
 | Parser ne reconnaît rien | Type = film, titre = filename complet sans extension |
@@ -69,8 +68,7 @@ Pipeline déterministe :
 
 ### 5. Performance et UX
 
-- **Lazy fetching** : la lookup TMDB se fait au moment où la card devient visible (mécanisme à définir côté ViewModel — `LaunchedEffect(itemKey)` par exemple)
-- **Skeleton shimmer** : pendant le fetch (cf. wireframes), pour ne pas voir un placeholder vide
+- **À la demande** : la fiche est demandée quand la carte s'affiche (`MetadataLoader`), puis gardée ; un échec est retenté au prochain affichage
 - **Coil ImageRequest** : `crossfade(300ms)` pour éviter le pop visuel
 
 ### 6. Sécurité
