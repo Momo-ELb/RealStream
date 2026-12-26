@@ -25,7 +25,7 @@ val hasReleaseKey = releaseStoreFile != null && !releaseStorePassword.isNullOrBl
 
 android {
     namespace = "be.streaming.realstream"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "be.streaming.realstream"
@@ -108,7 +108,7 @@ dependencies {
     implementation(libs.security.crypto)
 
     // Conscrypt standalone : CA store embarqué à jour pour Android TV anciens firmwares
-    implementation("org.conscrypt:conscrypt-android:2.5.2")
+    implementation("org.conscrypt:conscrypt-android:2.10.0")
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 

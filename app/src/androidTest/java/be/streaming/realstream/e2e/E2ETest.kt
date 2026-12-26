@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
 import android.view.KeyEvent
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -23,6 +25,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import javax.inject.Inject
+import kotlin.time.Duration
 
 /**
  * Base des parcours de bout en bout : la vraie app (Hilt, Room, DataStore, Compose TV), un faux Real-Debrid
@@ -31,7 +34,8 @@ import javax.inject.Inject
 abstract class E2ETest {
 
     @get:Rule(order = 0) val hiltRule = HiltAndroidRule(this)
-    @get:Rule(order = 1) val compose = createEmptyComposeRule()
+    /** Au clavier, comme une télécommande : en mode tactile, le réglage par défaut, un bouton ne prend pas le focus. */
+    @get:Rule(order = 1) val compose = createEmptyComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard, testTimeout = Duration.INFINITE))
 
     /** EncryptedSharedPreferences de l'app (jeton Real-Debrid), fourni par AppModule. */
     @Inject lateinit var securePrefs: SharedPreferences

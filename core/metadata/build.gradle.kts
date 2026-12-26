@@ -16,7 +16,7 @@ if (tmdbApiKey.isEmpty()) logger.warn("TMDB_API_KEY absente : l'app n'affichera 
 
 android {
     namespace = "be.streaming.realstream.core.metadata"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         minSdk = 24

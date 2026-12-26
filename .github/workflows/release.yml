@@ -37,15 +37,17 @@ jobs:
             *) echo "::warning::Clé TMDB non vérifiée, TMDB répond « $reponse »." ;;
           esac
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '21'
           distribution: 'temurin'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic # le cache par défaut est propriétaire
 
       # AGP 9 ne crée plus de tâche de tests unitaires pour le build type release :
       # les mêmes tests JVM tournent sur la variante debug (comme dans pr-check.yml).
@@ -71,14 +73,14 @@ jobs:
         run: python3 .github/scripts/apk_audit.py app/build/outputs/apk/release/app-release.apk --publication
 
       - name: Upload release APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: realstream-release-${{ github.ref_name }}
           path: app/build/outputs/apk/release/*.apk
           retention-days: 30
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           files: app/build/outputs/apk/release/*.apk
           body_path: store/release-notes.md # à réécrire à chaque version

@@ -50,7 +50,7 @@ Android TV app for streaming your Real-Debrid torrents directly on your TV.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for branch strategy, commit conventions, and code standards.
 
-Toolchain: AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21, JDK 21, compileSdk/targetSdk 36, minSdk 24.
+Toolchain: AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21, JDK 21, compileSdk 37.2, targetSdk 36, minSdk 24.
 
 ### Checks
 

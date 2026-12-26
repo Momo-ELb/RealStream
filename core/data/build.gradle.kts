@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "be.streaming.realstream.core.data"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         minSdk = 24
