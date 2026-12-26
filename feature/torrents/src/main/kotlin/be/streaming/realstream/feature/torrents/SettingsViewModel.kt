@@ -4,9 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import be.streaming.realstream.core.domain.model.PreferredPlayer
 import be.streaming.realstream.core.domain.model.User
-import be.streaming.realstream.core.domain.repository.AuthRepository
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.repository.StreamRepository
+import be.streaming.realstream.core.domain.usecase.LogoutUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,61 +20,54 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val authRepository: AuthRepository,
+    private val logoutUseCase: LogoutUseCase,
     private val streamRepository: StreamRepository,
-    private val playerPreferenceRepository: PlayerPreferenceRepository
+    private val preferences: PlayerPreferenceRepository
 ) : ViewModel() {
 
-    sealed class UiState {
-        object Loading : UiState()
-        data class Loaded(val user: User?) : UiState()
-        object LoggingOut : UiState()
-        object LoggedOut : UiState()
+    sealed interface Account {
+        data object Loading : Account
+
+        /** @property user null si Real-Debrid n'a pas répondu */
+        data class Loaded(val user: User?) : Account
+        data object LoggingOut : Account
+        data object LoggedOut : Account
     }
 
-    sealed class Event {
-        object RestartRequired : Event()
-    }
+    private val _account = MutableStateFlow<Account>(Account.Loading)
+    val account: StateFlow<Account> = _account.asStateFlow()
 
-    private val _uiState = MutableStateFlow<UiState>(UiState.Loading)
-    val uiState: StateFlow<UiState> = _uiState.asStateFlow()
+    private val _languageChanged = Channel<Unit>(Channel.BUFFERED)
 
-    private val _events = Channel<Event>(Channel.BUFFERED)
-    val events = _events.receiveAsFlow()
+    /** L'activité doit être recréée pour relire ses textes. */
+    val languageChanged = _languageChanged.receiveAsFlow()
 
-    val preferredPlayer: StateFlow<PreferredPlayer> = playerPreferenceRepository
-        .getPreferredPlayer()
+    val preferredPlayer: StateFlow<PreferredPlayer> = preferences.getPreferredPlayer()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PreferredPlayer.EXOPLAYER)
 
-    val language: StateFlow<String> = playerPreferenceRepository
-        .getLanguage()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "system")
+    val language: StateFlow<String> = preferences.getLanguage()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppLanguages.SYSTEM)
 
     init {
-        viewModelScope.launch {
-            streamRepository.getUser().fold(
-                onSuccess = { _uiState.value = UiState.Loaded(it) },
-                onFailure = { _uiState.value = UiState.Loaded(null) }
-            )
-        }
+        viewModelScope.launch { _account.value = Account.Loaded(streamRepository.getUser().getOrNull()) }
     }
 
     fun setPreferredPlayer(player: PreferredPlayer) {
-        viewModelScope.launch { playerPreferenceRepository.setPreferredPlayer(player) }
+        viewModelScope.launch { preferences.setPreferredPlayer(player) }
     }
 
     fun setLanguage(code: String) {
         viewModelScope.launch {
-            playerPreferenceRepository.setLanguage(code)
-            _events.send(Event.RestartRequired)
+            preferences.setLanguage(code)
+            _languageChanged.send(Unit)
         }
     }
 
     fun logout() {
         viewModelScope.launch {
-            _uiState.value = UiState.LoggingOut
-            authRepository.logout()
-            _uiState.value = UiState.LoggedOut
+            _account.value = Account.LoggingOut
+            logoutUseCase()
+            _account.value = Account.LoggedOut
         }
     }
 }
