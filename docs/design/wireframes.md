@@ -21,7 +21,7 @@ pendant une attente, qui se brisent quand la connexion est coupée, et qui forme
 
 | | Couleur | Usage |
 |---|---|---|
-| Night | `#0D1118` | fond |
+| Night | `#0D1118` | fond, sauf derrière une vidéo : noir pur (`#000000`), voiles des commandes compris |
 | Panel, Slate, SlateLight | `#151C29`, `#222B3A`, `#2B3547` | panneaux, boutons, touches citées |
 | White, Chalk, Mist | `#FFFFFF`, `#E3E8EF`, `#C3CCD9` | titres et focus, infos, texte secondaire |
 | Blue | `#1578FF` | progression et onglet actif, jamais du texte (`#3D93FF` pour « Stream » dans le nom et l'icône d'une annonce) |

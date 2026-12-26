@@ -61,8 +61,8 @@ import kotlinx.coroutines.delay
 import java.util.Date
 import be.streaming.realstream.core.designsystem.R as DesignR
 
-/** Presque noir : posé sur l'image, il ne la teinte pas. */
-internal val Ink = Color(0xFF06090E)
+/** Posé sur l'image, il ne la teinte pas, et ne se voit pas sur les bandes noires qui l'entourent. */
+internal val Ink = Color.Black
 private val ScreenEdge = 58.dp
 
 /** Tête de lecture quand la télécommande est sur les boutons. */
