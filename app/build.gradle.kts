@@ -31,8 +31,8 @@ android {
         applicationId = "be.streaming.realstream"
         minSdk = 24
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.3.0"
+        versionCode = 6
+        versionName = "1.4.0"
         testInstrumentationRunner = "be.streaming.realstream.HiltTestRunner"
         // Une version suivante, pour essayer une vraie mise à jour en CI (.github/scripts/self_update.py)
         if (providers.gradleProperty("nextVersion").isPresent) {
