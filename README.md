@@ -60,6 +60,7 @@ Toolchain: AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21, JDK 21, compileSdk 37.2, targ
 |---|---|
 | `pr-check.yml` | lint, debug APK |
 | `e2e.yml` | end-to-end scenarios on an Android TV 14 emulator and on a phone's, with a local fake Real-Debrid (`app/src/androidTest`); then the release APK updates itself on Android TV 9 and on a phone (`.github/scripts/self_update.py`) |
+| `libraries.yml` | when a Gradle file changes on `main` or `develop`, and twice a week: fills the library cache that every other workflow reads through `.github/actions/gradle`, so that they no longer download everything from Maven Central |
 | `codeql.yml` | CodeQL static security analysis (java-kotlin, security-extended) |
 | `sonarqube.yml` | JVM unit tests with coverage (incl. `ResourcesConsistencyTest` for the 8 languages), then SonarQube Community Build on a throwaway server: bugs, vulnerabilities, code smells, duplication, coverage; rules and thresholds in `.github/scripts/sonarqube.py` |
 | `security.yml` | gitleaks on the whole git history, OSV check of every shipped dependency, audit of the release APK (`.github/scripts/apk_audit.py`), then its first launch on an Android TV emulator and on a phone's (`.github/scripts/release_smoke.py`) |
