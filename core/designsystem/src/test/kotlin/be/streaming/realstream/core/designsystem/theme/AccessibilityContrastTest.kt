@@ -1,11 +1,12 @@
 package be.streaming.realstream.core.designsystem.theme
 
+import androidx.compose.material3.Typography
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.pow
 
-/** Couleurs et tailles du thème : ce qui est écrit se lit à trois mètres, avec les contrastes de WCAG 2.1 AA. */
+/** Couleurs et tailles du thème : ce qui est écrit se lit, à trois mètres ou à bout de bras, avec les contrastes de WCAG 2.1 AA. */
 class AccessibilityContrastTest {
 
     @Test
@@ -32,17 +33,24 @@ class AccessibilityContrastTest {
     }
 
     @Test
-    fun `no text is smaller than 16 sp`() {
-        listOf(realStreamTypography(tight = true), realStreamTypography(tight = false)).forEach { typography ->
-            listOf(
-                typography.displayLarge, typography.displayMedium, typography.displaySmall,
-                typography.headlineLarge, typography.headlineMedium, typography.headlineSmall,
-                typography.titleLarge, typography.titleMedium, typography.titleSmall,
-                typography.bodyLarge, typography.bodyMedium, typography.bodySmall,
-                typography.labelLarge, typography.labelMedium, typography.labelSmall
-            ).forEach { assertTrue("${it.fontSize}", it.fontSize.value >= 16f) }
-        }
+    fun `no text is smaller than 16 sp on a television`() = assertSmallest(televisionTypography(tight = true), 16f)
+
+    @Test
+    fun `no text is too small to be read at arm's length`() {
+        assertSmallest(tabletTypography(tight = true), 16f)
+        // Le nom des onglets de la barre, sous leur icône ; tout le reste fait au moins 15 sp
+        val phone = phoneTypography(tight = true)
+        assertSmallest(phone, 13f)
+        assertSmallest(phone.copy(labelSmall = phone.bodySmall), 15f)
     }
+
+    private fun assertSmallest(typography: Typography, size: Float) = listOf(
+        typography.displayLarge, typography.displayMedium, typography.displaySmall,
+        typography.headlineLarge, typography.headlineMedium, typography.headlineSmall,
+        typography.titleLarge, typography.titleMedium, typography.titleSmall,
+        typography.bodyLarge, typography.bodyMedium, typography.bodySmall,
+        typography.labelLarge, typography.labelMedium, typography.labelSmall
+    ).forEach { assertTrue("${it.fontSize}", it.fontSize.value >= size) }
 
     private fun assertContrast(name: String, first: Color, second: Color, atLeast: Double) {
         val (darker, lighter) = listOf(luminance(first), luminance(second)).sorted()
