@@ -92,21 +92,17 @@ def accept_with_the_remote(text):
 
 
 def accept_with_a_finger(text):
-    """Tant que la page glisse encore, un appui ne fait que l'arrêter : on appuie jusqu'à ce que le bouton s'en aille."""
-    found = False
+    """Va jusqu'au bout de la page avant d'appuyer : à mi-chemin, le bouton est encore sous la barre d'Android, qui prend l'appui."""
+    place = None
     for _ in range(40):
-        nodes = screen()
-        button = next((node for node in nodes if shows(node, text)), None)
-        if button is not None:
-            found = True
-            tap(button)
-            time.sleep(3)  # le temps d'ouvrir l'écran suivant, pour ne rien y toucher
-        elif not found:
-            adb("shell", "input", "swipe", "500", "1700", "500", "300", "150")
-        elif nodes:
+        button = next((node for node in screen() if shows(node, text)), None)
+        if button is not None and button.get("bounds") == place:
             print("✓ bouton « Accepter » au bout des textes", flush=True)
+            tap(button)
             return
-    sys.exit("::error::Le bouton « Accepter » n'est jamais atteint, ou ne répond pas")
+        place = button.get("bounds") if button is not None else None
+        adb("shell", "input", "swipe", "500", "1700", "500", "300", "150")
+    sys.exit("::error::Le bouton « Accepter » n'est jamais atteint")
 
 
 def is_television():
