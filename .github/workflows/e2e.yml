@@ -7,7 +7,7 @@ name: E2E
 on:
   pull_request:
     branches: [ main, develop ]
-    paths: [ 'app/**', 'core/**', 'feature/**', 'gradle/**', '*.gradle.kts', '.github/workflows/e2e.yml', '.github/scripts/*.py', '.github/actions/**' ]
+    paths: [ 'app/**', 'core/**', 'feature/**', 'gradle/**', '*.gradle.kts', '.github/workflows/e2e.yml', '.github/scripts/*', '.github/actions/**' ]
   workflow_dispatch:
 
 permissions:
@@ -55,7 +55,7 @@ jobs:
 
       - name: Run E2E tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
-        with:
+        with: &emulator
           api-level: 34
           target: ${{ matrix.target }}
           arch: ${{ matrix.arch }}
@@ -64,15 +64,13 @@ jobs:
           ram-size: 3072M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            adb shell settings put global window_animation_scale 0 || true
-            # Au premier plein écran, Android couvre le lecteur d'un mode d'emploi
-            adb shell settings put secure immersive_mode_confirmations confirmed || true
-            # L'accueil d'un émulateur neuf peut se figer : le message d'Android prendrait les touches
-            adb shell settings put global hide_error_dialogs 1 || true
-            # Au fil de l'eau : si l'émulateur se fige, on sait quand même où il en était
-            nohup adb logcat -v time AndroidRuntime:E TestRunner:* System.err:W '*:S' > logcat.txt 2>&1 &
-            ./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace || echo "TESTS_FAILED=1" >> $GITHUB_ENV
+          script: bash .github/scripts/e2e.sh
+
+      # L'émulateur s'éteint parfois de lui-même en affichant une vidéo. Un parcours qui échoue, lui, n'est pas relancé.
+      - name: Run E2E tests again on a new emulator
+        if: env.EMULATOR_DIED == '1'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with: *emulator
 
       # Les échecs lisibles directement dans le journal du job (les artefacts ne sont pas toujours accessibles)
       - name: Print test failures
@@ -104,7 +102,7 @@ jobs:
             logcat.txt
 
       - name: Fail if tests failed
-        if: env.TESTS_FAILED == '1'
+        if: env.TESTS_FAILED == '1' || env.EMULATOR_DIED == '1'
         run: exit 1
 
   self-update:
