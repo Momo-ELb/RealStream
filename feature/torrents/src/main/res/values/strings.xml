@@ -5,6 +5,7 @@
     <string name="tab_movies">Movies</string>
     <string name="tab_shows">Shows</string>
     <string name="tab_favorites">Favorites</string>
+    <string name="tab_search">Search</string>
     <string name="search_title">Search</string>
     <!-- Accueil -->
     <string name="home_continue">Continue watching</string>
@@ -19,6 +20,7 @@
     <string name="shows_empty">No shows in your library</string>
     <string name="favorites_empty">No favorites yet</string>
     <string name="favorites_empty_advice">Hold OK on a movie or show to add it here.</string>
+    <string name="favorites_empty_advice_touch">Open a movie or show, then tap the star to add it here.</string>
     <!-- Tri -->
     <string name="sort_label">Sort by</string>
     <string name="sort_recent">Recent</string>
@@ -38,10 +40,7 @@
     <string name="play_again">Watch again</string>
     <string name="resume_at">Resume at %s</string>
     <string name="restart">Start over</string>
-    <string name="time_left">%s left</string>
     <string name="episode_time_left">S%1$d E%2$d, %3$s left</string>
-    <string name="duration_hours">%1$dh %2$sm</string>
-    <string name="duration_minutes">%dm</string>
     <string name="watched">Watched</string>
     <string name="arriving">On its way, %s</string>
     <string name="arriving_advice">Real-Debrid is still downloading this file. You can play it as soon as it’s ready.</string>
@@ -52,6 +51,9 @@
     <string name="season_episode">Season %1$d, episode %2$d</string>
     <string name="episode">Episode %d</string>
     <string name="episode_named">Episode %1$d, %2$s</string>
+    <string name="episode_play">Play episode %d</string>
+    <string name="episode_play_again">Watch episode %d again</string>
+    <string name="episode_resume_at">Resume episode %1$d at %2$s</string>
     <plurals name="seasons">
         <item quantity="one">%d season</item>
         <item quantity="other">%d seasons</item>
@@ -86,14 +88,14 @@
     <string name="settings_logout">Log out</string>
     <string name="settings_logging_out">Logging out&#8230;</string>
     <string name="settings_logout_confirm_title">Log out?</string>
-    <string name="settings_logout_confirm_body">Your favorites and watch progress stay on this TV.</string>
+    <string name="settings_logout_confirm_body">Your favorites and watch progress stay on this device.</string>
     <string name="settings_cancel">Cancel</string>
-    <string name="settings_privacy">Your login is encrypted and never leaves this TV. RealStream collects no data.</string>
+    <string name="settings_privacy">Your login is encrypted and never leaves this device. RealStream collects no data.</string>
     <string name="settings_open_with">Open videos with</string>
     <string name="settings_player_built_in">Resume and next episode</string>
     <string name="settings_player_external">Separate app, no resume</string>
     <string name="settings_app_language">App language</string>
-    <string name="settings_language_system">TV language</string>
+    <string name="settings_language_system">Device language</string>
     <string name="settings_version" translatable="false">RealStream %1$s</string>
     <string name="settings_changelog">What’s new</string>
     <string name="settings_legal">Legal notices</string>

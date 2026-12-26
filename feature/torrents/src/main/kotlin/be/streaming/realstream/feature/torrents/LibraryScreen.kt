@@ -66,7 +66,7 @@ internal class TitleActions(
 )
 
 /**
- * La bibliothèque : accueil, films, séries et favoris, sous un même menu.
+ * La bibliothèque sur un téléviseur : accueil, films, séries et favoris, sous un même menu.
  *
  * @param onOpenTitle ouvre la fiche du titre qui contient ce torrent
  */
@@ -79,8 +79,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(viewModel, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.keepUpToDate() } }
+    KeepUpToDate(viewModel)
 
     when (val shown = state) {
         is LibraryUiState.Loading -> LoadingScreen(stringResource(R.string.library_opening))
@@ -196,15 +195,26 @@ private fun LibraryFrame(
             modifier = Modifier.onFocusChanged { isInMenu = it.hasFocus }
         )
         BackTwiceToQuit(enabled = isInMenu && tab == LibraryTab.HOME, Modifier.align(Alignment.BottomCenter))
-        if (outdated != null) {
-            var visible by remember(outdated) { mutableStateOf(true) }
-            LaunchedEffect(outdated) {
-                delay(NOTICE_MS)
-                visible = false
-            }
-            Notice(stringResource(R.string.library_outdated, outdated.text()), visible, Modifier.align(Alignment.BottomCenter))
-        }
+        if (outdated != null) OutdatedNotice(outdated, Modifier.align(Alignment.BottomCenter))
     }
+}
+
+/** Met la liste à jour tant que la bibliothèque est à l'écran. */
+@Composable
+internal fun KeepUpToDate(viewModel: LibraryViewModel) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(viewModel, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.keepUpToDate() } }
+}
+
+/** Dit, quelques secondes, que ce qui est affiché date d'une visite précédente. */
+@Composable
+internal fun OutdatedNotice(outdated: UserMessage, modifier: Modifier) {
+    var visible by remember(outdated) { mutableStateOf(true) }
+    LaunchedEffect(outdated) {
+        delay(NOTICE_MS)
+        visible = false
+    }
+    Notice(stringResource(R.string.library_outdated, outdated.text()), visible, modifier)
 }
 
 @Composable

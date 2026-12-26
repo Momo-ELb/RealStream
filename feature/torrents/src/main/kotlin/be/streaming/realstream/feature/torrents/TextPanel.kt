@@ -76,8 +76,8 @@ internal fun textBlocks(raw: String): List<TextBlock> {
     return blocks
 }
 
-/** Un texte et son titre. */
-internal class TextSection(val title: String, val blocks: List<TextBlock>)
+/** Un texte et son titre ; null quand la page le porte déjà. */
+internal class TextSection(val title: String?, val blocks: List<TextBlock>)
 
 /**
  * Long texte qu'on fait défiler avec ↑ et ↓ tant qu'il a le focus.
@@ -136,10 +136,13 @@ internal fun TextPanel(sections: List<TextSection>, scroll: ScrollState, modifie
     }
 }
 
+/** Un texte entier, avec ses titres et ses listes. */
 @Composable
-private fun Section(section: TextSection) {
+internal fun Section(section: TextSection) {
     Column {
-        Text(section.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        if (section.title != null) {
+            Text(section.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        }
         section.blocks.forEach { block ->
             val text = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp)
             val color = if (block.isImportant) Apricot else Mist

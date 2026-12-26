@@ -1,5 +1,6 @@
 package be.streaming.realstream.feature.torrents
 
+import androidx.annotation.StringRes
 import be.streaming.realstream.core.domain.library.LibraryTitle
 import be.streaming.realstream.core.domain.library.Video
 import be.streaming.realstream.core.domain.library.normalized
@@ -10,7 +11,9 @@ import be.streaming.realstream.core.domain.model.WatchHistory
 /** Une rangée de l'accueil en montre assez pour qu'on aille chercher la suite dans son onglet. */
 private const val HOME_ROW_SIZE = 20
 
-enum class LibrarySort { RECENT, NAME, SIZE }
+enum class LibrarySort(@StringRes internal val label: Int) {
+    RECENT(R.string.sort_recent), NAME(R.string.sort_name), SIZE(R.string.sort_size)
+}
 
 /**
  * Un titre qu'on a commencé, et la vidéo où on s'est arrêté.

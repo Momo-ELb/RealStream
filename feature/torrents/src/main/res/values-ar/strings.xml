@@ -5,6 +5,7 @@
     <string name="tab_movies">الأفلام</string>
     <string name="tab_shows">المسلسلات</string>
     <string name="tab_favorites">المفضلة</string>
+    <string name="tab_search">بحث</string>
     <string name="search_title">بحث</string>
     <!-- Accueil -->
     <string name="home_continue">متابعة المشاهدة</string>
@@ -19,6 +20,7 @@
     <string name="shows_empty">لا توجد مسلسلات في مكتبتك</string>
     <string name="favorites_empty">لا توجد عناصر مفضلة بعد</string>
     <string name="favorites_empty_advice">اضغط مطولًا على OK فوق فيلم أو مسلسل لإضافته هنا.</string>
+    <string name="favorites_empty_advice_touch">افتح فيلمًا أو مسلسلًا، ثم المس النجمة لإضافته هنا.</string>
     <!-- Tri -->
     <string name="sort_label">ترتيب</string>
     <string name="sort_recent">الأحدث</string>
@@ -42,10 +44,7 @@
     <string name="play_again">إعادة المشاهدة</string>
     <string name="resume_at">استئناف من %s</string>
     <string name="restart">البدء من جديد</string>
-    <string name="time_left">متبقٍ %s</string>
     <string name="episode_time_left">م%1$d ح%2$d، متبقٍ %3$s</string>
-    <string name="duration_hours">%1$d س %2$s د</string>
-    <string name="duration_minutes">%d د</string>
     <string name="watched">تمت المشاهدة</string>
     <string name="arriving">في الطريق، %s</string>
     <string name="arriving_advice">لا يزال Real-Debrid ينزّل هذا الملف. يمكنك تشغيله بمجرد أن يصبح جاهزًا.</string>
@@ -56,6 +55,9 @@
     <string name="season_episode">الموسم %1$d، الحلقة %2$d</string>
     <string name="episode">الحلقة %d</string>
     <string name="episode_named">الحلقة %1$d، %2$s</string>
+    <string name="episode_play">تشغيل الحلقة %d</string>
+    <string name="episode_play_again">إعادة مشاهدة الحلقة %d</string>
+    <string name="episode_resume_at">استئناف الحلقة %1$d من %2$s</string>
     <plurals name="seasons">
         <item quantity="zero">بلا مواسم</item>
         <item quantity="one">موسم واحد</item>
@@ -97,14 +99,14 @@
     <string name="settings_logout">تسجيل الخروج</string>
     <string name="settings_logging_out">جارٍ تسجيل الخروج…</string>
     <string name="settings_logout_confirm_title">تسجيل الخروج؟</string>
-    <string name="settings_logout_confirm_body">ستبقى مفضلتك ومواضع المشاهدة على هذا التلفاز.</string>
+    <string name="settings_logout_confirm_body">ستبقى مفضلتك ومواضع المشاهدة على هذا الجهاز.</string>
     <string name="settings_cancel">إلغاء</string>
-    <string name="settings_privacy">بيانات دخولك مشفّرة ولا تغادر هذا التلفاز. لا يجمع RealStream أي بيانات.</string>
+    <string name="settings_privacy">بيانات دخولك مشفّرة ولا تغادر هذا الجهاز. لا يجمع RealStream أي بيانات.</string>
     <string name="settings_open_with">فتح الفيديوهات باستخدام</string>
     <string name="settings_player_built_in">الاستئناف والحلقة التالية</string>
     <string name="settings_player_external">تطبيق منفصل، دون استئناف</string>
     <string name="settings_app_language">لغة التطبيق</string>
-    <string name="settings_language_system">لغة التلفاز</string>
+    <string name="settings_language_system">لغة الجهاز</string>
     <string name="settings_changelog">ما الجديد</string>
     <string name="settings_legal">الإشعارات القانونية</string>
     <string name="settings_terms">شروط الاستخدام</string>
