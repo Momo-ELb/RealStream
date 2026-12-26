@@ -16,6 +16,17 @@
     <string name="player_pause">Duraklat</string>
     <string name="player_resume">Oynatmaya devam et</string>
     <string name="player_position">%1$s / %2$s</string>
+    <string name="player_timeline">Videodaki konum</string>
+    <string name="player_rewind">%d saniye geri</string>
+    <string name="player_forward">%d saniye ileri</string>
+    <plurals name="player_seconds">
+        <item quantity="one">%d saniye</item>
+        <item quantity="other">%d saniye</item>
+    </plurals>
+    <string name="player_show_controls">Kontrolleri göster</string>
+    <string name="player_hide_controls">Kontrolleri gizle</string>
+    <string name="player_small_window">Küçük pencerede devam et</string>
+    <string name="player_languages">Ses ve altyazılar</string>
     <!-- Langues -->
     <string name="player_panel_audio">Ses</string>
     <string name="player_panel_subtitles">Altyazılar</string>

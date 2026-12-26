@@ -59,6 +59,7 @@ import be.streaming.realstream.core.designsystem.component.TvListItem
 import be.streaming.realstream.core.designsystem.component.defaultFocus
 import be.streaming.realstream.core.designsystem.component.edgeFocus
 import be.streaming.realstream.core.designsystem.component.focusOnArrival
+import be.streaming.realstream.core.designsystem.device.LocalIsTelevision
 import be.streaming.realstream.core.designsystem.text.appLocale
 import be.streaming.realstream.core.designsystem.theme.Chalk
 import be.streaming.realstream.core.designsystem.theme.Mist
@@ -66,6 +67,7 @@ import be.streaming.realstream.core.designsystem.theme.Night
 import be.streaming.realstream.core.designsystem.theme.Slate
 import be.streaming.realstream.core.domain.model.PreferredPlayer
 import be.streaming.realstream.core.domain.model.User
+import be.streaming.realstream.feature.torrents.touch.SettingsPage
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -81,23 +83,28 @@ private enum class SettingsSection(@StringRes val label: Int, @DrawableRes val i
     ABOUT(R.string.settings_section_about, DesignR.drawable.ic_info)
 }
 
-private enum class Reading(@StringRes val title: Int, @StringRes val content: Int, @DrawableRes val icon: Int) {
+internal enum class Reading(@StringRes val title: Int, @StringRes val content: Int, @DrawableRes val icon: Int) {
     CHANGELOG(R.string.settings_changelog, R.string.changelog_content, DesignR.drawable.ic_news),
     LEGAL(R.string.settings_legal, R.string.legal_content, DesignR.drawable.ic_legal),
     TERMS(R.string.settings_terms, R.string.terms_content, DesignR.drawable.ic_terms)
 }
 
-/** Paramètres : les rubriques à gauche, ce que contient celle où l'on est à droite. */
+/** Paramètres, sur tous les appareils. */
 @Composable
-fun SettingsScreen(onLogout: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onLogout: () -> Unit, onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val account by viewModel.account.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
+    if (account is SettingsViewModel.Account.LoggedOut) LaunchedEffect(Unit) { onLogout() }
+    LaunchedEffect(viewModel) { viewModel.languageChanged.collect { activity?.recreate() } }
+    if (LocalIsTelevision.current) TelevisionSettings(account, viewModel) else SettingsPage(account, viewModel, onBack)
+}
+
+/** Les rubriques à gauche, ce que contient celle où l'on est à droite. */
+@Composable
+private fun TelevisionSettings(account: SettingsViewModel.Account, viewModel: SettingsViewModel) {
     var section by rememberSaveable { mutableStateOf(SettingsSection.ACCOUNT) }
     var reading by rememberSaveable { mutableStateOf<Reading?>(null) }
     val memory = rememberFocusMemory()
-
-    if (account is SettingsViewModel.Account.LoggedOut) LaunchedEffect(Unit) { onLogout() }
-    LaunchedEffect(viewModel) { viewModel.languageChanged.collect { activity?.recreate() } }
 
     reading?.let {
         Reader(it, onClose = { reading = null })
@@ -175,26 +182,26 @@ private fun SectionItem(section: SettingsSection, selected: Boolean, onFocus: ()
 
 private const val LOGOUT_KEY = "deconnexion"
 
+/** « Se déconnecter ? » */
+@Composable
+internal fun ConfirmLogout(onConfirm: () -> Unit, onDismiss: () -> Unit) = ChoiceDialog(
+    title = stringResource(R.string.settings_logout_confirm_title),
+    text = stringResource(R.string.settings_logout_confirm_body),
+    safe = DialogAction(stringResource(R.string.settings_cancel), onDismiss),
+    other = DialogAction(stringResource(R.string.settings_logout)) {
+        onDismiss()
+        onConfirm()
+    },
+    onDismiss = onDismiss
+)
+
 @Composable
 private fun AccountSection(account: SettingsViewModel.Account, onLogout: () -> Unit, memory: FocusMemory) {
     var isConfirming by rememberSaveable { mutableStateOf(false) }
-    if (isConfirming) {
-        ChoiceDialog(
-            title = stringResource(R.string.settings_logout_confirm_title),
-            text = stringResource(R.string.settings_logout_confirm_body),
-            safe = DialogAction(stringResource(R.string.settings_cancel)) { isConfirming = false },
-            other = DialogAction(stringResource(R.string.settings_logout)) {
-                isConfirming = false
-                onLogout()
-            },
-            onDismiss = { isConfirming = false }
-        )
-    }
-    val isLoggingOut = account is SettingsViewModel.Account.LoggingOut || account is SettingsViewModel.Account.LoggedOut
+    if (isConfirming) ConfirmLogout(onLogout, onDismiss = { isConfirming = false })
+    val isLoggingOut = account.isLeaving
     Column {
-        if (account is SettingsViewModel.Account.Loaded) {
-            if (account.user != null) UserInfos(account.user) else Text(stringResource(R.string.settings_no_info), style = MaterialTheme.typography.bodyLarge, color = Mist)
-        }
+        AccountInfos(account)
         TvButton(
             text = stringResource(if (isLoggingOut) R.string.settings_logging_out else R.string.settings_logout),
             icon = DesignR.drawable.ic_logout,
@@ -209,6 +216,14 @@ private fun AccountSection(account: SettingsViewModel.Account, onLogout: () -> U
             modifier = Modifier.padding(top = 30.dp).widthIn(max = 430.dp)
         )
     }
+}
+
+/** Nom et abonnement ; rien tant que Real-Debrid n'a pas répondu. */
+@Composable
+internal fun AccountInfos(account: SettingsViewModel.Account) {
+    if (account !is SettingsViewModel.Account.Loaded) return
+    if (account.user != null) UserInfos(account.user)
+    else Text(stringResource(R.string.settings_no_info), style = MaterialTheme.typography.bodyLarge, color = Mist)
 }
 
 @Composable
@@ -236,14 +251,9 @@ private fun PlayerSection(preferred: PreferredPlayer, onChoose: (PreferredPlayer
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         SectionTitle(stringResource(R.string.settings_open_with))
         PreferredPlayer.entries.forEach { player ->
-            val name = when (player) {
-                PreferredPlayer.EXOPLAYER -> "RealStream"
-                PreferredPlayer.VLC -> "VLC"
-                PreferredPlayer.MX_PLAYER -> "MX Player"
-            }
             TvChoiceItem(
-                text = name,
-                note = stringResource(if (player == PreferredPlayer.EXOPLAYER) R.string.settings_player_built_in else R.string.settings_player_external),
+                text = player.displayName,
+                note = stringResource(player.note),
                 selected = player == preferred,
                 onClick = { onChoose(player) },
                 modifier = Modifier.focusKey(player.name, memory)
@@ -252,15 +262,29 @@ private fun PlayerSection(preferred: PreferredPlayer, onChoose: (PreferredPlayer
     }
 }
 
+internal val PreferredPlayer.displayName: String
+    get() = when (this) {
+        PreferredPlayer.EXOPLAYER -> "RealStream"
+        PreferredPlayer.VLC -> "VLC"
+        PreferredPlayer.MX_PLAYER -> "MX Player"
+    }
+
+/** Ce que fait ce lecteur, ou ce qu'il ne fait pas. */
+internal val PreferredPlayer.note: Int
+    @StringRes get() = if (this == PreferredPlayer.EXOPLAYER) R.string.settings_player_built_in else R.string.settings_player_external
+
 private fun languageKey(code: String) = "langue/$code"
+
+/** Codes et noms des langues proposées, celle de l'appareil d'abord. */
+@Composable
+internal fun languageChoices(): List<Pair<String, String>> =
+    listOf(AppLanguages.SYSTEM to stringResource(R.string.settings_language_system)) + AppLanguages.supported.map { it.code to it.endonym }
 
 @Composable
 private fun LanguageSection(current: String, onChoose: (String) -> Unit, memory: FocusMemory) {
-    val languages = listOf(AppLanguages.SYSTEM to stringResource(R.string.settings_language_system)) +
-        AppLanguages.supported.map { it.code to it.endonym }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         SectionTitle(stringResource(R.string.settings_app_language))
-        languages.chunked(2).forEach { pair ->
+        languageChoices().chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 pair.forEach { (code, name) ->
                     TvChoiceItem(name, selected = code == current, onClick = { onChoose(code) }, Modifier.weight(1f).focusKey(languageKey(code), memory))
@@ -311,7 +335,7 @@ private fun Reader(reading: Reading, onClose: () -> Unit) {
 }
 
 @Composable
-private fun appVersionName(): String {
+internal fun appVersionName(): String {
     val context = LocalContext.current
     return remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"

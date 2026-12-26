@@ -76,7 +76,7 @@ private val PosterSize = DpSize(150.dp, 225.dp)
 /** Place du contour du focus au-dessus de la première rangée. */
 private val ResultsTopPadding = 14.dp
 
-/** Recherche dans la bibliothèque, à chaque lettre. Rien de tapé : tout est là. */
+/** Recherche sur un téléviseur, à chaque lettre. Rien de tapé : tout est là. */
 @Composable
 fun SearchScreen(
     onOpenTitle: (torrentId: String) -> Unit,
@@ -97,11 +97,7 @@ fun SearchScreen(
         SearchField(query, viewModel::search, memory)
         val titles = results ?: return@Column
         Text(
-            text = when {
-                query.isBlank() -> stringResource(R.string.search_everything)
-                titles.isEmpty() -> stringResource(R.string.search_none, query.trim())
-                else -> pluralStringResource(R.plurals.search_results, titles.size, titles.size, query.trim())
-            },
+            text = resultsText(query, titles.size),
             style = MaterialTheme.typography.bodyLarge,
             color = Mist,
             maxLines = 1,
@@ -117,6 +113,14 @@ fun SearchScreen(
     options?.let { title ->
         if (library != null) TitleOptions(title, library, metadata[title.filename], viewModel, onOpenTitle, onPlay, onDismiss = { options = null })
     }
+}
+
+/** Ce qu'on voit sous le champ : tout, rien, ou [count] titres. */
+@Composable
+internal fun resultsText(query: String, count: Int): String = when {
+    query.isBlank() -> stringResource(R.string.search_everything)
+    count == 0 -> stringResource(R.string.search_none, query.trim())
+    else -> pluralStringResource(R.plurals.search_results, count, count, query.trim())
 }
 
 /** Le clavier s'ouvre en arrivant, puis avec OK. « Rechercher » sur le clavier descend aux résultats. */

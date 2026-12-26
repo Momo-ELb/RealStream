@@ -14,11 +14,15 @@
     <string name="message_too_many_requests">Te veel aanvragen</string>
     <string name="message_too_many_requests_advice">Wacht een minuut en probeer het opnieuw.</string>
     <string name="message_service_unavailable">Real-Debrid reageert niet</string>
-    <string name="message_service_unavailable_advice">Je tv is verbonden met internet. De dienst is misschien in onderhoud: probeer het over een paar minuten opnieuw.</string>
+    <string name="message_service_unavailable_advice">Je apparaat is verbonden met internet. De dienst is misschien in onderhoud: probeer het over een paar minuten opnieuw.</string>
     <string name="message_unexpected">Er is een onverwachte fout opgetreden</string>
     <string name="message_video_unsupported">Dit apparaat kan dit bestand niet afspelen</string>
     <string name="message_video_offline">De video kan niet worden geladen</string>
     <string name="message_video_offline_advice">Controleer je verbinding.</string>
     <string name="message_video_unreachable">Dit bestand kan niet worden geopend</string>
     <string name="message_playback_failed">Er is een fout opgetreden tijdens het afspelen</string>
+    <!-- Durées -->
+    <string name="time_left">Nog %s</string>
+    <string name="duration_hours">%1$d u %2$s</string>
+    <string name="duration_minutes">%d min</string>
 </resources>

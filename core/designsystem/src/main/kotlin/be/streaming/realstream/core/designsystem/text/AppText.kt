@@ -47,3 +47,27 @@ fun UserMessage.advice(): String? = when (this) {
     UserMessage.NOT_FOUND, UserMessage.UNEXPECTED, UserMessage.VIDEO_UNSUPPORTED,
     UserMessage.VIDEO_UNREACHABLE, UserMessage.PLAYBACK_FAILED -> null
 }?.let { stringResource(it) }
+
+private const val MINUTE_MS = 60_000L
+
+@Composable
+fun durationText(ms: Long): String = durationText(minutes = ((ms + MINUTE_MS / 2) / MINUTE_MS).toInt().coerceAtLeast(1))
+
+/** « 52 min » ou « 1 h 52 ». */
+@Composable
+fun durationText(minutes: Int): String =
+    if (minutes < 60) stringResource(R.string.duration_minutes, minutes)
+    else stringResource(R.string.duration_hours, minutes / 60, "%02d".format(appLocale(), minutes % 60))
+
+/** « Il reste 38 min ». */
+@Composable
+fun remainingText(ms: Long): String = stringResource(R.string.time_left, durationText(ms))
+
+/** Position dans une vidéo : « 30:12 » ou « 1:14:20 ». */
+@Composable
+fun positionText(ms: Long): String {
+    val seconds = ms.coerceAtLeast(0L) / 1000
+    val (h, m, s) = Triple(seconds / 3600, seconds % 3600 / 60, seconds % 60)
+    val locale = appLocale()
+    return if (h > 0) "%d:%02d:%02d".format(locale, h, m, s) else "%d:%02d".format(locale, m, s)
+}

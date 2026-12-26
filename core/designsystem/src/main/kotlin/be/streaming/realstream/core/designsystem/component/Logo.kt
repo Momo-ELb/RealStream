@@ -30,12 +30,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import be.streaming.realstream.core.designsystem.theme.Blue
@@ -93,22 +94,26 @@ fun WaitingLines(modifier: Modifier = Modifier) {
     }
 }
 
-/** Logo et nom de l'app. Un nom ne se retourne pas : même en arabe, il se lit de gauche à droite. */
+/**
+ * Logo et nom de l'app. Un nom ne se retourne pas : même en arabe, il se lit de gauche à droite.
+ *
+ * @param size hauteur des lettres ; le logo suit
+ */
 @Composable
-fun Wordmark(modifier: Modifier = Modifier) {
+fun Wordmark(modifier: Modifier = Modifier, size: TextUnit = 19.sp) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
             modifier = modifier.clearAndSetSemantics { contentDescription = "RealStream" },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Logo(Modifier.width(33.dp))
+            Logo(Modifier.width((size.value * 1.75f).dp))
             Text(
                 text = buildAnnotatedString {
                     append("Real")
                     withStyle(SpanStyle(color = BrightBlue)) { append("Stream") }
                 },
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp)
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = size)
             )
         }
     }

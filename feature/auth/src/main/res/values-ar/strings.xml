@@ -5,6 +5,11 @@
     <string name="auth_title">اربط حسابك في Real-Debrid</string>
     <string name="auth_step_open">على هاتفك أو حاسوبك، افتح</string>
     <string name="auth_step_code">أدخل هذا الرمز</string>
+    <string name="auth_touch_intro">ينسخ الزر الرمز ويفتح الموقع. الصق الرمز هناك وأكّد، ثم عُد إلى هنا.</string>
+    <string name="auth_open_site">فتح %s</string>
+    <string name="auth_copy">نسخ الرمز</string>
+    <string name="auth_copied">تم نسخ الرمز</string>
+    <string name="auth_other_device">يمكنك أيضًا إدخال هذا الرمز على جهاز آخر، على %s.</string>
     <string name="auth_waiting">في انتظار تأكيدك</string>
     <string name="auth_minutes_left">الرمز صالح لمدة %d د أخرى</string>
     <string name="auth_scan">أو امسح الرمز بهاتفك</string>

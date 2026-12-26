@@ -16,6 +16,17 @@
     <string name="player_pause">Pauzeren</string>
     <string name="player_resume">Verder afspelen</string>
     <string name="player_position">%1$s van %2$s</string>
+    <string name="player_timeline">Positie in de video</string>
+    <string name="player_rewind">%d seconden terug</string>
+    <string name="player_forward">%d seconden vooruit</string>
+    <plurals name="player_seconds">
+        <item quantity="one">%d seconde</item>
+        <item quantity="other">%d seconden</item>
+    </plurals>
+    <string name="player_show_controls">Bediening tonen</string>
+    <string name="player_hide_controls">Bediening verbergen</string>
+    <string name="player_small_window">Verder in een klein venster</string>
+    <string name="player_languages">Audio en ondertitels</string>
     <!-- Langues -->
     <string name="player_panel_audio">Audio</string>
     <string name="player_panel_subtitles">Ondertitels</string>

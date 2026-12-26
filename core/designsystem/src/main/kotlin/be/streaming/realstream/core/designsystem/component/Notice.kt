@@ -14,12 +14,14 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import be.streaming.realstream.core.designsystem.device.LocalIsTelevision
 import be.streaming.realstream.core.designsystem.theme.Panel
 
 /** Avis passager, en bas de l'écran ; TalkBack le lit quand il apparaît. */
 @Composable
 fun Notice(text: String, visible: Boolean, modifier: Modifier = Modifier) {
-    AnimatedVisibility(visible, modifier.padding(horizontal = 58.dp, vertical = 28.dp), enter = fadeIn(), exit = fadeOut()) {
+    val margins = if (LocalIsTelevision.current) Modifier.padding(horizontal = 58.dp, vertical = 28.dp) else Modifier.padding(20.dp)
+    AnimatedVisibility(visible, modifier.then(margins), enter = fadeIn(), exit = fadeOut()) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,

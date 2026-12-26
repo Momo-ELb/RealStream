@@ -4,8 +4,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
-/** Coins des images. */
+/** Coins des images, sur un téléviseur puis au doigt. */
 val ImageCorner = 7.dp
+val TouchImageCorner = 12.dp
 
 val RealStreamShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),

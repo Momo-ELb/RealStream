@@ -32,13 +32,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import be.streaming.realstream.core.designsystem.component.Logo
 import be.streaming.realstream.core.designsystem.component.TvButton
+import be.streaming.realstream.core.designsystem.device.LocalIsTelevision
 import be.streaming.realstream.core.designsystem.theme.Mist
+import be.streaming.realstream.feature.torrents.touch.FirstLaunchPage
 import kotlinx.coroutines.flow.first
 import be.streaming.realstream.core.designsystem.R as DesignR
 
 /** Première ouverture : on n'accepte qu'après avoir fait défiler les mentions légales et les conditions jusqu'au bout. */
 @Composable
 fun FirstLaunchScreen(onAccepted: () -> Unit) {
+    if (!LocalIsTelevision.current) {
+        FirstLaunchPage(onAccepted)
+        return
+    }
     val scroll = rememberScrollState()
     val panel = remember { FocusRequester() }
     val accept = remember { FocusRequester() }
@@ -63,10 +69,7 @@ fun FirstLaunchScreen(onAccepted: () -> Unit) {
         }
         Column(Modifier.align(Alignment.TopEnd).padding(end = 58.dp, top = 36.dp)) {
             TextPanel(
-                sections = listOf(
-                    TextSection(stringResource(R.string.settings_legal), textBlocks(stringResource(R.string.legal_content))),
-                    TextSection(stringResource(R.string.settings_terms), textBlocks(stringResource(R.string.terms_content)))
-                ),
+                sections = textsToAccept(),
                 scroll = scroll,
                 modifier = Modifier.focusRequester(panel).size(486.dp, 388.dp),
                 onLeaveDown = { if (hasReadAll) accept.requestFocus() }
@@ -86,3 +89,9 @@ fun FirstLaunchScreen(onAccepted: () -> Unit) {
         }
     }
 }
+
+@Composable
+internal fun textsToAccept(): List<TextSection> = listOf(
+    TextSection(stringResource(R.string.settings_legal), textBlocks(stringResource(R.string.legal_content))),
+    TextSection(stringResource(R.string.settings_terms), textBlocks(stringResource(R.string.terms_content)))
+)

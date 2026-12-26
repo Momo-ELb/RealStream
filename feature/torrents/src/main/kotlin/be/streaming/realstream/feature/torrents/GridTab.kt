@@ -142,13 +142,8 @@ private fun SortChoice(sort: LibrarySort, onSort: (LibrarySort) -> Unit, selecte
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.sort_label), Modifier.padding(end = 8.dp), color = Mist, style = MaterialTheme.typography.bodySmall)
         LibrarySort.entries.forEach { choice ->
-            val label = when (choice) {
-                LibrarySort.RECENT -> R.string.sort_recent
-                LibrarySort.NAME -> R.string.sort_name
-                LibrarySort.SIZE -> R.string.sort_size
-            }
             TvTab(
-                text = stringResource(label),
+                text = stringResource(choice.label),
                 selected = choice == sort,
                 onClick = { onSort(choice) },
                 modifier = if (choice == sort) Modifier.focusRequester(selectedFocus) else Modifier

@@ -26,6 +26,9 @@ class SettingsViewModel @Inject constructor(
 ) : ViewModel() {
 
     sealed interface Account {
+        /** La déconnexion est demandée, ou faite. */
+        val isLeaving: Boolean get() = this is LoggingOut || this is LoggedOut
+
         data object Loading : Account
 
         /** @property user null si Real-Debrid n'a pas répondu */

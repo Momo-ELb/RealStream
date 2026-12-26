@@ -1,0 +1,160 @@
+package be.streaming.realstream.core.designsystem.component
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import be.streaming.realstream.core.designsystem.R
+import be.streaming.realstream.core.designsystem.theme.Blue
+import be.streaming.realstream.core.designsystem.theme.Mist
+import be.streaming.realstream.core.designsystem.theme.Night
+import be.streaming.realstream.core.designsystem.theme.Slate
+
+/** Bouton qu'on touche. [main] : ce qu'on est venu faire, en blanc ; les autres sont en ardoise. */
+@Composable
+fun TouchButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
+    main: Boolean = false,
+    enabled: Boolean = true
+) {
+    val color = if (main) Night else Color.White
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(if (main) Color.White else Slate)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
+    ) {
+        if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (main) FontWeight.SemiBold else FontWeight.Medium),
+            color = color,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/** Fond d'un [TouchIconButton] posé sur une image. */
+val ImageVeil = Night.copy(alpha = 0.6f)
+
+/** Bouton rond qui ne montre qu'une icône ; [description] est lue par TalkBack. */
+@Composable
+fun TouchIconButton(
+    @DrawableRes icon: Int,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    background: Color = Color.Transparent,
+    size: Dp = 48.dp
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(background)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(painterResource(icon), contentDescription = description, tint = Color.White, modifier = Modifier.size(24.dp))
+    }
+}
+
+/** Onglet : son trait bleu dit qu'on y est. */
+@Composable
+fun TouchTab(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.medium)
+            .selectable(selected, role = Role.Tab, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) Color.White else Mist,
+            maxLines = 1,
+            modifier = Modifier.drawBehind {
+                if (!selected) return@drawBehind
+                val thickness = 3.dp.toPx()
+                drawRoundRect(Blue, Offset(0f, size.height + 4.dp.toPx()), Size(size.width, thickness), CornerRadius(thickness / 2))
+            }
+        )
+    }
+}
+
+/**
+ * Ligne d'une liste qu'on touche ; [note] est écrite dessous.
+ *
+ * @param selected pour un choix : la ligne en cours est cochée, et TalkBack le dit ; null pour une action
+ */
+@Composable
+fun TouchListItem(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
+    note: String? = null,
+    selected: Boolean? = null
+) {
+    val shape = MaterialTheme.shapes.large
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .then(if (selected == true) Modifier.background(Slate) else Modifier)
+            .then(
+                if (selected == null) Modifier.clickable(role = Role.Button, onClick = onClick)
+                else Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick)
+            )
+            .heightIn(min = 54.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        when {
+            icon != null -> Icon(painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+            selected == true -> Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+            selected == false -> Box(Modifier.size(20.dp)) // les textes restent alignés
+        }
+        Column(Modifier.weight(1f)) {
+            Text(text, style = MaterialTheme.typography.labelLarge, color = Color.White)
+            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Mist)
+        }
+    }
+}

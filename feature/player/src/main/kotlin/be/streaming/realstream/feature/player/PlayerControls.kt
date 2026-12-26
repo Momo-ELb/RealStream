@@ -53,11 +53,12 @@ import androidx.compose.ui.unit.sp
 import be.streaming.realstream.core.designsystem.component.TvButton
 import be.streaming.realstream.core.designsystem.text.appLocale
 import be.streaming.realstream.core.designsystem.text.commaSeparated
+import be.streaming.realstream.core.designsystem.text.positionText
 import be.streaming.realstream.core.designsystem.theme.Blue
 import be.streaming.realstream.core.designsystem.theme.Chalk
 import be.streaming.realstream.core.domain.model.MediaMetadata
-import java.util.Date
 import kotlinx.coroutines.delay
+import java.util.Date
 import be.streaming.realstream.core.designsystem.R as DesignR
 
 /** Presque noir : posé sur l'image, il ne la teinte pas. */
@@ -151,7 +152,7 @@ private fun Languages(playback: Playback, onOpen: () -> Unit) {
 
 /** « Épisode 5 », ou « Suivant » pour une vidéo sans numéro. */
 @Composable
-private fun neighbourText(neighbour: EpisodeOrVideo, fallback: Int): String =
+internal fun neighbourText(neighbour: EpisodeOrVideo, fallback: Int): String =
     neighbour.video.episode?.let { stringResource(R.string.player_episode, it) } ?: stringResource(fallback)
 
 /** « Saison 1, épisode 4, La Cabane », ou « 2024, Aventure, drame » pour un film. */
@@ -205,7 +206,7 @@ private fun Timeline(playback: Playback, isActive: Boolean) {
             bar(ScreenEdge.toPx(), (head + if (playback.isPlaying) 23.dp else 14.dp).toPx(), y, 5.dp.toPx(), Blue)
         }
         Text(
-            text = timeText(playback.shownPositionMs),
+            text = positionText(playback.shownPositionMs),
             style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, lineHeight = 23.sp),
             textAlign = TextAlign.Center,
             modifier = Modifier.offset(x = head - 35.dp).width(118.dp)
@@ -214,7 +215,7 @@ private fun Timeline(playback: Playback, isActive: Boolean) {
         // Tout près de la fin, la tête prend sa place
         if (played < 0.89f) {
             Text(
-                text = "−" + timeText(playback.durationMs - playback.shownPositionMs),
+                text = "−" + positionText(playback.durationMs - playback.shownPositionMs),
                 style = MaterialTheme.typography.bodyLarge,
                 color = Chalk,
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = ScreenEdge, top = 23.dp)
@@ -249,13 +250,4 @@ private fun Playhead(isPlaying: Boolean, color: Color, modifier: Modifier) {
             }
         }
     }
-}
-
-/** « 30:12 » ou « 1:14:20 ». */
-@Composable
-internal fun timeText(ms: Long): String {
-    val seconds = ms.coerceAtLeast(0L) / 1000
-    val (h, m, s) = Triple(seconds / 3600, seconds % 3600 / 60, seconds % 60)
-    val locale = appLocale()
-    return if (h > 0) "%d:%02d:%02d".format(locale, h, m, s) else "%d:%02d".format(locale, m, s)
 }

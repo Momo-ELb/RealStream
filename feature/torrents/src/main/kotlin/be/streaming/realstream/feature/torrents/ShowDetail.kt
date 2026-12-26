@@ -44,6 +44,8 @@ import be.streaming.realstream.core.designsystem.component.focusOnArrival
 import be.streaming.realstream.core.designsystem.component.horizontalMovesStayInside
 import be.streaming.realstream.core.designsystem.component.titleLine
 import be.streaming.realstream.core.designsystem.text.commaSeparated
+import be.streaming.realstream.core.designsystem.text.durationText
+import be.streaming.realstream.core.designsystem.text.remainingText
 import be.streaming.realstream.core.designsystem.theme.Mist
 import be.streaming.realstream.core.domain.library.Video
 import be.streaming.realstream.core.domain.model.EpisodeMetadata
@@ -55,7 +57,7 @@ private val EpisodeSize = DpSize(240.dp, 135.dp)
 private const val FAVORITE_KEY = "favori"
 
 /** Vidéos qui ne sont pas des épisodes : bonus, film découpé en plusieurs fichiers. */
-private const val OTHER_VIDEOS = -1
+internal const val OTHER_VIDEOS = -1
 
 /** Un épisode, prêt à être montré. */
 internal class EpisodeUi(
@@ -74,7 +76,7 @@ internal class EpisodeUi(
     val action: String
 )
 
-/** Fiche d'une série : l'épisode sur lequel on est, les saisons, et la rangée d'épisodes. */
+/** Fiche d'une série sur un téléviseur : l'épisode sur lequel on est, les saisons, et la rangée d'épisodes. */
 @Composable
 internal fun ShowDetail(
     state: DetailUiState.Ready,
@@ -248,7 +250,7 @@ private fun Seasons(
 private fun seasonKey(season: Int) = "saison/$season"
 
 @Composable
-private fun seasonText(season: Int): String = when (season) {
+internal fun seasonText(season: Int): String = when (season) {
     OTHER_VIDEOS -> stringResource(R.string.season_other)
     0 -> stringResource(R.string.season_specials)
     else -> stringResource(R.string.season, season)
@@ -256,7 +258,7 @@ private fun seasonText(season: Int): String = when (season) {
 
 /** @param metadata ce que TMDB dit de l'épisode ; null s'il ne le connaît pas, ou pas encore reçu */
 @Composable
-private fun episodeUi(video: Video, metadata: EpisodeMetadata?, history: WatchHistory?): EpisodeUi {
+internal fun episodeUi(video: Video, metadata: EpisodeMetadata?, history: WatchHistory?): EpisodeUi {
     val number = video.episode
     val title = metadata?.title
     val isWatched = history?.isFinished == true
@@ -280,7 +282,7 @@ private fun episodeUi(video: Video, metadata: EpisodeMetadata?, history: WatchHi
         summary = metadata?.overview,
         note = when {
             isWatched -> commaSeparated(listOf(stringResource(R.string.watched), length))
-            isStarted -> stringResource(R.string.time_left, durationText(history.remainingMs))
+            isStarted -> remainingText(history.remainingMs)
             else -> length
         },
         imageUrl = metadata?.stillUrl,

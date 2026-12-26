@@ -205,7 +205,7 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
     @Test
     fun settings() {
         val viewModel = SampleApp().settings()
-        show { SettingsScreen(onLogout = {}, viewModel = viewModel) }
+        show { SettingsScreen(onLogout = {}, onBack = {}, viewModel = viewModel) }
         waitFor("mohamed")
         val sections = listOf(
             TorrentsR.string.settings_section_account, TorrentsR.string.settings_section_player,
@@ -224,7 +224,7 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
     @Test
     fun `logging out asks first`() {
         val viewModel = SampleApp().settings()
-        show { SettingsScreen(onLogout = {}, viewModel = viewModel) }
+        show { SettingsScreen(onLogout = {}, onBack = {}, viewModel = viewModel) }
         waitFor("mohamed")
         press(forward)
         press(Key.DirectionCenter)
