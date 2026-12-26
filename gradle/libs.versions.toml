@@ -39,7 +39,7 @@ coroutines = "1.11.0"
 coil = "3.0.4"
 
 # QR Code
-zxing = "3.5.4"
+zxing = "3.6.0"
 
 # Analyse
 sonarqube = "7.6.0.18749"
