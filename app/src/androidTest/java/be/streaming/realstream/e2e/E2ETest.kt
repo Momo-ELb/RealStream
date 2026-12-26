@@ -1,5 +1,6 @@
 package be.streaming.realstream.e2e
 
+import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
@@ -18,24 +19,34 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import be.streaming.realstream.MainActivity
+import be.streaming.realstream.core.designsystem.device.isTelevision
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import dagger.hilt.android.testing.HiltAndroidRule
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
+import org.junit.rules.ExternalResource
 import javax.inject.Inject
 import kotlin.time.Duration
 
 /**
  * Base des parcours de bout en bout : la vraie app (Hilt, Room, DataStore, Compose TV), un faux Real-Debrid
  * ([FakeRealDebrid]) et un faux TMDB ([FakeTmdb]) locaux, remis à zéro avant chaque test. Rien ne sort de l'appareil.
+ *
+ * @param onTelevision vrai pour un parcours à la télécommande, faux pour un parcours au doigt : il est ignoré sur l'autre appareil
  */
-abstract class E2ETest {
+abstract class E2ETest(private val onTelevision: Boolean) {
 
-    @get:Rule(order = 0) val hiltRule = HiltAndroidRule(this)
-    /** Au clavier, comme une télécommande : en mode tactile, le réglage par défaut, un bouton ne prend pas le focus. */
-    @get:Rule(order = 1) val compose = createEmptyComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard, testTimeout = Duration.INFINITE))
+    @get:Rule(order = 0) val rightDevice = object : ExternalResource() {
+        override fun before() = assumeTrue("Parcours d'un autre appareil", context.isTelevision() == onTelevision)
+    }
+    @get:Rule(order = 1) val hiltRule = HiltAndroidRule(this)
+    /** Au clavier, comme une télécommande : en mode tactile, un bouton ne prend pas le focus. */
+    @get:Rule(order = 2) val compose = createEmptyComposeRule(
+        ComposeUiTestConfig(inputMode = if (onTelevision) InputMode.Keyboard else InputMode.Touch, testTimeout = Duration.INFINITE)
+    )
 
     /** EncryptedSharedPreferences de l'app (jeton Real-Debrid), fourni par AppModule. */
     @Inject lateinit var securePrefs: SharedPreferences
@@ -87,6 +98,13 @@ abstract class E2ETest {
 
     protected fun launch() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
+    }
+
+    /** Interroge l'écran affiché ; null s'il n'y en a pas. */
+    protected fun <T> onActivity(read: (Activity) -> T): T? {
+        var result: T? = null
+        scenario?.onActivity { result = read(it) }
+        return result
     }
 
     /** Élément écrit [name] ou, si c'est une image, lu ainsi par TalkBack. */

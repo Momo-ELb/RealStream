@@ -5,34 +5,26 @@ package be.streaming.realstream.e2e
 import android.content.Intent
 import android.media.tv.TvContract.WatchNextPrograms
 import android.view.KeyEvent
-import android.view.View
-import android.view.ViewGroup
 import androidx.annotation.OptIn
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
-import androidx.core.view.children
 import androidx.lifecycle.Lifecycle
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.ui.PlayerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import be.streaming.realstream.core.domain.model.WatchHistory
-import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 import be.streaming.realstream.e2e.FakeRealDebrid.Companion.MOVIE
 import be.streaming.realstream.e2e.FakeRealDebrid.Companion.SERIES
 import dagger.hilt.android.testing.HiltAndroidTest
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import javax.inject.Inject
 
 /**
- * Lecture d'une vraie vidéo, de bout en bout : ExoPlayer lit une mire de 60 s servie par [FakeRealDebrid].
+ * Lecture d'une vraie vidéo sur un téléviseur, de bout en bout.
  *
  * 1. Touche Accueil : pause, position enregistrée, écran libéré ; au retour, la lecture attend et reprend au même endroit.
  * 2. Fin d'un épisode : il est marqué « Vu », le suivant est annoncé puis démarre tout seul.
@@ -43,9 +35,7 @@ import javax.inject.Inject
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
-class PlayerE2ETest : E2ETest() {
-
-    @Inject lateinit var history: WatchHistoryRepository
+class PlayerE2ETest : PlaybackE2ETest(onTelevision = true) {
 
     @Test
     fun home_pausesAndSaves_thenPlaybackResumesWhereItStopped() {
@@ -187,58 +177,9 @@ class PlayerE2ETest : E2ETest() {
         return checkNotNull(card)
     }
 
-    /** De l'accueil à la lecture : la fiche de [title], puis [button]. */
-    private fun play(title: String, button: String = "Play") {
-        acceptedTerms(); loggedIn()
-        launch()
-        waitFor(title)
-        choose(title)
-        waitFor(button)
-        choose(button)
-        waitForPlayback()
-    }
-
     /** Retour masque d'abord les commandes, si elles sont affichées. */
     private fun leavePlayer() {
         repeat(2) { if (isInPlayer()) press(KeyEvent.KEYCODE_BACK) }
         waitUntil("Le lecteur reste affiché") { !isInPlayer() }
-    }
-
-    private fun isInPlayer() = onPlayerView { true } == true
-
-    private fun selectedLanguages(type: Int): List<String?>? = onPlayer { player ->
-        player.currentTracks.groups
-            .filter { it.type == type && it.isSelected }
-            .map { it.getTrackFormat(0).language }
-    }
-
-    private fun waitForPlayback(from: Long = 300) =
-        waitUntil("La vidéo n'avance pas au-delà de $from ms") { onPlayer { it.isPlaying && it.currentPosition > from } == true }
-
-    private fun waitForProgress(link: String, isExpected: (WatchHistory) -> Boolean): WatchHistory {
-        var progress: WatchHistory? = null
-        waitUntil("Position de lecture non enregistrée") {
-            progress = runBlocking { history.get(link) }
-            progress?.let(isExpected) == true
-        }
-        return checkNotNull(progress)
-    }
-
-    private fun waitUntil(failure: String, timeoutMs: Long = 30_000, condition: () -> Boolean) =
-        compose.waitUntil(failure, timeoutMs, condition)
-
-    /** Interroge le vrai ExoPlayer de l'écran ; null si aucun n'est affiché. */
-    private fun <T> onPlayer(read: (Player) -> T): T? = onPlayerView { view -> view.player?.let(read) }
-
-    private fun <T> onPlayerView(read: (PlayerView) -> T): T? {
-        var result: T? = null
-        scenario?.onActivity { activity -> result = activity.window.decorView.findPlayerView()?.let(read) }
-        return result
-    }
-
-    private fun View.findPlayerView(): PlayerView? = when (this) {
-        is PlayerView -> this
-        is ViewGroup -> children.firstNotNullOfOrNull { it.findPlayerView() }
-        else -> null
     }
 }

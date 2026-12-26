@@ -30,7 +30,7 @@ import java.io.File
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
-class RealStreamE2ETest : E2ETest() {
+class RealStreamE2ETest : E2ETest(onTelevision = true) {
 
     @Test
     fun firstLaunch_readTermsThenActivationCodeFromApi() {
@@ -89,7 +89,7 @@ class RealStreamE2ETest : E2ETest() {
         waitFor(FakeRealDebrid.USERNAME)
         pressUntilFocused(KeyEvent.KEYCODE_DPAD_DOWN, "Language")
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        waitUntilFocused("TV language") // le choix en cours
+        waitUntilFocused("Device language") // le choix en cours
         val endonyms = listOf("Français", "English", "Nederlands", "Español", "Italiano", "Türkçe", "Русский", "العربية")
         endonyms.forEach { compose.onNodeWithText(it).assertIsDisplayed() }
 

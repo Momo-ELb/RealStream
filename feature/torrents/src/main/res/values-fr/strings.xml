@@ -5,6 +5,7 @@
     <string name="tab_movies">Films</string>
     <string name="tab_shows">Séries</string>
     <string name="tab_favorites">Favoris</string>
+    <string name="tab_search">Recherche</string>
     <string name="search_title">Rechercher</string>
     <!-- Accueil -->
     <string name="home_continue">Reprendre</string>
@@ -19,6 +20,7 @@
     <string name="shows_empty">Aucune série dans votre bibliothèque</string>
     <string name="favorites_empty">Aucun favori pour l’instant</string>
     <string name="favorites_empty_advice">Maintenez OK sur un film ou une série pour l’ajouter ici.</string>
+    <string name="favorites_empty_advice_touch">Ouvrez un film ou une série, puis touchez l’étoile pour l’ajouter ici.</string>
     <!-- Tri -->
     <string name="sort_label">Trier</string>
     <string name="sort_recent">Récents</string>
@@ -39,10 +41,7 @@
     <string name="play_again">Revoir</string>
     <string name="resume_at">Reprendre à %s</string>
     <string name="restart">Recommencer</string>
-    <string name="time_left">Il reste %s</string>
     <string name="episode_time_left">S%1$d É%2$d, il reste %3$s</string>
-    <string name="duration_hours">%1$d h %2$s</string>
-    <string name="duration_minutes">%d min</string>
     <string name="watched">Vu</string>
     <string name="arriving">Arrive, %s</string>
     <string name="arriving_advice">Real-Debrid télécharge encore ce fichier. Vous pourrez le lire dès qu’il sera prêt.</string>
@@ -53,6 +52,9 @@
     <string name="season_episode">Saison %1$d, épisode %2$d</string>
     <string name="episode">Épisode %d</string>
     <string name="episode_named">Épisode %1$d, %2$s</string>
+    <string name="episode_play">Lire l’épisode %d</string>
+    <string name="episode_play_again">Revoir l’épisode %d</string>
+    <string name="episode_resume_at">Reprendre l’épisode %1$d à %2$s</string>
     <plurals name="seasons">
         <item quantity="one">%d saison</item>
         <item quantity="many">%d saisons</item>
@@ -88,14 +90,14 @@
     <string name="settings_logout">Se déconnecter</string>
     <string name="settings_logging_out">Déconnexion&#8230;</string>
     <string name="settings_logout_confirm_title">Se déconnecter&#160;?</string>
-    <string name="settings_logout_confirm_body">Vos favoris et vos positions de lecture restent sur cette télévision.</string>
+    <string name="settings_logout_confirm_body">Vos favoris et vos positions de lecture restent sur cet appareil.</string>
     <string name="settings_cancel">Annuler</string>
-    <string name="settings_privacy">Votre connexion est chiffrée et ne quitte pas cette télévision. RealStream ne collecte aucune donnée.</string>
+    <string name="settings_privacy">Votre connexion est chiffrée et ne quitte pas cet appareil. RealStream ne collecte aucune donnée.</string>
     <string name="settings_open_with">Ouvrir les vidéos avec</string>
     <string name="settings_player_built_in">Reprise et épisode suivant</string>
     <string name="settings_player_external">Application séparée, sans reprise</string>
     <string name="settings_app_language">Langue de l’application</string>
-    <string name="settings_language_system">Langue de la télévision</string>
+    <string name="settings_language_system">Langue de l’appareil</string>
     <string name="settings_changelog">Nouveautés</string>
     <string name="settings_legal">Mentions légales</string>
     <string name="settings_terms">Conditions d’utilisation</string>

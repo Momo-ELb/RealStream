@@ -14,11 +14,15 @@
     <string name="message_too_many_requests">Demasiadas solicitudes</string>
     <string name="message_too_many_requests_advice">Espera un minuto y vuelve a intentarlo.</string>
     <string name="message_service_unavailable">Real-Debrid no responde</string>
-    <string name="message_service_unavailable_advice">Tu televisor está conectado a internet. Puede que el servicio esté en mantenimiento: inténtalo de nuevo en unos minutos.</string>
+    <string name="message_service_unavailable_advice">Tu dispositivo está conectado a internet. Puede que el servicio esté en mantenimiento: inténtalo de nuevo en unos minutos.</string>
     <string name="message_unexpected">Se ha producido un error inesperado</string>
     <string name="message_video_unsupported">Este dispositivo no puede reproducir este archivo</string>
     <string name="message_video_offline">No se puede cargar el vídeo</string>
     <string name="message_video_offline_advice">Comprueba tu conexión.</string>
     <string name="message_video_unreachable">No se puede abrir este archivo</string>
     <string name="message_playback_failed">Se ha producido un error durante la reproducción</string>
+    <!-- Durées -->
+    <string name="time_left">Quedan %s</string>
+    <string name="duration_hours">%1$d h %2$s</string>
+    <string name="duration_minutes">%d min</string>
 </resources>

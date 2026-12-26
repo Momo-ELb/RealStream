@@ -14,11 +14,15 @@
     <string name="message_too_many_requests">Слишком много запросов</string>
     <string name="message_too_many_requests_advice">Подождите минуту и повторите попытку.</string>
     <string name="message_service_unavailable">Real-Debrid не отвечает</string>
-    <string name="message_service_unavailable_advice">Телевизор подключён к интернету. Возможно, сервис на обслуживании: повторите попытку через несколько минут.</string>
+    <string name="message_service_unavailable_advice">Устройство подключено к интернету. Возможно, сервис на обслуживании: повторите попытку через несколько минут.</string>
     <string name="message_unexpected">Произошла непредвиденная ошибка</string>
     <string name="message_video_unsupported">Это устройство не может воспроизвести этот файл</string>
     <string name="message_video_offline">Не удаётся загрузить видео</string>
     <string name="message_video_offline_advice">Проверьте подключение.</string>
     <string name="message_video_unreachable">Не удаётся открыть этот файл</string>
     <string name="message_playback_failed">Во время воспроизведения произошла ошибка</string>
+    <!-- Durées -->
+    <string name="time_left">Осталось %s</string>
+    <string name="duration_hours">%1$d ч %2$s мин</string>
+    <string name="duration_minutes">%d мин</string>
 </resources>

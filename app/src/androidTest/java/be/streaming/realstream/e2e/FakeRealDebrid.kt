@@ -82,7 +82,8 @@ class FakeRealDebrid {
          "link":"$link","host":"real-debrid.com","download":"${server.url(videoPath(link))}"}
     """.trimIndent()
 
-    private fun videoPath(link: String) = "/video/${link.substringAfterLast('/')}.mp4"
+    /** Adresse à laquelle l'app lira [link]. */
+    fun videoPath(link: String) = "/video/${link.substringAfterLast('/')}.mp4"
 
     /** Sert la vidéo comme un vrai hébergeur : un déplacement dans le film demande la suite à partir d'un octet donné. */
     private fun video(range: String?): MockResponse {

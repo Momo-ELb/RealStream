@@ -14,11 +14,15 @@
     <string name="message_too_many_requests">Çok fazla istek</string>
     <string name="message_too_many_requests_advice">Bir dakika bekleyip tekrar deneyin.</string>
     <string name="message_service_unavailable">Real-Debrid yanıt vermiyor</string>
-    <string name="message_service_unavailable_advice">Televizyonunuz internete bağlı. Hizmet bakımda olabilir: birkaç dakika sonra tekrar deneyin.</string>
+    <string name="message_service_unavailable_advice">Cihazınız internete bağlı. Hizmet bakımda olabilir: birkaç dakika sonra tekrar deneyin.</string>
     <string name="message_unexpected">Beklenmeyen bir hata oluştu</string>
     <string name="message_video_unsupported">Bu cihaz bu dosyayı oynatamıyor</string>
     <string name="message_video_offline">Video yüklenemiyor</string>
     <string name="message_video_offline_advice">Bağlantınızı kontrol edin.</string>
     <string name="message_video_unreachable">Bu dosya açılamıyor</string>
     <string name="message_playback_failed">Oynatma sırasında bir hata oluştu</string>
+    <!-- Durées -->
+    <string name="time_left">%s kaldı</string>
+    <string name="duration_hours">%1$d sa %2$s dk</string>
+    <string name="duration_minutes">%d dk</string>
 </resources>

@@ -7,6 +7,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
@@ -34,13 +35,14 @@ class WatchNextManagerTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val metadata: MetadataRepository = mockk { coEvery { resolveMetadata(any()) } returns Result.success(null) }
-    private val manager = WatchNextManager(context, metadata)
+    private val manager by lazy { WatchNextManager(context, metadata) }
     private lateinit var tv: FakeTvProvider
     private val cards get() = tv.rows.values.toList()
 
     @Before
     fun setUp() {
         tv = Robolectric.buildContentProvider(FakeTvProvider::class.java).create(TvContractCompat.AUTHORITY).get()
+        shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_LEANBACK, true)
     }
 
     private fun watched(link: String = "link", positionMs: Long = 600_000L, at: Long = 1L, filename: String = "Film.2020.mkv") =
@@ -58,6 +60,13 @@ class WatchNextManagerTest {
         assertEquals(6_000_000, card.getAsInteger(WatchNextPrograms.COLUMN_DURATION_MILLIS))
         assertEquals(2L, card.getAsLong(WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS))
         assertEquals("Le titre a disparu", "Film 2020", card.getAsString(WatchNextPrograms.COLUMN_TITLE))
+    }
+
+    @Test
+    fun `a phone has no such row`() = runTest {
+        shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_LEANBACK, false)
+        manager.upsert(watched())
+        assertTrue(cards.isEmpty())
     }
 
     @Test

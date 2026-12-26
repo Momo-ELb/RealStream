@@ -49,7 +49,6 @@ Permettre aux abonnés Real-Debrid de streamer leurs torrents directement depuis
 - Ajout de nouveaux torrents via magnet/fichier .torrent
 - Gestion des téléchargements (pause/reprise/suppression)
 - Recherche Torrent intégrée (Jackett/Prowlarr)
-- Mode Picture-in-Picture
 - Profils utilisateurs multiples
 
 ## 5. Contraintes techniques
@@ -58,8 +57,8 @@ Permettre aux abonnés Real-Debrid de streamer leurs torrents directement depuis
 |---|---|
 | minSdk | API 24 (Android TV 7.0+) |
 | targetSdk | API 36 |
-| Orientation | Paysage uniquement |
-| Interface | D-pad obligatoire, tactile optionnel |
+| Orientation | Paysage sur un téléviseur, debout sur un téléphone, libre sur une tablette (ADR-008) |
+| Interface | D-pad sur un téléviseur, tactile sur un téléphone et une tablette |
 | Réseau | Wi-Fi requis (streaming HD) |
 | Stockage local | Cache métadonnées < 50 Mo |
 

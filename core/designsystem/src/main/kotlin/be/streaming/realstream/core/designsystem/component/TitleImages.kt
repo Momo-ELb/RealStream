@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import be.streaming.realstream.core.designsystem.theme.ImageCorner
 import be.streaming.realstream.core.designsystem.theme.Night
 import be.streaming.realstream.core.designsystem.theme.Slate
 import coil3.compose.AsyncImage
@@ -53,7 +51,7 @@ fun TitleImage(
     overlay: @Composable BoxScope.() -> Unit = {}
 ) {
     var failed by remember(url) { mutableStateOf(false) }
-    Box(modifier.clip(RoundedCornerShape(ImageCorner)).background(Slate)) {
+    Box(modifier.clip(imageShape()).background(Slate)) {
         if (url == null || failed) {
             fallback()
         } else {
@@ -80,6 +78,42 @@ fun BoxScope.NameInsteadOfPoster(name: String, footer: @Composable ColumnScope.(
             modifier = Modifier.weight(1f, fill = false)
         )
         Column(content = footer)
+    }
+}
+
+/**
+ * Image en haut d'une page qu'on fait défiler : assombrie sous l'heure et la batterie, puis fondue dans la nuit, où commence le
+ * texte. Sans image, une lueur ardoise garde la place.
+ *
+ * @param fadesAtEnd vrai quand autre chose est affiché à côté : l'image s'y fond aussi
+ */
+@Composable
+fun TopImage(url: String?, modifier: Modifier = Modifier, fadesAtEnd: Boolean = false) {
+    val veil = modifier.background(Slate).drawWithContent {
+        drawContent()
+        val clear = Night.copy(alpha = 0f)
+        drawRect(
+            Brush.verticalGradient(
+                0f to Night.copy(alpha = 0.7f), 0.26f to clear, 0.4f to clear, 0.75f to Night.copy(alpha = 0.72f), 1f to Night,
+                endY = size.height
+            ),
+            // Un pixel de plus : selon la densité de l'écran, la dernière ligne de l'image resterait claire
+            size = size.copy(height = size.height + 1f)
+        )
+        if (fadesAtEnd) {
+            val sides = listOf(clear, clear, Night)
+            drawRect(Brush.horizontalGradient(if (layoutDirection == LayoutDirection.Ltr) sides else sides.reversed()))
+        }
+    }
+    Box(veil) {
+        if (url != null) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(400).build(),
+                contentDescription = null, // le titre est écrit dessous
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 }
 

@@ -1,7 +1,9 @@
-# Interface et télécommande
+# Interface, télécommande et gestes
 
-L'app se regarde à trois mètres et se pilote avec cinq touches. Ce document dit ce que montre chaque écran et ce que fait
-chaque touche ; les composants sont dans `:core:designsystem`, les parcours vérifiés dans `RemoteControlTest` et `ScreensUxTest`.
+Sur un téléviseur, l'app se regarde à trois mètres et se pilote avec cinq touches ; sur un téléphone ou une tablette, elle se
+touche. Ce document dit ce que montre chaque écran, ce que fait chaque touche et chaque geste. Les composants sont dans
+`:core:designsystem`, les parcours vérifiés dans `RemoteControlTest` et `ScreensUxTest` pour le téléviseur, dans
+`TouchJourneysTest` et `TouchScreensTest` pour le reste.
 
 ## Principes
 
@@ -25,10 +27,11 @@ pendant une attente, qui se brisent quand la connexion est coupée, et qui forme
 | Blue | `#1578FF` | progression et onglet actif, jamais du texte (`#3D93FF` pour « Stream » dans le nom) |
 | Apricot | `#FFD2AC` | avertissements |
 
-Une seule police, Rubik, pour les 8 langues. Rien sous 16 sp ; contrastes WCAG AA vérifiés par `AccessibilityContrastTest`.
-Marges : 58 dp à gauche et à droite.
+Une seule police, Rubik, pour les 8 langues. Rien sous 16 sp sur un téléviseur et une tablette, 15 sp sur un téléphone (13 sp
+sous les icônes de sa barre) ; contrastes WCAG AA vérifiés par `AccessibilityContrastTest`. Marges à gauche et à droite : 58 dp
+sur un téléviseur, 20 dp sur un téléphone, 40 ou 56 dp sur une tablette debout ou couchée.
 
-## Écrans
+## Écrans du téléviseur
 
 | Écran | Ce qu'il montre | Où l'on arrive |
 |---|---|---|
@@ -60,7 +63,35 @@ remplacée par le nom tiré du fichier et son poids.
 Les commandes du lecteur s'effacent après 5 s de lecture sans appui. En arabe, tout est en miroir, sauf la barre de
 progression : le temps d'un film s'écoule de gauche à droite.
 
+## Écrans du téléphone et de la tablette
+
+Un téléphone reste debout, sauf devant une vidéo ; une tablette se tient comme on veut (ADR-008).
+
+| Écran | Téléphone | Tablette |
+|---|---|---|
+| Pages | une barre en bas : Accueil, Films, Séries, Favoris, Recherche. Elle reste sous les fiches | les mêmes dans un menu en haut ; recherche et paramètres sont des icônes |
+| Accueil | le titre commencé en grand, sinon le dernier ajout, avec son bouton ; en dessous les rangées | couchée, la composition du téléviseur, avec de vrais boutons ; debout, l'image au-dessus des textes |
+| Films, Séries, Favoris | trois affiches par rangée, le tri au-dessus | autant de colonnes que la largeur en permet |
+| Fiche d'un film | l'image en haut, « Reprendre », « Recommencer », puis le résumé | l'image à droite des textes quand elle est couchée |
+| Fiche d'une série | l'épisode à regarder, les saisons, puis la liste, où il est marqué des trois traits | la liste à côté du résumé quand elle est couchée |
+| Plus bas dans une fiche | une barre garde Retour et le favori, et rappelle le titre | pareil |
+| Connexion | un bouton copie le code et ouvre le site ; rien à recopier | pareil |
+| Paramètres | une seule page | pareil |
+
+| Geste | Listes et fiches | Lecteur |
+|---|---|---|
+| Toucher | ouvre la fiche ; reprend la lecture dans « Reprendre » | montre ou cache les commandes |
+| Toucher deux fois | — | à gauche recule de 10 s, à droite avance ; chaque toucher de plus ajoute 10 s |
+| Appui long, ou « … » | menu du titre, qui monte du bas de l'écran | — |
+| Tirer vers le bas | redemande la bibliothèque à Real-Debrid | — |
+| Tirer la tête de lecture | — | va où on la lâche |
+| Retour | l'accueil, puis quitte | quitte |
+| Quitter l'app | — | la vidéo continue dans une petite fenêtre ; à la fin, la dernière image y reste jusqu'au retour en grand |
+| Bouton d'un casque, ou de la petite fenêtre | — | lecture, pause ; précédent et suivant changent d'épisode |
+
+Tout ce qui se touche fait au moins 48 dp.
+
 ## Ajouter un écran
 
-Ses textes dans les 8 langues, un cas dans `ScreensUxTest` (rien de coupé, tout a un nom pour TalkBack) et, s'il se parcourt,
-un dans `RemoteControlTest`.
+Ses textes dans les 8 langues, et un cas pour chaque famille d'appareils dans `ScreensUxTest` et `TouchScreensTest` (rien de
+coupé, tout a un nom pour TalkBack) ; s'il se parcourt, un autre dans `RemoteControlTest` et `TouchJourneysTest`.

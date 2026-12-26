@@ -14,11 +14,15 @@
     <string name="message_too_many_requests">طلبات كثيرة جدًا</string>
     <string name="message_too_many_requests_advice">انتظر دقيقة ثم حاول مرة أخرى.</string>
     <string name="message_service_unavailable">Real-Debrid لا يستجيب</string>
-    <string name="message_service_unavailable_advice">تلفازك متصل بالإنترنت. قد تكون الخدمة تحت الصيانة: حاول مرة أخرى بعد بضع دقائق.</string>
+    <string name="message_service_unavailable_advice">جهازك متصل بالإنترنت. قد تكون الخدمة تحت الصيانة: حاول مرة أخرى بعد بضع دقائق.</string>
     <string name="message_unexpected">حدث خطأ غير متوقع</string>
     <string name="message_video_unsupported">لا يمكن لهذا الجهاز تشغيل هذا الملف</string>
     <string name="message_video_offline">تعذّر تحميل الفيديو</string>
     <string name="message_video_offline_advice">تحقّق من اتصالك.</string>
     <string name="message_video_unreachable">تعذّر فتح هذا الملف</string>
     <string name="message_playback_failed">حدث خطأ أثناء التشغيل</string>
+    <!-- Durées -->
+    <string name="time_left">متبقٍ %s</string>
+    <string name="duration_hours">%1$d س %2$s د</string>
+    <string name="duration_minutes">%d د</string>
 </resources>

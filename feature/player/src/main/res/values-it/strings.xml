@@ -16,6 +16,18 @@
     <string name="player_pause">Metti in pausa</string>
     <string name="player_resume">Riprendi la riproduzione</string>
     <string name="player_position">%1$s di %2$s</string>
+    <string name="player_timeline">Posizione nel video</string>
+    <string name="player_rewind">Indietro di %d secondi</string>
+    <string name="player_forward">Avanti di %d secondi</string>
+    <plurals name="player_seconds">
+        <item quantity="one">%d secondo</item>
+        <item quantity="many">%d secondi</item>
+        <item quantity="other">%d secondi</item>
+    </plurals>
+    <string name="player_show_controls">Mostra i comandi</string>
+    <string name="player_hide_controls">Nascondi i comandi</string>
+    <string name="player_small_window">Continua in una finestra piccola</string>
+    <string name="player_languages">Audio e sottotitoli</string>
     <!-- Langues -->
     <string name="player_panel_audio">Audio</string>
     <string name="player_panel_subtitles">Sottotitoli</string>

@@ -283,7 +283,7 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
     @Test
     fun `a section opens on the current choice`() {
         val viewModel = SampleApp().settings()
-        show { SettingsScreen(onLogout = {}, viewModel = viewModel) }
+        show { SettingsScreen(onLogout = {}, onBack = {}, viewModel = viewModel) }
         waitFor("mohamed")
         press(Key.DirectionDown)
         press(forward)
@@ -299,7 +299,7 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
     @Test
     fun `legal notices are read to the end, and back returns to the list`() {
         val viewModel = SampleApp().settings()
-        show { SettingsScreen(onLogout = {}, viewModel = viewModel) }
+        show { SettingsScreen(onLogout = {}, onBack = {}, viewModel = viewModel) }
         waitFor("mohamed")
         press(Key.DirectionDown, times = 3)
         press(forward)

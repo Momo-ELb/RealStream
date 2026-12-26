@@ -16,6 +16,21 @@
     <string name="player_pause">إيقاف مؤقت</string>
     <string name="player_resume">متابعة التشغيل</string>
     <string name="player_position">%1$s من %2$s</string>
+    <string name="player_timeline">الموضع في الفيديو</string>
+    <string name="player_rewind">الرجوع %d ثوانٍ</string>
+    <string name="player_forward">التقدم %d ثوانٍ</string>
+    <plurals name="player_seconds">
+        <item quantity="zero">%d ثانية</item>
+        <item quantity="one">ثانية واحدة</item>
+        <item quantity="two">ثانيتان</item>
+        <item quantity="few">%d ثوانٍ</item>
+        <item quantity="many">%d ثانية</item>
+        <item quantity="other">%d ثانية</item>
+    </plurals>
+    <string name="player_show_controls">إظهار عناصر التحكم</string>
+    <string name="player_hide_controls">إخفاء عناصر التحكم</string>
+    <string name="player_small_window">المتابعة في نافذة صغيرة</string>
+    <string name="player_languages">الصوت والترجمة</string>
     <!-- Langues -->
     <string name="player_panel_audio">الصوت</string>
     <string name="player_panel_subtitles">الترجمة</string>

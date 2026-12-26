@@ -83,6 +83,15 @@ class AppSecurityTest {
     }
 
     @Test
+    fun `one app for televisions, phones and tablets`() {
+        val manifest = xml("AndroidManifest.xml")
+        val required = manifest.elements("uses-feature").filter { it.getAttribute("android:required") != "false" }
+        assertEquals("Google Play la cacherait aux autres appareils", emptyList<String>(), required.map { it.getAttribute("android:name") })
+        val homes = manifest.elements("category").map { it.getAttribute("android:name") }.toSet()
+        assertEquals(setOf("android.intent.category.LAUNCHER", "android.intent.category.LEANBACK_LAUNCHER"), homes)
+    }
+
+    @Test
     fun `external players are declared, otherwise Android 11 and later hides them`() {
         val declared = xml("AndroidManifest.xml").elements("queries").flatMap { queries ->
             queries.getElementsByTagName("package").let { list ->

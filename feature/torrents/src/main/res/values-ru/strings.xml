@@ -5,6 +5,7 @@
     <string name="tab_movies">Фильмы</string>
     <string name="tab_shows">Сериалы</string>
     <string name="tab_favorites">Избранное</string>
+    <string name="tab_search">Поиск</string>
     <string name="search_title">Поиск</string>
     <!-- Accueil -->
     <string name="home_continue">Продолжить просмотр</string>
@@ -19,6 +20,7 @@
     <string name="shows_empty">В вашей библиотеке нет сериалов</string>
     <string name="favorites_empty">Пока ничего нет в избранном</string>
     <string name="favorites_empty_advice">Удерживайте OK на фильме или сериале, чтобы добавить его сюда.</string>
+    <string name="favorites_empty_advice_touch">Откройте фильм или сериал и нажмите на звезду, чтобы добавить его сюда.</string>
     <!-- Tri -->
     <string name="sort_label">Сортировка</string>
     <string name="sort_recent">Недавние</string>
@@ -40,10 +42,7 @@
     <string name="play_again">Пересмотреть</string>
     <string name="resume_at">Продолжить с %s</string>
     <string name="restart">Начать сначала</string>
-    <string name="time_left">Осталось %s</string>
     <string name="episode_time_left">S%1$d E%2$d, осталось %3$s</string>
-    <string name="duration_hours">%1$d ч %2$s мин</string>
-    <string name="duration_minutes">%d мин</string>
     <string name="watched">Просмотрено</string>
     <string name="arriving">Загрузка, %s</string>
     <string name="arriving_advice">Real-Debrid ещё загружает этот файл. Его можно будет посмотреть, как только он будет готов.</string>
@@ -54,6 +53,9 @@
     <string name="season_episode">Сезон %1$d, серия %2$d</string>
     <string name="episode">Серия %d</string>
     <string name="episode_named">Серия %1$d, %2$s</string>
+    <string name="episode_play">Смотреть серию %d</string>
+    <string name="episode_play_again">Пересмотреть серию %d</string>
+    <string name="episode_resume_at">Продолжить серию %1$d с %2$s</string>
     <plurals name="seasons">
         <item quantity="one">%d сезон</item>
         <item quantity="few">%d сезона</item>
@@ -91,14 +93,14 @@
     <string name="settings_logout">Выйти</string>
     <string name="settings_logging_out">Выход…</string>
     <string name="settings_logout_confirm_title">Выйти из аккаунта?</string>
-    <string name="settings_logout_confirm_body">Избранное и позиции просмотра останутся на этом телевизоре.</string>
+    <string name="settings_logout_confirm_body">Избранное и позиции просмотра останутся на этом устройстве.</string>
     <string name="settings_cancel">Отмена</string>
-    <string name="settings_privacy">Данные входа зашифрованы и не покидают этот телевизор. RealStream не собирает никаких данных.</string>
+    <string name="settings_privacy">Данные входа зашифрованы и не покидают это устройство. RealStream не собирает никаких данных.</string>
     <string name="settings_open_with">Открывать видео в</string>
     <string name="settings_player_built_in">Продолжение и следующая серия</string>
     <string name="settings_player_external">Отдельное приложение, без продолжения</string>
     <string name="settings_app_language">Язык приложения</string>
-    <string name="settings_language_system">Язык телевизора</string>
+    <string name="settings_language_system">Язык устройства</string>
     <string name="settings_changelog">Что нового</string>
     <string name="settings_legal">Правовая информация</string>
     <string name="settings_terms">Условия использования</string>

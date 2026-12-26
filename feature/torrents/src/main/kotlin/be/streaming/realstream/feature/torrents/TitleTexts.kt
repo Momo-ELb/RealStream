@@ -9,13 +9,14 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import be.streaming.realstream.core.designsystem.text.appLocale
 import be.streaming.realstream.core.designsystem.text.commaSeparated
+import be.streaming.realstream.core.designsystem.text.durationText
+import be.streaming.realstream.core.designsystem.text.positionText
+import be.streaming.realstream.core.designsystem.text.remainingText
 import be.streaming.realstream.core.domain.library.LibraryTitle
 import be.streaming.realstream.core.domain.library.VideoQuality
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.WatchHistory
-import java.util.Locale
 
-private const val MINUTE_MS = 60_000L
 private const val MEGABYTE = 1_000_000.0
 private const val GIGABYTE = 1_000_000_000.0
 
@@ -76,14 +77,12 @@ private fun seasonsText(count: Int): String? = if (count == 0) null else pluralS
 
 /** « Il reste 38 min », précédé de l'épisode pour une série. */
 @Composable
-internal fun timeLeftText(started: StartedTitle): String {
-    val left = durationText(started.history.remainingMs)
-    return if (started.season != null && started.episode != null) {
-        stringResource(R.string.episode_time_left, started.season, started.episode, left)
+internal fun timeLeftText(started: StartedTitle): String =
+    if (started.season != null && started.episode != null) {
+        stringResource(R.string.episode_time_left, started.season, started.episode, durationText(started.history.remainingMs))
     } else {
-        stringResource(R.string.time_left, left)
+        remainingText(started.history.remainingMs)
     }
-}
 
 /** Ce que fait OK sur une vidéo dont on connaît l'historique : « Reprendre à 1:14:20 », « Revoir » ou « Lire ». */
 @Composable
@@ -105,25 +104,6 @@ internal fun sizeText(bytes: Long): String {
     val (value, unit) = if (bytes < GIGABYTE) bytes / MEGABYTE to MeasureUnit.MEGABYTE else bytes / GIGABYTE to MeasureUnit.GIGABYTE
     val number = NumberFormat.getInstance(appLocale()).apply { maximumFractionDigits = if (value < 10) 1 else 0 }
     return MeasureFormat.getInstance(appLocale(), MeasureFormat.FormatWidth.SHORT, number).formatMeasures(Measure(value, unit))
-}
-
-@Composable
-internal fun durationText(ms: Long): String = durationText(minutes = ((ms + MINUTE_MS / 2) / MINUTE_MS).toInt().coerceAtLeast(1))
-
-/** « 52 min » ou « 1 h 52 ». */
-@Composable
-internal fun durationText(minutes: Int): String =
-    if (minutes < 60) stringResource(R.string.duration_minutes, minutes)
-    else stringResource(R.string.duration_hours, minutes / 60, "%02d".format(appLocale(), minutes % 60))
-
-/** Position dans une vidéo : « 30:12 » ou « 1:14:20 ». */
-@Composable
-internal fun positionText(ms: Long): String = positionText(ms, appLocale())
-
-internal fun positionText(ms: Long, locale: Locale): String {
-    val seconds = ms / 1000
-    val (h, m, s) = Triple(seconds / 3600, seconds % 3600 / 60, seconds % 60)
-    return if (h > 0) "%d:%02d:%02d".format(locale, h, m, s) else "%d:%02d".format(locale, m, s)
 }
 
 /** Une année ne prend pas de séparateur de milliers, mais bien les chiffres de la langue. */

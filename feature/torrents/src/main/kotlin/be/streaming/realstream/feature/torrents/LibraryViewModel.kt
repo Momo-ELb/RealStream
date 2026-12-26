@@ -106,6 +106,12 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
+    /** Comme [update], mais ne rend la main qu'une fois la réponse reçue. */
+    suspend fun updateAndWait() {
+        update()
+        updating?.join()
+    }
+
     /** À appeler tant que la bibliothèque est visible : un film ajouté depuis le téléphone apparaît tout seul. */
     suspend fun keepUpToDate() {
         if (System.currentTimeMillis() - updatedAt !in 0 until STILL_FRESH_MS) update()

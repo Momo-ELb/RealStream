@@ -5,6 +5,11 @@
     <string name="auth_title">Real-Debrid hesabınızı bağlayın</string>
     <string name="auth_step_open">Telefonunuzda veya bilgisayarınızda şu adresi açın</string>
     <string name="auth_step_code">Bu kodu girin</string>
+    <string name="auth_touch_intro">Düğme kodu kopyalar ve siteyi açar. Kodu oraya yapıştırın, onaylayın ve buraya dönün.</string>
+    <string name="auth_open_site">%s sitesini aç</string>
+    <string name="auth_copy">Kodu kopyala</string>
+    <string name="auth_copied">Kod kopyalandı</string>
+    <string name="auth_other_device">Bu kodu başka bir cihazda da girebilirsiniz: %s</string>
     <string name="auth_waiting">Onayınız bekleniyor</string>
     <string name="auth_minutes_left">Kod %d dk daha geçerli</string>
     <string name="auth_scan">Veya telefonunuzla tarayın</string>

@@ -5,6 +5,7 @@
     <string name="tab_movies">Films</string>
     <string name="tab_shows">Series</string>
     <string name="tab_favorites">Favorieten</string>
+    <string name="tab_search">Zoeken</string>
     <string name="search_title">Zoeken</string>
     <!-- Accueil -->
     <string name="home_continue">Verder kijken</string>
@@ -19,6 +20,7 @@
     <string name="shows_empty">Geen series in je bibliotheek</string>
     <string name="favorites_empty">Nog geen favorieten</string>
     <string name="favorites_empty_advice">Houd OK ingedrukt op een film of serie om die hier toe te voegen.</string>
+    <string name="favorites_empty_advice_touch">Open een film of serie en tik op de ster om die hier toe te voegen.</string>
     <!-- Tri -->
     <string name="sort_label">Sorteren</string>
     <string name="sort_recent">Recent</string>
@@ -38,10 +40,7 @@
     <string name="play_again">Opnieuw kijken</string>
     <string name="resume_at">Hervatten bij %s</string>
     <string name="restart">Opnieuw beginnen</string>
-    <string name="time_left">Nog %s</string>
     <string name="episode_time_left">S%1$d A%2$d, nog %3$s</string>
-    <string name="duration_hours">%1$d u %2$s</string>
-    <string name="duration_minutes">%d min</string>
     <string name="watched">Bekeken</string>
     <string name="arriving">Onderweg, %s</string>
     <string name="arriving_advice">Real-Debrid is dit bestand nog aan het downloaden. Je kunt het afspelen zodra het klaar is.</string>
@@ -52,6 +51,9 @@
     <string name="season_episode">Seizoen %1$d, aflevering %2$d</string>
     <string name="episode">Aflevering %d</string>
     <string name="episode_named">Aflevering %1$d, %2$s</string>
+    <string name="episode_play">Aflevering %d afspelen</string>
+    <string name="episode_play_again">Aflevering %d opnieuw kijken</string>
+    <string name="episode_resume_at">Aflevering %1$d hervatten bij %2$s</string>
     <plurals name="seasons">
         <item quantity="one">%d seizoen</item>
         <item quantity="other">%d seizoenen</item>
@@ -85,14 +87,14 @@
     <string name="settings_logout">Afmelden</string>
     <string name="settings_logging_out">Afmelden…</string>
     <string name="settings_logout_confirm_title">Afmelden?</string>
-    <string name="settings_logout_confirm_body">Je favorieten en kijkposities blijven op deze tv.</string>
+    <string name="settings_logout_confirm_body">Je favorieten en kijkposities blijven op dit apparaat.</string>
     <string name="settings_cancel">Annuleren</string>
-    <string name="settings_privacy">Je aanmelding is versleuteld en verlaat deze tv niet. RealStream verzamelt geen gegevens.</string>
+    <string name="settings_privacy">Je aanmelding is versleuteld en verlaat dit apparaat niet. RealStream verzamelt geen gegevens.</string>
     <string name="settings_open_with">Video’s openen met</string>
     <string name="settings_player_built_in">Hervatten en volgende aflevering</string>
     <string name="settings_player_external">Aparte app, zonder hervatten</string>
     <string name="settings_app_language">Taal van de app</string>
-    <string name="settings_language_system">Taal van de tv</string>
+    <string name="settings_language_system">Taal van het apparaat</string>
     <string name="settings_changelog">Wat is nieuw</string>
     <string name="settings_legal">Juridische informatie</string>
     <string name="settings_terms">Gebruiksvoorwaarden</string>

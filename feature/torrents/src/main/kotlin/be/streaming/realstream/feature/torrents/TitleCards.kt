@@ -60,7 +60,7 @@ internal fun PosterCard(
             modifier = Modifier.fillMaxSize(),
             fallback = {
                 if (isNamedBelow) {
-                    NoImage()
+                    if (title.isReady) NoImage() // sinon, son avancement s'écrirait par-dessus
                 } else {
                     NameInsteadOfPoster(name) {
                         if (title.isReady) Text(sizeText(title.bytes), style = MaterialTheme.typography.bodySmall, color = Mist)
@@ -134,30 +134,38 @@ internal fun StartedCard(
 @Composable
 internal fun EpisodeCard(episode: EpisodeUi, onPlay: () -> Unit, modifier: Modifier = Modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ImageCard(onClick = onPlay, modifier = modifier, description = episode.heading) {
-            TitleImage(
-                url = episode.imageUrl?.atWidth(ImageWidth.W500),
-                modifier = Modifier.fillMaxSize(),
-                fallback = { NoImage() },
-                overlay = {
-                    if (episode.progress != null) {
-                        Column(
-                            modifier = Modifier.matchParentSize().darkBottom().padding(horizontal = 10.dp, vertical = 9.dp),
-                            verticalArrangement = Arrangement.Bottom
-                        ) { WatchProgressBar(episode.progress) }
-                    }
-                }
-            )
-        }
+        ImageCard(onClick = onPlay, modifier = modifier, description = episode.heading) { EpisodeImage(episode, Modifier.fillMaxSize()) }
         Column {
             Text(episode.shortName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (episode.isWatched) {
-                    Icon(painterResource(DesignR.drawable.ic_check), contentDescription = null, tint = Mist, modifier = Modifier.size(16.dp))
-                }
-                Text(episode.note, style = MaterialTheme.typography.bodySmall, color = Mist, maxLines = 1)
-            }
+            EpisodeNote(episode)
         }
+    }
+}
+
+/** Image d'un épisode, et où on en est s'il est commencé. */
+@Composable
+internal fun EpisodeImage(episode: EpisodeUi, modifier: Modifier) = TitleImage(
+    url = episode.imageUrl?.atWidth(ImageWidth.W500),
+    modifier = modifier,
+    fallback = { NoImage() },
+    overlay = {
+        if (episode.progress != null) {
+            Column(
+                modifier = Modifier.matchParentSize().darkBottom().padding(horizontal = 10.dp, vertical = 9.dp),
+                verticalArrangement = Arrangement.Bottom
+            ) { WatchProgressBar(episode.progress) }
+        }
+    }
+)
+
+/** Durée, ce qu'il en reste, ou « Vu ». */
+@Composable
+internal fun EpisodeNote(episode: EpisodeUi) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (episode.isWatched) {
+            Icon(painterResource(DesignR.drawable.ic_check), contentDescription = null, tint = Mist, modifier = Modifier.size(16.dp))
+        }
+        Text(episode.note, style = MaterialTheme.typography.bodySmall, color = Mist, maxLines = 1)
     }
 }
 

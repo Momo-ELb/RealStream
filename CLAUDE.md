@@ -428,6 +428,9 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
 - Interface : ce que montre chaque écran et ce que fait chaque touche sont dans `docs/design/wireframes.md`. Composants dans
   `:core:designsystem` (Compose Foundation, sans `tv-material`) ; le focus d'une liste se garde avec `FocusMemory`.
   La bibliothèque est rangée par titre et gardée dans Room (ADR-007) : ne pas revenir à des listes paginées.
+- Appareils : un seul APK pour téléviseurs, téléphones et tablettes (ADR-008). `LocalIsTelevision` et `touchWindow()`
+  (`:core:designsystem`, `device/`) choisissent l'écran. Ceux du téléviseur et ceux qu'on touche (`feature/torrents/touch`,
+  `TouchPlayer.kt`, `CodePage` dans `AuthScreen.kt`) partagent ViewModels, textes et cartes : un changement se regarde des deux côtés.
 - Langues : fr, en, nl, es, it, tr, ru, ar (RTL). Toute chaîne vit dans `values/` + 7 `values-xx/` de son module
   (`app`, `core/designsystem`, `feature/auth|player|torrents`) ; `ResourcesConsistencyTest` (JVM) échoue sinon.
   Les endonymes du sélecteur de langue sont dans `AppLanguages.kt`, pas dans les ressources.
@@ -440,12 +443,14 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
   - Base : `DatabaseMigrationTest`, `DatabaseRobustnessTest`. Monter `version` dans `RealStreamDatabase` exige une entrée
     dans `MIGRATIONS` et le nouveau schéma `core/data/schemas/…/N.json` commité (généré à la compilation).
   - Secrets : `NetworkSecretsTest`, `MetadataModuleTest`, `AuthViewModelTest` : ni jeton, ni code OAuth, ni clé TMDB dans un log.
-  - UX (`app/src/test/…/ux`), sur un téléviseur 960 × 540 dp avec la vraie police : `ScreensUxTest` = chaque écran dans les
-    8 langues, rien de coupé, tout a un nom ; `RemoteControlTest` = focus et touches, en français et en arabe. Un nouvel écran
-    s'y ajoute. `AppSecurityTest` : permissions et composants ouverts du manifeste fusionné.
+  - UX (`app/src/test/…/ux`), avec la vraie police. Téléviseur 960 × 540 dp : `ScreensUxTest` = chaque écran dans les 8 langues,
+    rien de coupé, tout a un nom ; `RemoteControlTest` = focus et touches, en français et en arabe. Téléphone de 360 dp et
+    tablette debout ou couchée : `TouchScreensTest` et `TouchJourneysTest`. Un nouvel écran s'ajoute dans les deux.
+    `AppSecurityTest` : permissions et composants ouverts du manifeste fusionné.
   - Faux dépôts partagés entre modules : `core/domain/src/testFixtures` (`testImplementation(testFixtures(project(":core:domain")))`).
-- E2E : `app/src/androidTest` (Hilt test + `FakeRealDebrid` MockWebServer, émulateur Android TV API 34 dans `e2e.yml`).
-  `PlayerE2ETest` lit une vraie vidéo : `assets/video.mp4`, mire de 60 s avec 2 pistes audio et 2 de sous-titres (fr, en).
+- E2E : `app/src/androidTest` (Hilt test + `FakeRealDebrid` MockWebServer, émulateurs Android TV et téléphone API 34 dans
+  `e2e.yml`) ; `E2ETest(onTelevision)` : un parcours est ignoré sur l'autre appareil. `PlayerE2ETest` et `PhoneE2ETest` lisent
+  une vraie vidéo : `assets/video.mp4`, mire de 60 s avec 2 pistes audio et 2 de sous-titres (fr, en).
 - Sécurité et qualité en CI : `codeql.yml`, `security.yml` (gitleaks, OSV avec exceptions dans `.github/osv-ignore.txt`,
   contrôle de l'APK de release puis premier lancement sur émulateur), `sonarqube.yml` (serveur jetable, sans compte ; seuils dans `.github/scripts/sonarqube.py`,
   à resserrer quand le code s'améliore), Dependabot. Une permission ou un composant ouvert en plus se déclare dans

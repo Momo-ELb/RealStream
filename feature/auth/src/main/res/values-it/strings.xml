@@ -5,6 +5,11 @@
     <string name="auth_title">Collega il tuo account Real-Debrid</string>
     <string name="auth_step_open">Sul telefono o sul computer, apri</string>
     <string name="auth_step_code">Inserisci questo codice</string>
+    <string name="auth_touch_intro">Il pulsante copia il codice e apre il sito. Incolla lì il codice, conferma e torna qui.</string>
+    <string name="auth_open_site">Apri %s</string>
+    <string name="auth_copy">Copia il codice</string>
+    <string name="auth_copied">Codice copiato</string>
+    <string name="auth_other_device">Puoi anche inserire questo codice da un altro dispositivo, su %s.</string>
     <string name="auth_waiting">In attesa della tua conferma</string>
     <string name="auth_minutes_left">Codice valido ancora %d min</string>
     <string name="auth_scan">Oppure scansiona con il telefono</string>

@@ -5,6 +5,7 @@
     <string name="tab_movies">Filmler</string>
     <string name="tab_shows">Diziler</string>
     <string name="tab_favorites">Favoriler</string>
+    <string name="tab_search">Ara</string>
     <string name="search_title">Ara</string>
     <!-- Accueil -->
     <string name="home_continue">İzlemeye devam et</string>
@@ -19,6 +20,7 @@
     <string name="shows_empty">Kitaplığınızda dizi yok</string>
     <string name="favorites_empty">Henüz favori yok</string>
     <string name="favorites_empty_advice">Buraya eklemek için bir film veya dizide OK tuşunu basılı tutun.</string>
+    <string name="favorites_empty_advice_touch">Buraya eklemek için bir film veya dizi açın, ardından yıldıza dokunun.</string>
     <!-- Tri -->
     <string name="sort_label">Sırala</string>
     <string name="sort_recent">En yeni</string>
@@ -38,10 +40,7 @@
     <string name="play_again">Tekrar izle</string>
     <string name="resume_at">%s konumundan devam et</string>
     <string name="restart">Baştan başla</string>
-    <string name="time_left">%s kaldı</string>
     <string name="episode_time_left">S%1$d B%2$d, %3$s kaldı</string>
-    <string name="duration_hours">%1$d sa %2$s dk</string>
-    <string name="duration_minutes">%d dk</string>
     <string name="watched">İzlendi</string>
     <string name="arriving">Geliyor, %s</string>
     <string name="arriving_advice">Real-Debrid bu dosyayı hâlâ indiriyor. Hazır olur olmaz izleyebilirsiniz.</string>
@@ -52,6 +51,9 @@
     <string name="season_episode">%1$d. sezon, %2$d. bölüm</string>
     <string name="episode">%d. bölüm</string>
     <string name="episode_named">%1$d. bölüm, %2$s</string>
+    <string name="episode_play">%d. bölümü oynat</string>
+    <string name="episode_play_again">%d. bölümü tekrar izle</string>
+    <string name="episode_resume_at">%1$d. bölüme %2$s konumundan devam et</string>
     <plurals name="seasons">
         <item quantity="one">%d sezon</item>
         <item quantity="other">%d sezon</item>
@@ -85,14 +87,14 @@
     <string name="settings_logout">Oturumu kapat</string>
     <string name="settings_logging_out">Oturum kapatılıyor…</string>
     <string name="settings_logout_confirm_title">Oturum kapatılsın mı?</string>
-    <string name="settings_logout_confirm_body">Favorileriniz ve izleme konumlarınız bu televizyonda kalır.</string>
+    <string name="settings_logout_confirm_body">Favorileriniz ve izleme konumlarınız bu cihazda kalır.</string>
     <string name="settings_cancel">İptal</string>
-    <string name="settings_privacy">Oturumunuz şifrelenir ve bu televizyondan çıkmaz. RealStream hiçbir veri toplamaz.</string>
+    <string name="settings_privacy">Oturumunuz şifrelenir ve bu cihazdan çıkmaz. RealStream hiçbir veri toplamaz.</string>
     <string name="settings_open_with">Videoları şununla aç</string>
     <string name="settings_player_built_in">Devam etme ve sonraki bölüm</string>
     <string name="settings_player_external">Ayrı uygulama, devam etme yok</string>
     <string name="settings_app_language">Uygulama dili</string>
-    <string name="settings_language_system">Televizyonun dili</string>
+    <string name="settings_language_system">Cihazın dili</string>
     <string name="settings_changelog">Yenilikler</string>
     <string name="settings_legal">Yasal bildirimler</string>
     <string name="settings_terms">Kullanım koşulları</string>

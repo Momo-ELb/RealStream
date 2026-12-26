@@ -35,16 +35,20 @@ import be.streaming.realstream.core.designsystem.component.MessageAction
 import be.streaming.realstream.core.designsystem.component.MessageScreen
 import be.streaming.realstream.core.designsystem.component.TvButton
 import be.streaming.realstream.core.designsystem.component.WatchProgressBar
+import be.streaming.realstream.core.designsystem.device.LocalIsTelevision
+import be.streaming.realstream.core.designsystem.text.remainingText
 import be.streaming.realstream.core.designsystem.theme.Chalk
 import be.streaming.realstream.core.designsystem.theme.Mist
 import be.streaming.realstream.core.domain.library.LibraryTitle
 import be.streaming.realstream.core.domain.library.Video
 import be.streaming.realstream.core.domain.library.VideoQuality
 import be.streaming.realstream.core.domain.model.MediaMetadata
+import be.streaming.realstream.feature.torrents.touch.MoviePage
+import be.streaming.realstream.feature.torrents.touch.ShowPage
 import kotlinx.coroutines.launch
 import be.streaming.realstream.core.designsystem.R as DesignR
 
-/** Fiche d'un film ou d'une série. */
+/** Fiche d'un film ou d'une série, sur tous les appareils. */
 @Composable
 fun DetailScreen(
     torrentId: String,
@@ -60,6 +64,7 @@ fun DetailScreen(
         is DetailUiState.Loading -> LoadingScreen(stringResource(R.string.detail_loading))
         is DetailUiState.Failed -> ErrorScreen(shown.message, onRetry = viewModel::retry, onBack = onBack)
         is DetailUiState.Ready -> {
+            val isTelevision = LocalIsTelevision.current
             fun play(video: Video) = onPlay(video.link, shown.title.name, video.torrentId)
             when {
                 shown.title.isReady && shown.videos.isEmpty() -> MessageScreen(
@@ -70,9 +75,11 @@ fun DetailScreen(
                 // Un film découpé en plusieurs fichiers se parcourt comme une saison
                 shown.title is LibraryTitle.Show && shown.title.isReady || shown.videos.size > 1 -> {
                     val episodes by viewModel.episodes.collectAsStateWithLifecycle()
-                    ShowDetail(shown, metadata, episodes, viewModel::requestSeason, ::play, viewModel::toggleFavorite)
+                    if (isTelevision) ShowDetail(shown, metadata, episodes, viewModel::requestSeason, ::play, viewModel::toggleFavorite)
+                    else ShowPage(shown, metadata, episodes, viewModel::requestSeason, ::play, viewModel::toggleFavorite, onBack)
                 }
-                else -> MovieDetail(shown, metadata, viewModel, ::play)
+                isTelevision -> MovieDetail(shown, metadata, viewModel, ::play)
+                else -> MoviePage(shown, metadata, viewModel, ::play, onBack)
             }
         }
     }
@@ -115,7 +122,7 @@ private fun MovieDetail(state: DetailUiState.Ready, metadata: MediaMetadata?, vi
                 )
             }
             if (history?.isInProgress == true) {
-                Text(stringResource(R.string.time_left, durationText(history.remainingMs)), Modifier.padding(top = 22.dp), style = MaterialTheme.typography.bodySmall)
+                Text(remainingText(history.remainingMs), Modifier.padding(top = 22.dp), style = MaterialTheme.typography.bodySmall)
                 WatchProgressBar(history.progressPercent / 100f, Modifier.padding(top = 8.dp).width(280.dp), height = 5.dp)
             }
             if (!title.isReady) Arriving(title)
@@ -144,13 +151,16 @@ private fun MovieDetail(state: DetailUiState.Ready, metadata: MediaMetadata?, vi
                 )
             }
             Row(Modifier.padding(top = 23.dp), horizontalArrangement = Arrangement.spacedBy(17.dp)) {
-                listOfNotNull(VideoQuality.of(title.filename)?.label, sizeText(title.bytes), containerOf(video?.filename ?: title.filename)).forEach {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = Mist)
-                }
+                fileInfos(title, video).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = Mist) }
             }
         }
     }
 }
+
+/** Qualité, poids et format du fichier. */
+@Composable
+internal fun fileInfos(title: LibraryTitle, video: Video?): List<String> =
+    listOfNotNull(VideoQuality.of(title.filename)?.label, sizeText(title.bytes), containerOf(video?.filename ?: title.filename))
 
 /** Format du fichier (« MKV »), utile quand un appareil n'en lit pas certains. */
 private fun containerOf(filename: String): String? =
@@ -158,7 +168,7 @@ private fun containerOf(filename: String): String? =
 
 /** Real-Debrid télécharge encore : combien il en a, et quand on pourra regarder. */
 @Composable
-private fun Arriving(title: LibraryTitle) {
+internal fun Arriving(title: LibraryTitle) {
     val percent = title.torrents.maxOf { it.progress }
     Text(arrivingText(percent), Modifier.padding(top = 22.dp), style = MaterialTheme.typography.bodySmall)
     WatchProgressBar(percent / 100f, Modifier.padding(top = 8.dp).width(280.dp), height = 5.dp)

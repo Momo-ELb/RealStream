@@ -3,11 +3,14 @@ package be.streaming.realstream
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import be.streaming.realstream.core.data.tv.WatchNextManager
+import be.streaming.realstream.core.designsystem.device.isTelevision
 import be.streaming.realstream.core.designsystem.theme.RealStreamTheme
 import be.streaming.realstream.navigation.AppNavigation
 import dagger.hilt.android.AndroidEntryPoint
@@ -43,6 +47,8 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Un téléviseur n'a ni barre d'état ni barre de navigation
+        if (!isTelevision()) enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         // Recréée (changement de langue, mémoire), l'activité garde son intent : la vidéo a déjà été ouverte.
         if (savedInstanceState == null) openRequestedVideo(intent)
