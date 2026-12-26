@@ -85,6 +85,7 @@ Key points to cover in the hosted privacy policy:
 - No personal data collected
 - No analytics or crash reporting SDKs
 - Real-Debrid token stored locally via Android encrypted SharedPreferences
+- Title and year read from file names are sent to TMDB to get posters, summaries and episode titles; TMDB also sees the IP address
 - No third-party SDKs that collect data
 - GDPR compliant (EU/Belgian users)
 
