@@ -24,7 +24,7 @@ pendant une attente, qui se brisent quand la connexion est coupée, et qui forme
 | Night | `#0D1118` | fond |
 | Panel, Slate, SlateLight | `#151C29`, `#222B3A`, `#2B3547` | panneaux, boutons, touches citées |
 | White, Chalk, Mist | `#FFFFFF`, `#E3E8EF`, `#C3CCD9` | titres et focus, infos, texte secondaire |
-| Blue | `#1578FF` | progression et onglet actif, jamais du texte (`#3D93FF` pour « Stream » dans le nom) |
+| Blue | `#1578FF` | progression et onglet actif, jamais du texte (`#3D93FF` pour « Stream » dans le nom et l'icône d'une annonce) |
 | Apricot | `#FFD2AC` | avertissements |
 
 Une seule police, Rubik, pour les 8 langues. Rien sous 16 sp sur un téléviseur et une tablette, 15 sp sur un téléphone (13 sp
@@ -44,10 +44,14 @@ sur un téléviseur, 20 dp sur un téléphone, 40 ou 56 dp sur une tablette debo
 | Fiche d'une série | L'épisode sur lequel on est, les saisons, la rangée d'épisodes | l'épisode à regarder |
 | Menu d'un titre | Lire, recommencer, fiche, favoris, retirer de « Reprendre » | la première action |
 | Paramètres | Compte, lecteur, langue, à propos | la rubrique, puis → vers le choix en cours |
+| Mise à jour | À gauche ce qui se passe, à droite les nouveautés, ou la marche à suivre pour autoriser RealStream | « Mettre à jour », puis le bouton de chaque étape |
 | Lecteur | Titre, heure de fin, avancement ; boutons épisodes, audio, sous-titres | la lecture |
 
 Un fichier que Real-Debrid télécharge encore est dans la bibliothèque, avec son avancement. Sans fiche TMDB, l'affiche est
 remplacée par le nom tiré du fichier et son poids.
+
+Quand une version attend, une pastille « Mise à jour » apparaît dans le menu, après les onglets, et en haut de l'écran de
+connexion. Elle ne prend jamais le focus d'elle-même (ADR-009).
 
 ## Télécommande
 
@@ -77,6 +81,7 @@ Un téléphone reste debout, sauf devant une vidéo ; une tablette se tient comm
 | Plus bas dans une fiche | une barre garde Retour et le favori, et rappelle le titre | pareil |
 | Connexion | un bouton copie le code et ouvre le site ; rien à recopier | pareil |
 | Paramètres | une seule page | pareil |
+| Mise à jour | une pastille en haut de l'accueil ; sur sa page, le bouton reste en bas de l'écran | la pastille est dans le menu, réduite à son icône quand la tablette est debout |
 
 | Geste | Listes et fiches | Lecteur |
 |---|---|---|
