@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Installe l'APK de release sur un émulateur Android TV et fait le premier lancement à la télécommande.
+"""Installe l'APK de release sur un émulateur et fait le premier lancement : à la télécommande sur un téléviseur, au doigt sinon.
 
 Les tests E2E tournent sur l'APK de debug. Dans la release, R8 retire et renomme du code : un oubli dans
 `proguard-rules.pro` ne se voit qu'au lancement, chez l'utilisateur. Ici : textes légaux à lire et à accepter, écran de
@@ -32,6 +32,11 @@ def press(*keys):
     adb("shell", "input", "keyevent", *keys)
 
 
+def tap(node):
+    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+    adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+
+
 def screen():
     """Éléments affichés, tels qu'un lecteur d'écran les reçoit. Vide si l'écran bouge encore."""
     adb("shell", "rm", "-f", DUMP)
@@ -61,14 +66,38 @@ def wait_for_text(expected, text):
     wait_for(expected, lambda node: node.get("text") == text)
 
 
+def shows(node, text):
+    """Vrai si [text] est écrit sur ce bouton ; le texte est un élément à l'intérieur du bouton."""
+    return node.get("clickable") == "true" and any(child.get("text") == text for child in node.iter("node"))
+
+
 def has_focus(node, text):
     """Vrai si la télécommande est sur le bouton [text] ; le texte est un élément à l'intérieur du bouton."""
     return node.get("focused") == "true" and any(child.get("text") == text for child in node.iter("node"))
 
 
-def launch():
+def accept_with_the_remote(text):
+    for _ in range(12):
+        press(*[DOWN] * 10)  # jusqu'en bas des textes, puis sur le bouton qui apparaît
+        if any(has_focus(node, text) for node in screen()):
+            break
+    wait_for("bouton « Accepter » sous la télécommande", lambda node: has_focus(node, text))
+    press(OK)
+
+
+def accept_with_a_finger(text):
+    for _ in range(40):
+        button = next((node for node in screen() if shows(node, text)), None)
+        if button is not None:
+            print("✓ bouton « Accepter » au bout des textes", flush=True)
+            return tap(button)
+        adb("shell", "input", "swipe", "500", "1700", "500", "300", "150")
+    sys.exit("::error::Le bouton « Accepter » n'est jamais atteint")
+
+
+def launch(category):
     started = adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity",
-                  "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LEANBACK_LAUNCHER")
+                  "-a", "android.intent.action.MAIN", "-c", f"android.intent.category.{category}")
     total = re.search(r"TotalTime: (\d+)", started)
     print(f"Lancement : {total[1]} ms" if total else started, flush=True)
 
@@ -79,20 +108,17 @@ def main(apk):
     adb("shell", "settings", "put", "global", "http_proxy", "127.0.0.1:9")  # personne n'y répond : « hors ligne »
     adb("logcat", "-b", "all", "-c")
     offline = string("core/designsystem", "message_offline")
+    is_television = "true" in adb("shell", "pm", "has-feature", "android.software.leanback")
+    category = "LEANBACK_LAUNCHER" if is_television else "LAUNCHER"
 
-    launch()
+    launch(category)
     wait_for_text("première ouverture", string("feature/torrents", "first_launch_title"))
-    accept = string("feature/torrents", "first_launch_accept")
-    for _ in range(12):
-        press(*[DOWN] * 10)  # jusqu'en bas des textes, puis sur le bouton qui apparaît
-        if any(has_focus(node, accept) for node in screen()):
-            break
-    wait_for("bouton « Accepter » sous la télécommande", lambda node: has_focus(node, accept))
-    press(OK)
+    accept = accept_with_the_remote if is_television else accept_with_a_finger
+    accept(string("feature/torrents", "first_launch_accept"))
     wait_for_text("écran de connexion, sans réseau", offline)
 
     adb("shell", "am", "force-stop", PACKAGE)
-    launch()
+    launch(category)
     wait_for_text("écran de connexion après une relance", offline)
 
 
