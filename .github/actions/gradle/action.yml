@@ -1,0 +1,50 @@
+name: Préparer Gradle
+description: JDK 21, Gradle, et la réserve de bibliothèques
+
+# Sans réserve, chaque job retélécharge toutes les bibliothèques, et Maven Central finit par refuser (429).
+# libraries.yml la remplit depuis main et develop ; tous les autres jobs ne font que la lire.
+inputs:
+  fill:
+    description: "« true » pour garder à la fin du job ce qu'il a téléchargé"
+    default: 'false'
+outputs:
+  complete:
+    description: "« true » si la réserve correspond déjà exactement aux fichiers Gradle"
+    value: ${{ steps.fill.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      with:
+        cache-provider: external # la réserve ci-dessous
+
+    # Même clé et mêmes dossiers dans les deux étapes. Quand un fichier Gradle change, on repart de la réserve précédente,
+    # à laquelle il ne manque que les nouveautés.
+    - name: Lire la réserve
+      if: inputs.fill != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key: libraries-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts') }}
+        restore-keys: libraries-
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+          ~/.m2/repository/org/robolectric
+
+    - name: Lire la réserve, puis la compléter si le job réussit
+      id: fill
+      if: inputs.fill == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key: libraries-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts') }}
+        restore-keys: libraries-
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+          ~/.m2/repository/org/robolectric

@@ -1,0 +1,47 @@
+name: Bibliothèques
+
+# Remplit la réserve de bibliothèques que lisent tous les autres workflows (.github/actions/gradle).
+# Une PR lit celle de sa branche cible, et un tag celle de main : les deux branches ont donc la leur.
+on:
+  push:
+    branches: [ main, develop ]
+    paths: [ 'gradle/**', '**/*.gradle.kts', '.github/workflows/libraries.yml', '.github/actions/gradle/**', '.github/gradle/**' ]
+  pull_request: # seulement pour essayer un changement de la réserve elle-même
+    branches: [ main, develop ]
+    paths: [ '.github/workflows/libraries.yml', '.github/actions/gradle/**', '.github/gradle/**' ]
+  schedule:
+    - cron: '23 3 * * 1,4' # GitHub efface une réserve restée une semaine sans servir
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: libraries-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fill:
+    name: Réserve de bibliothèques
+    # Ramener main dans develop n'apporte aucun code nouveau.
+    if: github.head_ref != 'main' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/gradle
+        id: gradle
+        with:
+          fill: 'true'
+
+      # Tout ce que font les autres workflows, tests compris : Robolectric ne télécharge Android qu'en les lançant.
+      - name: Tests JVM avec couverture
+        if: steps.gradle.outputs.complete != 'true'
+        run: ./gradlew -Pcoverage createDebugUnitTestCoverageReport :app:screensCoverageReport :core:domain:jacocoTestReport --no-daemon
+      - name: Lint et APK
+        if: steps.gradle.outputs.complete != 'true'
+        run: ./gradlew lint assembleDebug assembleRelease :app:assembleDebugAndroidTest --no-daemon
+      - name: Outils des tests sur émulateur
+        if: steps.gradle.outputs.complete != 'true'
+        run: ./gradlew -I .github/gradle/device-test-tools.init.gradle :app:downloadDeviceTestTools --no-daemon
