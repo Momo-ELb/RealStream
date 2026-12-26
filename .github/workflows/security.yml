@@ -52,16 +52,12 @@ jobs:
       contents: write # envoi du graphe de dépendances à GitHub (hors PR)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: '21'
-          distribution: 'temurin'
+      - uses: ./.github/actions/gradle
       # L'envoi à GitHub échoue sans bloquer tant que « Dependency graph » est désactivé dans Settings › Code security ;
       # la vérification OSV n'en dépend pas.
       - name: Graphe des dépendances livrées
         uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          cache-provider: basic
           dependency-graph: ${{ github.event_name == 'pull_request' && 'generate' || 'generate-and-submit' }}
           dependency-graph-continue-on-failure: true
           dependency-graph-include-configurations: '.*[rR]eleaseRuntimeClasspath'
@@ -82,13 +78,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          cache-provider: basic # le cache par défaut est propriétaire
+      - uses: ./.github/actions/gradle
       # Clé de debug : aucun secret de signature n'est lu ici. Vérifie aussi que R8 passe avant de poser un tag.
       - name: Compiler la release (R8)
         run: ./gradlew :app:assembleRelease --no-daemon

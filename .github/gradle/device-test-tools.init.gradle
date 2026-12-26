@@ -1,0 +1,12 @@
+// Les outils qu'AGP ne télécharge qu'au moment de lancer les tests sur un appareil : on les demande sans rien lancer.
+allprojects {
+    tasks.register('downloadDeviceTestTools') {
+        def used = objects.fileCollection().from { tasks.getByName('connectedDebugAndroidTest').inputs.files }
+        dependsOn used
+        doLast {
+            def tools = used.files.findAll { it.path.contains('com.android.tools.utp') }
+            if (tools.empty) throw new GradleException("Outils de test introuvables, la réserve serait incomplète. Trouvé : ${used.files*.name}")
+            println "${tools.size()} outils : ${tools*.name}"
+        }
+    }
+}
