@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,6 +29,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import be.streaming.realstream.core.designsystem.theme.Blue
+import be.streaming.realstream.core.designsystem.theme.BrightBlue
 import be.streaming.realstream.core.designsystem.theme.Night
 import be.streaming.realstream.core.designsystem.theme.Slate
 
@@ -56,6 +59,25 @@ fun TvButton(
             if (icon != null) Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(17.dp))
             Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+/** Annonce posée dans le menu : quelque chose de nouveau attend. Son icône est bleue. */
+@Composable
+fun TvPill(text: String, @DrawableRes icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    Row(
+        modifier = modifier
+            .onFocusChanged { focused = it.isFocused }
+            .background(if (focused) Color.White else Slate, CircleShape)
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
+            .height(38.dp)
+            .padding(start = 14.dp, end = 17.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = if (focused) Blue else BrightBlue, modifier = Modifier.size(18.dp))
+        Text(text, color = if (focused) Night else Color.White, overflow = TextOverflow.Ellipsis, maxLines = 1, style = MaterialTheme.typography.labelLarge)
     }
 }
 

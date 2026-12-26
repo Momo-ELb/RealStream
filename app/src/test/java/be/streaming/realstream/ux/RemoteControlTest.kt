@@ -1,17 +1,22 @@
 package be.streaming.realstream.ux
 
+import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
+import be.streaming.realstream.core.domain.fake.appUpdate
 import be.streaming.realstream.core.domain.fake.torrent
 import be.streaming.realstream.core.domain.model.ApiException
 import be.streaming.realstream.core.domain.model.Torrent
+import be.streaming.realstream.core.domain.model.UpdateStep
 import be.streaming.realstream.feature.auth.AuthScreen
 import be.streaming.realstream.feature.player.PlayerScreen
 import be.streaming.realstream.feature.torrents.DetailScreen
@@ -19,6 +24,8 @@ import be.streaming.realstream.feature.torrents.FirstLaunchScreen
 import be.streaming.realstream.feature.torrents.LibraryScreen
 import be.streaming.realstream.feature.torrents.SearchScreen
 import be.streaming.realstream.feature.torrents.SettingsScreen
+import be.streaming.realstream.feature.torrents.UpdateScreen
+import be.streaming.realstream.navigation.LoginScreen
 import io.mockk.coEvery
 import io.mockk.coVerify
 import kotlinx.coroutines.runBlocking
@@ -29,6 +36,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import be.streaming.realstream.core.designsystem.R as DesignR
 import be.streaming.realstream.feature.auth.R as AuthR
 import be.streaming.realstream.feature.player.R as PlayerR
@@ -69,6 +77,87 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
         press(forward)
         press(Key.DirectionCenter)
         assertTrue("« Quitter » ne quitte pas", compose.activity.isFinishing)
+    }
+
+    // ── Mise à jour ───────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `an update waits in the menu, and gives the focus back`() {
+        val home = Home(SampleApp(), hasUpdate = true)
+        waitFor(Sample.DUNE)
+        pressUntilFocused(Key.DirectionUp, string(TorrentsR.string.tab_home))
+        press(forward, times = 4)
+        assertFocused(string(TorrentsR.string.update_label), "Après le dernier onglet :")
+        press(Key.DirectionCenter)
+        assertEquals("mise à jour", home.opened)
+        home.comeBack()
+        assertFocused(string(TorrentsR.string.update_label), "Au retour :")
+    }
+
+    @Test
+    fun `an update can be reached when the login is stuck`() {
+        val viewModel = SampleApp().login()
+        var opened = 0
+        show { LoginScreen(onAuthenticated = {}, onOpenUpdate = { opened++ }, viewModel = viewModel) }
+        pressUntilFocused(Key.DirectionUp, string(TorrentsR.string.update_label))
+        press(Key.DirectionCenter)
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `OK alone installs an update, once Android allows it`() {
+        val app = SampleApp(update = appUpdate()).apply { updates.isAllowed = false }
+        val viewModel = app.update()
+        show { UpdateScreen(onBack = {}, viewModel = viewModel) }
+        assertFocused(string(TorrentsR.string.update_start))
+        press(Key.DirectionCenter)
+        assertFocused(string(TorrentsR.string.update_open_settings))
+        press(Key.DirectionCenter)
+        assertEquals(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, shadowOf(compose.activity).nextStartedActivity.action)
+
+        app.updates.isAllowed = true
+        comeBackToTheApp()
+        assertFocused(string(TorrentsR.string.settings_cancel), "Le téléchargement commence de lui-même :")
+
+        var asked = 0
+        compose.runOnUiThread { app.updates.advance(UpdateStep.Confirming { asked++ }) }
+        assertFocused(string(TorrentsR.string.update_confirm_action))
+        assertEquals("La question d'Android s'affiche sans attendre", 1, asked)
+        press(Key.DirectionCenter)
+        assertEquals("On peut la revoir", 2, asked)
+    }
+
+    @Test
+    fun `back stops an update, then leaves`() {
+        var left = 0
+        val app = SampleApp(update = appUpdate())
+        val viewModel = app.update()
+        show { UpdateScreen(onBack = { left++ }, viewModel = viewModel) }
+        press(Key.DirectionCenter)
+        assertTrue(app.updates.isInstalling)
+        back()
+        assertFalse(app.updates.isInstalling)
+        assertFocused(string(TorrentsR.string.update_start))
+
+        press(forward)
+        assertFocused(string(TorrentsR.string.update_later))
+        press(forward)
+        assertFocused(string(TorrentsR.string.update_later), "Des nouveautés qui tiennent en entier ne se parcourent pas :")
+        press(Key.DirectionCenter)
+        assertEquals(1, left)
+    }
+
+    @Test
+    fun `long news are read with the arrows`() {
+        val viewModel = SampleApp(update = appUpdate(news = "• Une nouveauté\n".repeat(40))).update()
+        show { UpdateScreen(onBack = {}, viewModel = viewModel) }
+        press(forward, times = 2)
+        val presses = pressUntil(Key.DirectionDown, "Les nouveautés n'ont pas de fin") {
+            compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNode()
+                .config[SemanticsProperties.VerticalScrollAxisRange].run { value() >= maxValue() }
+        }
+        assertTrue("Rien n'a défilé", presses > 1)
+        pressUntilFocused(backward, string(TorrentsR.string.update_start))
     }
 
     // ── Accueil ───────────────────────────────────────────────────────────────────────────────────
@@ -283,7 +372,7 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
     @Test
     fun `a section opens on the current choice`() {
         val viewModel = SampleApp().settings()
-        show { SettingsScreen(onLogout = {}, onBack = {}, viewModel = viewModel) }
+        show { SettingsScreen(onLogout = {}, onOpenUpdate = {}, onBack = {}, viewModel = viewModel) }
         waitFor("mohamed")
         press(Key.DirectionDown)
         press(forward)
@@ -299,11 +388,12 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
     @Test
     fun `legal notices are read to the end, and back returns to the list`() {
         val viewModel = SampleApp().settings()
-        show { SettingsScreen(onLogout = {}, onBack = {}, viewModel = viewModel) }
+        show { SettingsScreen(onLogout = {}, onOpenUpdate = {}, onBack = {}, viewModel = viewModel) }
         waitFor("mohamed")
         press(Key.DirectionDown, times = 3)
         press(forward)
-        press(Key.DirectionDown)
+        assertFocused(string(TorrentsR.string.update_label))
+        press(Key.DirectionDown, times = 2)
         assertFocused(string(TorrentsR.string.settings_legal))
         press(Key.DirectionCenter)
         assertFalse(isShown(string(TorrentsR.string.settings_title)))
@@ -357,7 +447,7 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
     }
 
     /** L'accueil dans la navigation de l'app : ouvrir un autre écran le retire, revenir le rétablit. */
-    private inner class Home(app: SampleApp) {
+    private inner class Home(app: SampleApp, hasUpdate: Boolean = false) {
         var opened by mutableStateOf<String?>(null)
             private set
         var played: String? = null
@@ -373,6 +463,7 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
                         onPlay = { link, _, _ -> played = link },
                         onOpenSearch = { opened = "recherche" },
                         onOpenSettings = { opened = "paramètres" },
+                        onOpenUpdate = { opened = "mise à jour" }.takeIf { hasUpdate },
                         viewModel = viewModel
                     )
                 }

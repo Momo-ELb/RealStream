@@ -80,7 +80,7 @@ internal fun textBlocks(raw: String): List<TextBlock> {
 internal class TextSection(val title: String?, val blocks: List<TextBlock>)
 
 /**
- * Long texte qu'on fait défiler avec ↑ et ↓ tant qu'il a le focus.
+ * Long texte qu'on fait défiler avec ↑ et ↓ tant qu'il a le focus. S'il tient en entier, la télécommande ne s'y arrête pas.
  *
  * @param onLeaveDown ↓ alors qu'on est déjà tout en bas
  */
@@ -115,7 +115,7 @@ internal fun TextPanel(sections: List<TextSection>, scroll: ScrollState, modifie
                 }
                 true
             }
-            .focusable()
+            .focusable(enabled = scroll.maxValue > 0)
     ) {
         Column(
             modifier = Modifier.verticalScroll(scroll).padding(start = 28.dp, end = 48.dp, top = 24.dp, bottom = 28.dp),
@@ -132,7 +132,7 @@ internal fun TextPanel(sections: List<TextSection>, scroll: ScrollState, modifie
                     .background(Brush.verticalGradient(listOf(Panel.copy(alpha = 0f), Panel)))
             )
         }
-        ScrollProgress(scroll)
+        if (scroll.maxValue > 0) Box(Modifier.matchParentSize()) { ScrollProgress(scroll) }
     }
 }
 

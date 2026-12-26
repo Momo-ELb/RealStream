@@ -3,6 +3,7 @@ package be.streaming.realstream.ux
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import be.streaming.realstream.core.domain.fake.appUpdate
 import be.streaming.realstream.core.domain.fake.torrent
 import be.streaming.realstream.core.domain.model.ApiException
 import be.streaming.realstream.core.domain.model.Torrent
@@ -26,6 +28,7 @@ import be.streaming.realstream.feature.player.PlayerScreen
 import be.streaming.realstream.feature.torrents.DetailScreen
 import be.streaming.realstream.feature.torrents.FirstLaunchScreen
 import be.streaming.realstream.feature.torrents.SettingsScreen
+import be.streaming.realstream.feature.torrents.UpdateScreen
 import be.streaming.realstream.feature.torrents.touch.LibraryPage
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -82,6 +85,51 @@ internal class TouchJourneysTest(language: String, device: Device) : TouchScreen
         back()
         tap(string(AuthR.string.auth_cancel_quit))
         assertTrue("« Quitter » ne quitte pas", compose.activity.isFinishing)
+    }
+
+    // ── Mise à jour ───────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `an update waits at the top of the home page`() {
+        val library = TouchLibrary(SampleApp(), hasUpdate = true)
+        waitFor(Sample.STRANGELOVE)
+        tap(string(TorrentsR.string.update_label))
+        assertEquals("mise à jour", library.opened)
+    }
+
+    @Test
+    fun `an update asks for a permission once, then starts by itself`() {
+        val app = SampleApp(update = appUpdate()).apply { updates.isAllowed = false }
+        val viewModel = app.update()
+        show { UpdateScreen(onBack = {}, viewModel = viewModel) }
+        tap(string(TorrentsR.string.update_start))
+        tap(string(TorrentsR.string.update_open_settings))
+        val settings = shadowOf(compose.activity).nextStartedActivity
+        assertEquals(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, settings.action)
+        assertEquals("package:${compose.activity.packageName}", settings.dataString)
+        comeBackToTheApp()
+        assertFalse("Commencée sans l'autorisation", app.updates.isInstalling)
+
+        app.updates.isAllowed = true
+        comeBackToTheApp()
+        assertTrue(app.updates.isInstalling)
+        tap(string(TorrentsR.string.settings_cancel))
+        assertFalse(app.updates.isInstalling)
+        button(string(TorrentsR.string.update_start)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the arrow at the top stops an update, then leaves`() {
+        var left = 0
+        val app = SampleApp(update = appUpdate())
+        val viewModel = app.update()
+        show { UpdateScreen(onBack = { left++ }, viewModel = viewModel) }
+        tap(string(TorrentsR.string.update_start))
+        tap(string(DesignR.string.error_back))
+        assertFalse(app.updates.isInstalling)
+        assertEquals(0, left)
+        tap(string(DesignR.string.error_back))
+        assertEquals(1, left)
     }
 
     // ── Bibliothèque ──────────────────────────────────────────────────────────────────────────────
@@ -253,7 +301,7 @@ internal class TouchJourneysTest(language: String, device: Device) : TouchScreen
     fun `settings are changed by touching them`() {
         val viewModel = SampleApp().settings()
         var left = 0
-        show { SettingsScreen(onLogout = {}, onBack = { left++ }, viewModel = viewModel) }
+        show { SettingsScreen(onLogout = {}, onOpenUpdate = {}, onBack = { left++ }, viewModel = viewModel) }
         waitFor("mohamed")
         button("VLC").performScrollTo()
         tap("VLC")
@@ -272,7 +320,7 @@ internal class TouchJourneysTest(language: String, device: Device) : TouchScreen
     fun `logging out asks first`() {
         val viewModel = SampleApp().settings()
         var loggedOut = 0
-        show { SettingsScreen(onLogout = { loggedOut++ }, onBack = {}, viewModel = viewModel) }
+        show { SettingsScreen(onLogout = { loggedOut++ }, onOpenUpdate = {}, onBack = {}, viewModel = viewModel) }
         waitFor("mohamed")
         tap(string(TorrentsR.string.settings_logout))
         tap(string(TorrentsR.string.settings_cancel))

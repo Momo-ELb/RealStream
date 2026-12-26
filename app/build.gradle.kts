@@ -59,6 +59,10 @@ android {
         }
     }
 
+    // Essai d'une mise à jour en CI (.github/scripts/self_update.py) : l'APK de release, qui a le droit de parler en clair au serveur
+    // local de la CI, comme celui de debug.
+    if (providers.gradleProperty("releasesUrl").isPresent) sourceSets.getByName("release").res.srcDir("src/debug/res")
+
     buildFeatures {
         compose = true
     }

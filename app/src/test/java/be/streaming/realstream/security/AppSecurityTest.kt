@@ -107,6 +107,9 @@ class AppSecurityTest {
             // Media3 : adapter le débit au réseau, garder l'appareil éveillé pendant la lecture
             "android.permission.ACCESS_NETWORK_STATE",
             "android.permission.WAKE_LOCK",
+            // Mise à jour de l'app par elle-même (ADR-009)
+            "android.permission.REQUEST_INSTALL_PACKAGES",
+            "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION",
             // tvprovider : ligne « Continuer à regarder » de l'accueil Android TV
             "com.android.providers.tv.permission.READ_EPG_DATA",
             "com.android.providers.tv.permission.WRITE_EPG_DATA"

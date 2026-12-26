@@ -1,12 +1,15 @@
 package be.streaming.realstream.ux
 
+import androidx.lifecycle.SavedStateHandle
 import be.streaming.realstream.core.domain.fake.FakeFavorites
 import be.streaming.realstream.core.domain.fake.FakeHistory
 import be.streaming.realstream.core.domain.fake.FakeMetadata
 import be.streaming.realstream.core.domain.fake.FakePreferences
 import be.streaming.realstream.core.domain.fake.FakeTorrents
+import be.streaming.realstream.core.domain.fake.FakeUpdates
 import be.streaming.realstream.core.domain.fake.season
 import be.streaming.realstream.core.domain.fake.torrent
+import be.streaming.realstream.core.domain.model.AppUpdate
 import be.streaming.realstream.core.domain.model.DeviceCode
 import be.streaming.realstream.core.domain.model.EpisodeMetadata
 import be.streaming.realstream.core.domain.model.Favorite
@@ -32,6 +35,7 @@ import be.streaming.realstream.feature.player.PlayerViewModel
 import be.streaming.realstream.feature.torrents.DetailViewModel
 import be.streaming.realstream.feature.torrents.LibraryViewModel
 import be.streaming.realstream.feature.torrents.SettingsViewModel
+import be.streaming.realstream.feature.torrents.UpdateViewModel
 import io.mockk.coEvery
 import io.mockk.mockk
 
@@ -88,10 +92,12 @@ internal class SampleApp(
     torrents: List<Torrent> = Sample.torrents,
     history: List<WatchHistory> = Sample.history,
     favorites: List<Torrent> = emptyList(),
-    knownByTmdb: Boolean = true
+    knownByTmdb: Boolean = true,
+    update: AppUpdate? = null
 ) {
     val torrents = FakeTorrents(*torrents.toTypedArray())
     val history = FakeHistory(*history.toTypedArray())
+    val updates = FakeUpdates(known = update)
     private val favorites = FakeFavorites(*favorites.map { Favorite(it.id, it.filename, addedAt = 1) }.toTypedArray())
     private val metadata = if (knownByTmdb) FakeMetadata(Sample.metadata, Sample.seasons) else FakeMetadata()
     private val preferences = FakePreferences()
@@ -114,7 +120,8 @@ internal class SampleApp(
     fun login() = AuthViewModel(GetDeviceCodeUseCase(auth), PollAuthTokenUseCase(auth))
     fun library() = LibraryViewModel(getLibrary, getVideos, torrents, history, favorites, metadata, preferences)
     fun detail() = DetailViewModel(getLibrary, getVideos, metadata, history, favorites)
-    fun settings() = SettingsViewModel(LogoutUseCase(auth, torrents, history), streams, preferences)
+    fun settings() = SettingsViewModel(LogoutUseCase(auth, torrents, history), streams, preferences, updates)
+    fun update() = UpdateViewModel(updates, SavedStateHandle())
     fun player() = PlayerViewModel(
         GetStreamUrlUseCase(streams), GetWatchProgressUseCase(history), SaveWatchProgressUseCase(history), DeleteWatchProgressUseCase(history),
         getLibrary, getVideos, metadata, preferences

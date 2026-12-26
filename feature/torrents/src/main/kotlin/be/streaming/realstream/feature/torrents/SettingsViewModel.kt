@@ -2,10 +2,12 @@ package be.streaming.realstream.feature.torrents
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import be.streaming.realstream.core.domain.model.AppUpdate
 import be.streaming.realstream.core.domain.model.PreferredPlayer
 import be.streaming.realstream.core.domain.model.User
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.repository.StreamRepository
+import be.streaming.realstream.core.domain.repository.UpdateRepository
 import be.streaming.realstream.core.domain.usecase.LogoutUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -22,7 +24,8 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val logoutUseCase: LogoutUseCase,
     private val streamRepository: StreamRepository,
-    private val preferences: PlayerPreferenceRepository
+    private val preferences: PlayerPreferenceRepository,
+    updates: UpdateRepository
 ) : ViewModel() {
 
     sealed interface Account {
@@ -50,6 +53,11 @@ class SettingsViewModel @Inject constructor(
 
     val language: StateFlow<String> = preferences.getLanguage()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppLanguages.SYSTEM)
+
+    val canUpdate: Boolean = updates.isSupported
+
+    /** Version à installer ; null s'il n'y en a pas. */
+    val update: StateFlow<AppUpdate?> = updates.available
 
     init {
         viewModelScope.launch { _account.value = Account.Loaded(streamRepository.getUser().getOrNull()) }

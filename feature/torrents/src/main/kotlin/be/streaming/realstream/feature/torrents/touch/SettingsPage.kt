@@ -26,6 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -41,6 +43,7 @@ import be.streaming.realstream.core.designsystem.device.touchWindow
 import be.streaming.realstream.core.designsystem.theme.Mist
 import be.streaming.realstream.core.designsystem.theme.Night
 import be.streaming.realstream.core.designsystem.theme.Panel
+import be.streaming.realstream.core.designsystem.theme.Slate
 import be.streaming.realstream.core.domain.model.PreferredPlayer
 import be.streaming.realstream.feature.torrents.AccountInfos
 import be.streaming.realstream.feature.torrents.ConfirmLogout
@@ -62,7 +65,7 @@ private val PageWidth = 640.dp
 
 /** Paramètres au doigt : une seule page qu'on fait défiler. */
 @Composable
-internal fun SettingsPage(account: SettingsViewModel.Account, viewModel: SettingsViewModel, onBack: () -> Unit) {
+internal fun SettingsPage(account: SettingsViewModel.Account, viewModel: SettingsViewModel, onOpenUpdate: () -> Unit, onBack: () -> Unit) {
     var reading by rememberSaveable { mutableStateOf<Reading?>(null) }
     reading?.let {
         BackHandler { reading = null }
@@ -94,6 +97,16 @@ internal fun SettingsPage(account: SettingsViewModel.Account, viewModel: Setting
 
         PartTitle(R.string.settings_section_about)
         Note(stringResource(R.string.settings_version, appVersionName()))
+        if (viewModel.canUpdate) {
+            val update by viewModel.update.collectAsStateWithLifecycle()
+            TouchListItem(
+                text = stringResource(R.string.update_label),
+                note = update?.let { stringResource(R.string.update_available, it.versionName) },
+                icon = DesignR.drawable.ic_update,
+                onClick = onOpenUpdate,
+                modifier = Modifier.outdented()
+            )
+        }
         Reading.entries.forEach { TouchListItem(stringResource(it.title), { reading = it }, Modifier.outdented(), it.icon) }
         TmdbNotice(Modifier.padding(top = 20.dp))
     }
@@ -163,9 +176,18 @@ private fun Modifier.outdented() = layout { row, constraints ->
     layout(width, placed.height) { placed.placeRelative(-margin, 0) }
 }
 
-/** Page avec son nom et un bouton Retour, qui restent en haut. */
+/**
+ * Page avec son nom et un bouton Retour, qui restent en haut.
+ *
+ * @param footer ce qui reste en bas, sous ce qui défile
+ */
 @Composable
-internal fun TouchPage(@StringRes title: Int, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun TouchPage(
+    @StringRes title: Int,
+    onBack: () -> Unit,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
     val window = touchWindow()
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize()) {
@@ -189,13 +211,25 @@ internal fun TouchPage(@StringRes title: Int, onBack: () -> Unit, content: @Comp
         }
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(scroll)
-                .navigationBarsPadding()
+                .then(if (footer == null) Modifier.navigationBarsPadding() else Modifier)
                 .padding(start = window.edge, end = window.edge, bottom = 32.dp)
                 .wrapContentWidth(Alignment.Start)
                 .widthIn(max = PageWidth),
             content = content
+        )
+        if (footer == null) return@Column
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind { drawRect(Slate, size = Size(size.width, 1.dp.toPx())) }
+                .navigationBarsPadding()
+                .padding(horizontal = window.edge, vertical = 16.dp)
+                .wrapContentWidth(Alignment.Start)
+                .widthIn(max = PageWidth),
+            content = footer
         )
     }
 }
