@@ -64,7 +64,7 @@ internal object Sample {
         started("lien-fondation-1-4", seasonOne, positionMs = 30 * MINUTE_MS, minutes = 52, at = 1)
     )
 
-    private fun started(link: String, torrent: Torrent, positionMs: Long, minutes: Int, at: Long): WatchHistory {
+    fun started(link: String, torrent: Torrent, positionMs: Long, minutes: Int, at: Long): WatchHistory {
         val file = torrent.videos.find { it.link == link }?.file?.name ?: torrent.filename
         return WatchHistory(link, torrent.id, file, positionMs, minutes * MINUTE_MS, at)
     }
