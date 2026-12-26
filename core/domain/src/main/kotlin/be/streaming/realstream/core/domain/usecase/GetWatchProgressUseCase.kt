@@ -6,9 +6,9 @@ import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 class GetWatchProgressUseCase(private val repository: WatchHistoryRepository) {
 
     /**
-     * Retourne l'entrée de reprise pour [fileLink], ou null si elle n'existe pas ou si la vidéo est terminée :
-     * une vidéo déjà vue repart du début.
+     * Retourne l'entrée de reprise pour [fileLink], ou null s'il faut partir du début : vidéo jamais ouverte, à peine
+     * ouverte, ou déjà vue.
      */
     suspend operator fun invoke(fileLink: String): WatchHistory? =
-        repository.get(fileLink)?.takeUnless { it.isFinished }
+        repository.get(fileLink)?.takeIf { it.isInProgress }
 }

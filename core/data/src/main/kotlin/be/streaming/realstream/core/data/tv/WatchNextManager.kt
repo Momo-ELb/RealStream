@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.tvprovider.media.tv.TvContractCompat
 import androidx.tvprovider.media.tv.TvContractCompat.WatchNextPrograms
 import androidx.tvprovider.media.tv.WatchNextProgram
+import be.streaming.realstream.core.domain.library.nameOf
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.repository.MetadataRepository
@@ -21,10 +22,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG = "WatchNextManager"
-
-// Seuils conseillés par Google : pas de carte pour une vidéo à peine ouverte.
-private const val STARTED_PERCENT = 3
-private const val STARTED_MS = 120_000L
 
 /**
  * Ligne « Continuer à regarder » (Watch Next) de l'accueil Android TV : une carte par vidéo commencée, retirée quand elle
@@ -45,7 +42,7 @@ class WatchNextManager @Inject constructor(
         val card = findCard(history.fileLink)
         when {
             card?.visible == true -> resolver.update(card.uri, position(history), null, null)
-            card != null || history.isStarted() -> {
+            card != null || history.isInProgress -> {
                 // Carte retirée de la ligne par l'utilisateur, qui a ensuite repris la vidéo : Android en demande une nouvelle.
                 card?.let { resolver.delete(it.uri, null, null) }
                 resolver.insert(WatchNextPrograms.CONTENT_URI, newCard(history).toContentValues())
@@ -57,6 +54,9 @@ class WatchNextManager @Inject constructor(
     suspend fun remove(fileLink: String) = onTvHome {
         findCard(fileLink)?.let { resolver.delete(it.uri, null, null) }
     }
+
+    /** Retire toutes les cartes de l'app ; le système ne laisse pas toucher à celles des autres. */
+    suspend fun clear() = onTvHome { resolver.delete(WatchNextPrograms.CONTENT_URI, null, null) }
 
     /** La ligne est un plus : son échec ne doit pas empêcher d'enregistrer la position de lecture. */
     private suspend fun onTvHome(change: suspend () -> Unit) {
@@ -90,8 +90,6 @@ class WatchNextManager @Inject constructor(
         }
     }
 
-    private fun WatchHistory.isStarted() = progressPercent >= STARTED_PERCENT || positionMs >= STARTED_MS
-
     private fun position(history: WatchHistory) = ContentValues().apply {
         put(WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS, history.positionMs.toCardMillis())
         put(WatchNextPrograms.COLUMN_DURATION_MILLIS, history.durationMs.toCardMillis())
@@ -116,7 +114,7 @@ class WatchNextManager @Inject constructor(
             .setLastPlaybackPositionMillis(history.positionMs.toCardMillis())
             .setDurationMillis(history.durationMs.toCardMillis())
             .setInternalProviderId(history.fileLink)
-            .setTitle(media?.title ?: history.filename.substringBeforeLast("."))
+            .setTitle(media?.title ?: nameOf(history.filename))
             .setDescription(media?.overview)
             .setPosterArtUri(Uri.parse(portrait ?: wide))
             .setPosterArtAspectRatio(if (portrait != null) WatchNextPrograms.ASPECT_RATIO_2_3 else WatchNextPrograms.ASPECT_RATIO_16_9)

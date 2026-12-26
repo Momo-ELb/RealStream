@@ -1,9 +1,9 @@
-package be.streaming.realstream.core.metadata.parser
+package be.streaming.realstream.core.domain.library
 
 import be.streaming.realstream.core.domain.model.ParsedFilename
 
 /**
- * Parse les filenames Real-Debrid en titre + année + saison/épisode.
+ * Lit un nom de fichier Real-Debrid : titre, année, saison et épisode.
  *
  * Stratégie (cf. ADR-006) :
  * 1. Détecte pattern série SxxEyy → TvEpisode
@@ -20,15 +20,22 @@ object FilenameParser {
         RegexOption.IGNORE_CASE
     )
 
+    // 1x05 ; une définition (1920x1080) n'est pas confondue : le nombre commence au milieu d'un mot
+    private val SEASON_X_EPISODE_REGEX = Regex("""\b(\d{1,2})x(\d{2,3})\b""", RegexOption.IGNORE_CASE)
+
     // Saison complète : S01, S1, Season.1, Saison 1 — sans numéro d'épisode
     private val SEASON_ONLY_REGEX = Regex(
         """\b(?:S(\d{1,2})|[Ss]eason[\s._\-]+(\d{1,2})|[Ss]aison[\s._\-]+(\d{1,2}))\b""",
         RegexOption.IGNORE_CASE
     )
 
+    // Le numéro est un mot entier : sans cela, « Dune 2021 » devenait l'épisode 202, et « 10bit » l'épisode 10.
     private val ANIME_REGEX = Regex(
-        """^\[(?<group>[^\]]+)\]\s*(?<title>.+?)\s*[\-_ ]+\s*(?<ep>\d{1,3})(?:\s*[\(\[v])?"""
+        """^\[(?<group>[^\]]+)\]\s*(?<title>.+?)\s*[\-_ ]+\s*(?<ep>\d{1,3})(?=v\d|[\s\[(]|$)"""
     )
+
+    // Nom du site collé devant le titre : « [ Torrent911.me ] », « www.Torrent9.tv - »
+    private val SITE_REGEX = Regex("""^\s*(?:\[[^\]]*\]|www\.\S+\s+-)\s*""", RegexOption.IGNORE_CASE)
 
     private val YEAR_REGEX = Regex("""\b(19|20)\d{2}\b""")
 
@@ -65,10 +72,10 @@ object FilenameParser {
 
     fun parse(filename: String): ParsedFilename {
         // 1. Strip extension
-        val noExt = EXTENSION_REGEX.replace(filename, "")
+        val withoutExtension = EXTENSION_REGEX.replace(filename, "")
 
         // 2. Anime fansub avant les autres patterns (ex: [Erai-raws] Title - 12 [1080p])
-        ANIME_REGEX.find(noExt)?.let { match ->
+        ANIME_REGEX.find(withoutExtension)?.let { match ->
             // Accès par index : MatchGroupCollection.get(name) exige l'API 26, et minSdk est 24
             // (groupes : 1 = group, 2 = title, 3 = ep).
             val title = clean(match.groupValues[2])
@@ -81,8 +88,10 @@ object FilenameParser {
             )
         }
 
-        // 3. Pattern série SxxEyy
-        SEASON_EPISODE_REGEX.find(noExt)?.let { match ->
+        val noExt = SITE_REGEX.replace(withoutExtension, "").ifBlank { withoutExtension }
+
+        // 3. Pattern série SxxEyy, ou 1x05
+        (SEASON_EPISODE_REGEX.find(noExt) ?: SEASON_X_EPISODE_REGEX.find(noExt))?.let { match ->
             val before = noExt.substring(0, match.range.first)
             val year = extractYear(before)
             // Coupe le titre AVANT l'année si elle est présente (l'année est metadata, pas titre)

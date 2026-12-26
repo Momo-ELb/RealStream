@@ -1,4 +1,4 @@
-package be.streaming.realstream.core.metadata.parser
+package be.streaming.realstream.core.domain.library
 
 import be.streaming.realstream.core.domain.model.ParsedFilename
 import org.junit.Assert.assertEquals
@@ -169,5 +169,21 @@ class FilenameParserTest {
     fun `does not crash on filename without extension`() {
         val r = FilenameParser.parse("Just.A.Title")
         assertTrue(r is ParsedFilename.Movie)
+    }
+
+    // === SITES (préfixe ajouté au titre) ===
+
+    @Test
+    fun `the name of a site in front of the title is dropped`() {
+        assertEquals("Dune", FilenameParser.parse("[ Torrent911.me ] Dune.2021.MULTi.1080p.mkv").title)
+        assertEquals("Dune", FilenameParser.parse("www.Torrent9.tv - Dune.2021.FRENCH.mkv").title)
+        val movie = FilenameParser.parse("[ Torrent911.me ] Dune 2021 10bit 1080p.mkv")
+        assertEquals("Un film n'est pas l'épisode 202", ParsedFilename.Movie("Dune", 2021), movie)
+    }
+
+    @Test
+    fun `parses series 1x05`() {
+        assertEquals(ParsedFilename.TvEpisode("The Wire", null, 1, 5), FilenameParser.parse("The Wire - 1x05 - The Pager.avi"))
+        assertTrue(FilenameParser.parse("Film.2020.1920x1080.mkv") is ParsedFilename.Movie)
     }
 }

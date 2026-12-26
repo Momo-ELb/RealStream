@@ -52,7 +52,7 @@ class DatabaseRobustnessTest {
         db.close()
 
         db = open()
-        assertEquals(listOf("T1"), db.favoriteDao().observeIds().first())
+        assertEquals(listOf("T1"), db.favoriteDao().observeAll().first().map { it.torrentId })
         assertEquals(500L, db.watchHistoryDao().getByLink("link")?.positionMs)
     }
 
@@ -65,14 +65,14 @@ class DatabaseRobustnessTest {
             "a".repeat(5_000)
         )
         val repository = FavoriteRepositoryImpl(db.favoriteDao())
-        names.forEach { repository.toggle(it, it) }
+        names.forEach { repository.add(it, it) }
 
-        assertEquals(names.toSet(), repository.observeFavoriteIds().first())
+        assertEquals(names.toSet(), repository.observeFavorites().first().map { it.torrentId }.toSet())
         assertEquals(names.toSet(), repository.observeFavorites().first().map { it.filename }.toSet())
 
         // Retirer le nom piégé ne retire que lui
-        repository.toggle(names[1], names[1])
-        assertEquals(names.toSet() - names[1], repository.observeFavoriteIds().first())
+        repository.remove(listOf(names[1]))
+        assertEquals(names.toSet() - names[1], repository.observeFavorites().first().map { it.torrentId }.toSet())
     }
 
     @Test
@@ -85,23 +85,12 @@ class DatabaseRobustnessTest {
             }
         }.awaitAll()
 
-        assertEquals(100, db.favoriteDao().observeIds().first().size)
+        assertEquals(100, db.favoriteDao().observeAll().first().size)
         assertTrue((1..100).all { db.watchHistoryDao().getByLink("link$it") != null })
         db.openHelper.readableDatabase.query("PRAGMA integrity_check").use {
             assertTrue(it.moveToFirst())
             assertEquals("ok", it.getString(0))
         }
-    }
-
-    @Test
-    fun `continue watching keeps the 10 latest unfinished videos`() = runBlocking {
-        val dao = db.watchHistoryDao()
-        dao.upsert(history("finished", 950, watchedAt = 99))
-        dao.upsert(history("not started", 0, watchedAt = 98))
-        dao.upsert(history("unknown duration", 10, duration = 0, watchedAt = 97))
-        (1..12).forEach { dao.upsert(history("v$it", 100, watchedAt = it.toLong())) }
-
-        assertEquals((12 downTo 3).map { "v$it" }, dao.observeRecentInProgress().first().map { it.fileLink })
     }
 
     @Test

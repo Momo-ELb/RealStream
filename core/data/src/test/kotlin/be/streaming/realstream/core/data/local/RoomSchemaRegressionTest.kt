@@ -6,6 +6,7 @@ import be.streaming.realstream.core.data.local.entity.FavoriteEntity
 import be.streaming.realstream.core.data.local.entity.MetadataCacheEntity
 import be.streaming.realstream.core.data.local.entity.TorrentEntity
 import be.streaming.realstream.core.data.local.entity.WatchHistoryEntity
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -131,7 +132,7 @@ class RoomSchemaRegressionTest {
     }
 
     @Test
-    fun `given favoriteDao when insert then exists returns 1`() = runTest {
+    fun `given favoriteDao when insert then it is listed`() = runTest {
         val entity = FavoriteEntity(
             torrentId = "reg-fav1",
             filename = "RegressionFavorite.mkv",
@@ -139,22 +140,20 @@ class RoomSchemaRegressionTest {
         )
         db.favoriteDao().insert(entity)
 
-        val count = db.favoriteDao().exists("reg-fav1")
-        assertEquals(1, count)
+        assertEquals(listOf(entity), db.favoriteDao().observeAll().first())
     }
 
     @Test
-    fun `given favoriteDao when delete then exists returns 0`() = runTest {
+    fun `given favoriteDao when delete then it is gone`() = runTest {
         val entity = FavoriteEntity(
             torrentId = "reg-fav2",
             filename = "ToDelete.mkv",
             addedAt = 1_700_000_000L
         )
         db.favoriteDao().insert(entity)
-        db.favoriteDao().delete("reg-fav2")
+        db.favoriteDao().delete(listOf("reg-fav2"))
 
-        val count = db.favoriteDao().exists("reg-fav2")
-        assertEquals(0, count)
+        assertEquals(emptyList<FavoriteEntity>(), db.favoriteDao().observeAll().first())
     }
 
     @Test

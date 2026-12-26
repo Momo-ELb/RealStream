@@ -3,26 +3,31 @@ package be.streaming.realstream.core.metadata.repository
 import android.util.Log
 import be.streaming.realstream.core.data.local.dao.MetadataCacheDao
 import be.streaming.realstream.core.data.local.entity.MetadataCacheEntity
+import be.streaming.realstream.core.domain.model.EpisodeMetadata
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.ParsedFilename
 import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.metadata.BuildConfig
 import be.streaming.realstream.core.metadata.api.TmdbApiService
+import be.streaming.realstream.core.metadata.dto.TmdbEpisodeDto
 import be.streaming.realstream.core.metadata.dto.TmdbMovieDto
 import be.streaming.realstream.core.metadata.dto.TmdbSearchResponse
-import be.streaming.realstream.core.metadata.parser.FilenameParser
+import be.streaming.realstream.core.domain.library.FilenameParser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import retrofit2.HttpException
 import retrofit2.Response
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG = "TmdbMetadataRepo"
 private const val POSTER_SIZE = "w342" // ~228×342px, suffisant pour cards 160dp en Compose
 private const val BACKDROP_SIZE = "w1280"
+private const val STILL_SIZE = "w500"
+private const val HTTP_NOT_FOUND = 404
 private const val ENGLISH = "en"
 
 private const val TYPE_NOT_FOUND = "not_found"
@@ -65,6 +70,42 @@ class TmdbMetadataRepositoryImpl @Inject constructor(
                 if (error is CancellationException) throw error
                 Log.w(TAG, "resolveMetadata('$filename') FAILED", error)
             }
+    }
+
+    /** Identifiant TMDB d'une serie par titre cherche : la recherche n'est pas refaite a chaque saison. */
+    private val showIds = ConcurrentHashMap<String, Int>()
+
+    override suspend fun resolveSeason(filename: String, season: Int): Result<List<EpisodeMetadata>> = runCatching {
+        val language = appLanguage()
+        val parsed = FilenameParser.parse(filename)
+        val showId = showIds[parsed.title] ?: api.searchTv(parsed.title, parsed.year, language).firstResult()?.id
+            ?: return@runCatching emptyList()
+        showIds[parsed.title] = showId
+
+        val episodes = seasonEpisodes(showId, season, language)
+        // Un episode que personne n'a traduit n'a pas de resume et s'appelle « Episode 4 » : l'anglais vaut mieux.
+        val untranslated = language != ENGLISH && episodes.any { it.overview.isNullOrBlank() }
+        val english = if (untranslated) runCatching { seasonEpisodes(showId, season, ENGLISH) }.getOrNull().orEmpty() else emptyList()
+        episodes.map { episode ->
+            val text = if (episode.overview.isNullOrBlank()) english.find { it.episodeNumber == episode.episodeNumber } ?: episode else episode
+            EpisodeMetadata(
+                number = episode.episodeNumber,
+                title = text.name,
+                overview = text.overview?.ifBlank { null },
+                stillUrl = episode.stillPath?.let { imageUrl(STILL_SIZE, it) },
+                runtimeMinutes = episode.runtime?.takeIf { it > 0 }
+            )
+        }
+    }.onFailure { error ->
+        if (error is CancellationException) throw error
+        Log.w(TAG, "resolveSeason('$filename', $season) FAILED", error)
+    }
+
+    private suspend fun seasonEpisodes(showId: Int, season: Int, language: String): List<TmdbEpisodeDto> {
+        val response = api.getSeasonDetails(showId, season, language)
+        if (response.code() == HTTP_NOT_FOUND) return emptyList()
+        if (!response.isSuccessful) throw HttpException(response)
+        return response.body()?.episodes.orEmpty()
     }
 
     /** Langue choisie dans l'app, ou celle du televiseur. */

@@ -19,11 +19,7 @@ class FavoriteRepositoryImpl @Inject constructor(
             list.map { Favorite(it.torrentId, it.filename, it.addedAt) }
         }
 
-    override fun observeFavoriteIds(): Flow<Set<String>> =
-        dao.observeIds().map { it.toSet() }
+    override suspend fun add(torrentId: String, filename: String) = dao.insert(FavoriteEntity(torrentId, filename))
 
-    override suspend fun toggle(torrentId: String, filename: String) {
-        if (dao.exists(torrentId) > 0) dao.delete(torrentId)
-        else dao.insert(FavoriteEntity(torrentId, filename))
-    }
+    override suspend fun remove(torrentIds: List<String>) = dao.delete(torrentIds)
 }

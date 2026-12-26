@@ -30,8 +30,10 @@ class WatchHistoryRepositoryImpl @Inject constructor(
         watchNext.remove(fileLink)
     }
 
-    override fun observeRecentInProgress(): Flow<List<WatchHistory>> =
-        dao.observeRecentInProgress().map { entries -> entries.map { it.toDomain() } }
+    override fun observeAll(): Flow<List<WatchHistory>> =
+        dao.observeAll().map { entries -> entries.map { it.toDomain() } }
+
+    override suspend fun leaveTvHome() = watchNext.clear()
 }
 
 private fun WatchHistoryEntity.toDomain() = WatchHistory(

@@ -57,7 +57,7 @@ class WatchNextManagerTest {
         assertEquals(610_000, card.getAsInteger(WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS))
         assertEquals(6_000_000, card.getAsInteger(WatchNextPrograms.COLUMN_DURATION_MILLIS))
         assertEquals(2L, card.getAsLong(WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS))
-        assertEquals("Le titre a disparu", "Film.2020", card.getAsString(WatchNextPrograms.COLUMN_TITLE))
+        assertEquals("Le titre a disparu", "Film 2020", card.getAsString(WatchNextPrograms.COLUMN_TITLE))
     }
 
     @Test
@@ -98,7 +98,7 @@ class WatchNextManagerTest {
         coEvery { metadata.resolveMetadata(any()) } returns Result.failure(IOException("hors ligne"))
         manager.upsert(watched())
 
-        assertEquals("Film.2020", cards.single().getAsString(WatchNextPrograms.COLUMN_TITLE))
+        assertEquals("Film 2020", cards.single().getAsString(WatchNextPrograms.COLUMN_TITLE))
         assertTrue(cards.single().getAsString(WatchNextPrograms.COLUMN_POSTER_ART_URI).startsWith("android.resource://"))
     }
 
@@ -123,10 +123,19 @@ class WatchNextManagerTest {
     }
 
     @Test
+    fun `logging out removes every card`() = runTest {
+        manager.upsert(watched("a"))
+        manager.upsert(watched("b"))
+        manager.clear()
+        assertTrue(cards.isEmpty())
+    }
+
+    @Test
     fun `a television that refuses never breaks saving the position`() = runTest {
         tv.refuses = true
         manager.upsert(watched())
         manager.remove("link")
+        manager.clear()
     }
 }
 
@@ -161,7 +170,8 @@ class FakeTvProvider : ContentProvider() {
     }
 
     override fun delete(uri: Uri, selection: String?, args: Array<String>?): Int {
-        rows.remove(ContentUris.parseId(uri))
+        if (refuses) throw SecurityException("Refused for $uri")
+        if (uri == WatchNextPrograms.CONTENT_URI) rows.clear() else rows.remove(ContentUris.parseId(uri))
         return 1
     }
 

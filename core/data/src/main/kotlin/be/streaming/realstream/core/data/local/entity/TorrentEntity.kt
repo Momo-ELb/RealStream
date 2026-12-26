@@ -33,7 +33,7 @@ fun TorrentEntity.toDomain() = Torrent(
     links = links.split(",").filter { it.isNotBlank() }
 )
 
-fun Torrent.toEntity() = TorrentEntity(
+fun Torrent.toEntity(cachedAt: Long) = TorrentEntity(
     id = id,
     hash = hash,
     filename = filename,
@@ -43,5 +43,6 @@ fun Torrent.toEntity() = TorrentEntity(
     seeders = seeders,
     speed = speed,
     added = added,
-    links = links.joinToString(",")
+    links = links.joinToString(","),
+    cachedAt = cachedAt
 )
