@@ -454,6 +454,8 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
   `e2e.yml`) ; `E2ETest(onTelevision)` : un parcours est ignoré sur l'autre appareil. `PlayerE2ETest` et `PhoneE2ETest` lisent
   une vraie vidéo : `assets/video.mp4`, mire de 60 s avec 2 pistes audio et 2 de sous-titres (fr, en).
   Puis `self_update.py` : l'APK de release se remplace vraiment par une version suivante (Android TV 9, téléphone Android 14).
+- Bibliothèques en CI : tout job passe par `.github/actions/gradle` (JDK, Gradle, réserve de bibliothèques), que seul `libraries.yml`
+  remplit, depuis `main` et `develop`. Une nouvelle tâche Gradle en CI s'ajoute aussi à `libraries.yml`, sinon elle retélécharge tout.
 - Sécurité et qualité en CI : `codeql.yml`, `security.yml` (gitleaks, OSV avec exceptions dans `.github/osv-ignore.txt`,
   contrôle de l'APK de release puis premier lancement sur émulateur), `sonarqube.yml` (serveur jetable, sans compte ; seuils dans `.github/scripts/sonarqube.py`,
   à resserrer quand le code s'améliore), Dependabot. Une permission ou un composant ouvert en plus se déclare dans
