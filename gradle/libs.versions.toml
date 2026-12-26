@@ -36,7 +36,7 @@ guava = "33.7.2-android"
 coroutines = "1.11.0"
 
 # Images
-coil = "3.0.4"
+coil = "3.7.0"
 
 # QR Code
 zxing = "3.5.4"
