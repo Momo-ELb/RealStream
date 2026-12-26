@@ -1,11 +1,12 @@
-RealStream is a free, open-source Android TV client for Real-Debrid — the premium link generator and debrid service. Built for your living room, it offers a clean 10-foot UI optimised for remote controls and D-pads.
+RealStream is a free, open-source client for Real-Debrid — the premium link generator and debrid service — on Android TV, phones and tablets. On a TV, everything works with the remote; on a phone or tablet, everything works by touch.
 
 What is Real-Debrid?
 Real-Debrid is a paid third-party service that allows users to generate high-speed download links from their own account. A valid Real-Debrid subscription is required to use RealStream. RealStream is not affiliated with or endorsed by Real-Debrid.
 
 Features
-• Secure authentication via Real-Debrid QR code — no password stored
-• Built-in ExoPlayer with full Android TV remote support
+• Your Real-Debrid account as a library of movies and shows, with posters and summaries
+• Secure authentication — a QR code on the TV, one button on the phone, no password stored
+• Built-in player, by remote or by touch, with picture-in-picture on phones and tablets
 • Continue Watching — resume any video where you left off
 • Episode navigation for series and multi-file torrents
 • Favourites — long-press any title to save it
@@ -16,7 +17,7 @@ Features
 • Interface in 8 languages: French, English, Dutch, Spanish, Italian, Turkish, Russian, Arabic
 
 Privacy
-RealStream collects zero personal data. Your Real-Debrid token is stored only on your device and is never transmitted to any third party by this application.
+RealStream collects zero personal data. Your Real-Debrid token is stored only on your device and is never transmitted to any third party by this application. To show posters and summaries, the application sends The Movie Database (TMDB) the title and year read from the names of your files.
 
 Legal notice
 RealStream is a neutral technical client. It does not host, store, index, or distribute any media content. All content is accessed exclusively through links present in your own Real-Debrid account. You are solely responsible for ensuring that your use of any content complies with the copyright laws applicable in your country. Accessing copyrighted works without the authorisation of the rights holder may constitute an infringement under applicable law, including Directive 2001/29/EC and the laws of your country of residence.
