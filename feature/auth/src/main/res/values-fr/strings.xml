@@ -1,18 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Connexion -->
+    <string name="auth_loading">Demande d’un code à Real-Debrid</string>
+    <string name="auth_title">Connectez votre compte Real-Debrid</string>
+    <string name="auth_step_open">Sur votre téléphone ou votre ordinateur, ouvrez</string>
+    <string name="auth_step_code">Entrez ce code</string>
+    <string name="auth_waiting">En attente de votre confirmation</string>
+    <string name="auth_minutes_left">Code valable encore %d min</string>
+    <string name="auth_scan">Ou scannez avec votre téléphone</string>
+    <string name="auth_qr_description">QR Code Real-Debrid</string>
+    <string name="auth_code_expired">Ce code n’est plus valable</string>
+    <string name="auth_code_expired_advice">Demandez-en un nouveau : il s’affichera aussitôt.</string>
+    <string name="auth_new_code">Nouveau code</string>
+    <!-- Quitter la connexion -->
     <string name="auth_cancel_title">Annuler la connexion&#160;?</string>
-    <string name="auth_cancel_body">Vous serez renvoyé à l\'écran d\'accueil.</string>
+    <string name="auth_cancel_body">Vous pourrez vous connecter la prochaine fois que vous ouvrirez RealStream.</string>
     <string name="auth_cancel_continue">Continuer</string>
     <string name="auth_cancel_quit">Quitter</string>
-    <string name="auth_loading">Connexion en cours&#8230;</string>
-    <string name="auth_connect_account">Connectez votre compte</string>
-    <string name="auth_go_to">Rendez-vous sur&#160;:</string>
-    <string name="auth_activation_code">Code d\'activation</string>
-    <string name="auth_waiting">En attente de confirmation&#8230;</string>
-    <string name="auth_quick_login">Connexion rapide</string>
-    <string name="auth_scan_phone">Scannez avec votre téléphone</string>
-    <string name="auth_scan_opens_page">Le scan ouvre la page et affiche votre code</string>
-    <string name="auth_qr_description">QR Code Real-Debrid</string>
-    <string name="auth_retry">Réessayer</string>
-    <string name="auth_error_expired">Code expiré. Réessayez.</string>
 </resources>

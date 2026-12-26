@@ -2,22 +2,17 @@ package be.streaming.realstream.feature.auth
 
 import be.streaming.realstream.core.domain.model.UserMessage
 
-sealed class AuthUiState {
-    object Idle : AuthUiState()
-    object Loading : AuthUiState()
-    data class ShowCode(
-        val userCode: String,
-        val verificationUrl: String,
-        val expiresIn: Int,
-        val intervalSeconds: Int
-    ) : AuthUiState()
-    data class Polling(
-        val userCode: String,
-        val verificationUrl: String
-    ) : AuthUiState()
-    data class Error(val message: UserMessage) : AuthUiState()
+sealed interface AuthUiState {
+    data object Idle : AuthUiState
+
+    /** On demande un code à Real-Debrid. */
+    data object Loading : AuthUiState
+
+    /** Le code est affiché : l'utilisateur doit l'entrer sur le site avant [minutesLeft] minutes. */
+    data class Waiting(val userCode: String, val verificationUrl: String, val minutesLeft: Int) : AuthUiState
+    data class Error(val message: UserMessage) : AuthUiState
 
     /** Le code n'a pas été validé à temps : il en faut un nouveau. */
-    object CodeExpired : AuthUiState()
-    object Authenticated : AuthUiState()
+    data object CodeExpired : AuthUiState
+    data object Authenticated : AuthUiState
 }

@@ -1,18 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Connexion -->
+    <string name="auth_loading">Запрашиваем код у Real-Debrid</string>
+    <string name="auth_title">Подключите аккаунт Real-Debrid</string>
+    <string name="auth_step_open">На телефоне или компьютере откройте</string>
+    <string name="auth_step_code">Введите этот код</string>
+    <string name="auth_waiting">Ожидаем вашего подтверждения</string>
+    <string name="auth_minutes_left">Код действует ещё %d мин</string>
+    <string name="auth_scan">Или отсканируйте телефоном</string>
+    <string name="auth_qr_description">QR-код Real-Debrid</string>
+    <string name="auth_code_expired">Этот код больше не действует</string>
+    <string name="auth_code_expired_advice">Запросите новый: он появится сразу.</string>
+    <string name="auth_new_code">Новый код</string>
+    <!-- Quitter la connexion -->
     <string name="auth_cancel_title">Отменить вход?</string>
-    <string name="auth_cancel_body">Вы вернётесь на главный экран.</string>
+    <string name="auth_cancel_body">Вы сможете войти при следующем запуске RealStream.</string>
     <string name="auth_cancel_continue">Продолжить</string>
     <string name="auth_cancel_quit">Выйти</string>
-    <string name="auth_loading">Выполняется вход…</string>
-    <string name="auth_connect_account">Подключите свой аккаунт</string>
-    <string name="auth_go_to">Перейдите на:</string>
-    <string name="auth_activation_code">Код активации</string>
-    <string name="auth_waiting">Ожидание подтверждения…</string>
-    <string name="auth_quick_login">Быстрый вход</string>
-    <string name="auth_scan_phone">Отсканируйте телефоном</string>
-    <string name="auth_scan_opens_page">Сканирование откроет страницу и покажет ваш код</string>
-    <string name="auth_qr_description">QR-код Real-Debrid</string>
-    <string name="auth_retry">Повторить</string>
-    <string name="auth_error_expired">Срок действия кода истёк. Попробуйте ещё раз.</string>
 </resources>
