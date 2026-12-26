@@ -20,7 +20,7 @@ val SlateOutline = Color(0xFF36435A)
 /** Progression et onglet actif ; jamais pour du texte. */
 val Blue = Color(0xFF1578FF)
 
-/** « Stream » dans le nom de l'app : le bleu, assez clair pour être lu. */
+/** « Stream » dans le nom de l'app, icône d'une annonce : le bleu, assez clair pour être lu. */
 val BrightBlue = Color(0xFF3D93FF)
 
 /** Infos posées sur une image. */

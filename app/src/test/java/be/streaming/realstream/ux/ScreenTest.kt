@@ -20,8 +20,12 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import be.streaming.realstream.core.designsystem.theme.RealStreamTheme
+import be.streaming.realstream.core.domain.model.UpdateFailure
+import be.streaming.realstream.core.domain.model.UpdateStep
+import be.streaming.realstream.feature.torrents.UpdateViewModel
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.rules.ExternalResource
@@ -97,6 +101,35 @@ abstract class ScreenTest(protected val language: String, protected val device: 
             if (panel != null) panel.onBackPressed() else compose.activity.onBackPressedDispatcher.onBackPressed()
         }
         compose.waitForIdle()
+    }
+
+    /** Un autre écran, celui des réglages d'Android par exemple, passe devant l'app, puis elle revient. */
+    protected fun comeBackToTheApp() {
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED).moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+    }
+
+    /** Passe par toutes les étapes d'une mise à jour, et appelle [check] à chacune. */
+    internal fun goThroughUpdate(app: SampleApp, viewModel: UpdateViewModel, check: (screen: String) -> Unit) {
+        check("Mise à jour proposée")
+        compose.runOnUiThread {
+            app.updates.isAllowed = false
+            viewModel.start()
+        }
+        check("Mise à jour, autorisation demandée")
+        compose.runOnUiThread {
+            app.updates.isAllowed = true
+            viewModel.start()
+        }
+        val steps = mapOf(
+            "téléchargement" to UpdateStep.Downloading(received = 7_400_000),
+            "installation" to UpdateStep.Installing,
+            "question d'Android" to UpdateStep.Confirming {}
+        ) + UpdateFailure.entries.associate { "échec $it" to UpdateStep.Failed(it) }
+        for ((name, step) in steps) {
+            compose.runOnUiThread { app.updates.advance(step) }
+            check("Mise à jour, $name")
+        }
     }
 
     /**

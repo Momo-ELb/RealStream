@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
@@ -33,13 +34,13 @@ import be.streaming.realstream.core.designsystem.device.isPhone
 import be.streaming.realstream.core.designsystem.device.touchWindow
 import be.streaming.realstream.core.domain.library.nameOf
 import be.streaming.realstream.core.domain.model.PreferredPlayer
-import be.streaming.realstream.feature.auth.AuthScreen
 import be.streaming.realstream.feature.player.PlayerScreen
 import be.streaming.realstream.feature.torrents.DetailScreen
 import be.streaming.realstream.feature.torrents.FirstLaunchScreen
 import be.streaming.realstream.feature.torrents.LibraryScreen
 import be.streaming.realstream.feature.torrents.SearchScreen
 import be.streaming.realstream.feature.torrents.SettingsScreen
+import be.streaming.realstream.feature.torrents.UpdateScreen
 import be.streaming.realstream.feature.torrents.touch.LibraryBar
 import be.streaming.realstream.feature.torrents.touch.LibraryPage
 import be.streaming.realstream.feature.torrents.touch.TouchLibraryScreen
@@ -47,6 +48,9 @@ import kotlinx.coroutines.launch
 
 /** Écrans sous lesquels la barre du téléphone reste affichée. */
 private val WITH_LIBRARY_BAR = setOf(Screen.Library.route, Screen.Detail.route)
+
+/** Écrans qu'on voit aussi sans être connecté. */
+private val WITHOUT_ACCOUNT = setOf(Screen.FirstLaunch.route, Screen.Auth.route, Screen.Update.route)
 
 sealed class Screen(val route: String) {
     object FirstLaunch : Screen("first_launch")
@@ -61,6 +65,7 @@ sealed class Screen(val route: String) {
         fun createRoute(id: String) = "detail/$id"
     }
     object Settings : Screen("settings")
+    object Update : Screen("update")
     object Player : Screen("player?link={link}&name={name}&torrentId={torrentId}") {
         fun createRoute(link: String, name: String, torrentId: String = "") =
             "player?link=${Uri.encode(link)}&name=${Uri.encode(name)}&torrentId=${Uri.encode(torrentId)}"
@@ -95,6 +100,7 @@ fun AppNavigation(
     val termsAccepted by mainViewModel.termsAccepted.collectAsStateWithLifecycle()
     val preferredPlayer by mainViewModel.preferredPlayer.collectAsStateWithLifecycle()
     val playRequest by mainViewModel.playRequest.collectAsStateWithLifecycle()
+    val update by mainViewModel.update.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val screen = navController.currentBackStackEntryAsState().value?.destination?.route
     val isTelevision = LocalIsTelevision.current
@@ -115,6 +121,12 @@ fun AppNavigation(
 
     HoldOrientation(isWatching = screen == Screen.Player.route)
 
+    // Aussi quand on revient à l'app restée ouverte : un téléviseur ne la ferme presque jamais
+    LifecycleStartEffect(termsAccepted) {
+        mainViewModel.checkForUpdate()
+        onStopOrDispose {}
+    }
+
     fun goToAuth() {
         if (navController.currentDestination?.route == Screen.Auth.route) return
         page = LibraryPage.HOME
@@ -123,8 +135,7 @@ fun AppNavigation(
 
     // Déconnexion, ou session refusée par Real-Debrid : retour à la connexion, où qu'on soit.
     LaunchedEffect(isAuthenticated) {
-        val consentShown = navController.currentDestination?.route == Screen.FirstLaunch.route
-        if (!isAuthenticated && !consentShown) goToAuth()
+        if (!isAuthenticated && navController.currentDestination?.route !in WITHOUT_ACCOUNT) goToAuth()
     }
 
     fun playExternal(link: String, title: String, torrentId: String, packages: List<String>, notInstalledMessage: String) {
@@ -155,6 +166,8 @@ fun AppNavigation(
 
     fun openTitle(torrentId: String) = navController.navigate(Screen.Detail.createRoute(torrentId))
 
+    fun openUpdate() = navController.navigate(Screen.Update.route)
+
     // Carte de l'accueil du téléviseur : la vidéo s'ouvre au-dessus de notre accueil, quel que soit l'écran en cours.
     LaunchedEffect(isAuthenticated, playRequest) {
         val request = playRequest
@@ -181,25 +194,30 @@ fun AppNavigation(
                 )
             }
             composable(Screen.Auth.route) {
-                AuthScreen(
+                LoginScreen(
                     onAuthenticated = {
                         navController.navigate(Screen.Library.route) { popUpTo(Screen.Auth.route) { inclusive = true } }
-                    }
+                    },
+                    onOpenUpdate = ::openUpdate.takeIf { update != null }
                 )
             }
             composable(Screen.Library.route) {
                 val play = { link: String, name: String, torrentId: String -> playVideo(link, name, torrentId) }
                 val openSettings = { navController.navigate(Screen.Settings.route) }
+                val installUpdate = ::openUpdate.takeIf { update != null }
                 if (isTelevision) {
-                    LibraryScreen(::openTitle, play, onOpenSearch = { navController.navigate(Screen.Search.route) }, openSettings)
+                    LibraryScreen(::openTitle, play, onOpenSearch = { navController.navigate(Screen.Search.route) }, openSettings, installUpdate)
                 } else {
-                    TouchLibraryScreen(page, onPage = { page = it }, ::openTitle, play, openSettings)
+                    TouchLibraryScreen(page, onPage = { page = it }, ::openTitle, play, openSettings, installUpdate)
                 }
             }
             composable(Screen.Search.route) {
                 SearchScreen(onOpenTitle = ::openTitle, onPlay = { link, name, torrentId -> playVideo(link, name, torrentId) })
             }
-            composable(Screen.Settings.route) { SettingsScreen(onLogout = ::goToAuth, onBack = { navController.popBackStack() }) }
+            composable(Screen.Settings.route) {
+                SettingsScreen(onLogout = ::goToAuth, onOpenUpdate = ::openUpdate, onBack = { navController.popBackStack() })
+            }
+            composable(Screen.Update.route) { UpdateScreen(onBack = { navController.popBackStack() }) }
             composable(
                 route = Screen.Detail.route,
                 arguments = listOf(navArgument("torrentId") { type = NavType.StringType })

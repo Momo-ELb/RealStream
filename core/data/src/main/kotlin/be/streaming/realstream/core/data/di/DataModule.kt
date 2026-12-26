@@ -17,11 +17,13 @@ import be.streaming.realstream.core.data.repository.PlayerPreferenceRepositoryIm
 import be.streaming.realstream.core.data.repository.StreamRepositoryImpl
 import be.streaming.realstream.core.data.repository.TorrentRepositoryImpl
 import be.streaming.realstream.core.data.repository.WatchHistoryRepositoryImpl
+import be.streaming.realstream.core.data.update.UpdateRepositoryImpl
 import be.streaming.realstream.core.domain.repository.AuthRepository
 import be.streaming.realstream.core.domain.repository.FavoriteRepository
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.repository.StreamRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
+import be.streaming.realstream.core.domain.repository.UpdateRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 import be.streaming.realstream.core.network.di.AuthTokenProvider
 import dagger.Binds
@@ -87,4 +89,7 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindFavoriteRepository(impl: FavoriteRepositoryImpl): FavoriteRepository
+
+    @Binds
+    abstract fun bindUpdateRepository(impl: UpdateRepositoryImpl): UpdateRepository
 }

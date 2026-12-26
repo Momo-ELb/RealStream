@@ -3,6 +3,7 @@ package be.streaming.realstream.feature.torrents
 import app.cash.turbine.test
 import be.streaming.realstream.core.domain.fake.FakeHistory
 import be.streaming.realstream.core.domain.fake.FakeTorrents
+import be.streaming.realstream.core.domain.fake.FakeUpdates
 import be.streaming.realstream.core.domain.fake.torrent
 import be.streaming.realstream.core.domain.model.PreferredPlayer
 import be.streaming.realstream.core.domain.model.Torrent
@@ -59,7 +60,7 @@ class SettingsViewModelTest {
     }
 
     private fun buildVm() =
-        SettingsViewModel(LogoutUseCase(authRepository, torrents, history), streamRepository, playerPreferenceRepository)
+        SettingsViewModel(LogoutUseCase(authRepository, torrents, history), streamRepository, playerPreferenceRepository, FakeUpdates())
 
     // ── Compte ───────────────────────────────────────────────────────────────
 

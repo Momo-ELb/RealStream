@@ -5,11 +5,14 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -30,6 +33,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,6 +51,7 @@ import be.streaming.realstream.core.designsystem.theme.Mist
 import be.streaming.realstream.core.designsystem.theme.Night
 import be.streaming.realstream.core.designsystem.theme.Slate
 import be.streaming.realstream.feature.torrents.R
+import be.streaming.realstream.feature.torrents.UpdatePill
 import be.streaming.realstream.core.designsystem.R as DesignR
 
 /** Les pages de la bibliothèque, au doigt. La recherche en est une : sur un téléphone, elle est ainsi sous le pouce. */
@@ -104,6 +109,27 @@ private fun BarItem(page: LibraryPage, selected: Boolean, onClick: () -> Unit, m
     }
 }
 
+/**
+ * Haut de l'accueil d'un téléphone : le nom de l'app et les paramètres.
+ *
+ * @param onOpenUpdate ouvre la mise à jour qui attend ; null s'il n'y en a pas
+ */
+@Composable
+internal fun PhoneHeader(onOpenSettings: () -> Unit, onOpenUpdate: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Row(modifier.statusBarsPadding().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        BoxWithConstraints(Modifier.weight(1f)) {
+            // À côté de l'annonce, un petit téléphone n'a pas la place d'écrire aussi le nom
+            if (maxWidth >= with(LocalDensity.current) { WORDMARK_WIDTH.sp.toDp() }) Wordmark(size = 20.sp)
+            else Logo(Modifier.width(35.dp).clearAndSetSemantics {})
+        }
+        if (onOpenUpdate != null) UpdatePill(onOpenUpdate)
+        TouchIconButton(DesignR.drawable.ic_settings, stringResource(R.string.settings_title), onOpenSettings, Modifier.offset(x = 8.dp))
+    }
+}
+
+/** Largeur du nom de l'app en lettres de 20 sp. */
+private const val WORDMARK_WIDTH = 158
+
 /** Hauteur du menu d'une tablette, sous la barre d'état. */
 internal val TabletMenuHeight = 76.dp
 
@@ -115,6 +141,7 @@ internal fun TabletMenu(
     isScrolled: Boolean,
     onSelect: (LibraryPage) -> Unit,
     onSettings: () -> Unit,
+    onUpdate: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     val veil = if (isScrolled) listOf(Night, Night) else listOf(Night.copy(alpha = 0.76f), Night.copy(alpha = 0f))
@@ -127,12 +154,18 @@ internal fun TabletMenu(
             .padding(start = window.edge, end = window.edge - 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Debout, il n'y a pas la place d'écrire aussi le nom dans toutes les langues
-        if (window == TouchWindow.WIDE_TABLET) Wordmark(size = 26.sp) else Logo(Modifier.width(45.dp).clearAndSetSemantics {})
+        // Debout, il n'y a pas la place d'écrire aussi le nom dans toutes les langues, ni l'annonce
+        val isWide = window == TouchWindow.WIDE_TABLET
+        if (isWide) Wordmark(size = 26.sp) else Logo(Modifier.width(45.dp).clearAndSetSemantics {})
         Row(Modifier.padding(horizontal = 16.dp).weight(1f).horizontalScroll(rememberScrollState()).selectableGroup()) {
             LibraryPage.entries.filter { it != LibraryPage.SEARCH }.forEach { page ->
                 TouchTab(stringResource(page.label), page == selected, { onSelect(page) })
             }
+        }
+        if (onUpdate != null) {
+            if (isWide) UpdatePill(onUpdate)
+            else TouchIconButton(DesignR.drawable.ic_update, stringResource(R.string.update_label), onUpdate, background = Slate)
+            Spacer(Modifier.width(4.dp))
         }
         TouchIconButton(
             icon = DesignR.drawable.ic_search,

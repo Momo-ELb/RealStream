@@ -29,10 +29,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import be.streaming.realstream.core.designsystem.R
 import be.streaming.realstream.core.designsystem.theme.Blue
+import be.streaming.realstream.core.designsystem.theme.BrightBlue
 import be.streaming.realstream.core.designsystem.theme.Mist
 import be.streaming.realstream.core.designsystem.theme.Night
 import be.streaming.realstream.core.designsystem.theme.Slate
@@ -65,6 +67,24 @@ fun TouchButton(
             color = color,
             textAlign = TextAlign.Center
         )
+    }
+}
+
+/** Annonce posée en haut de l'écran : quelque chose de nouveau attend. Son icône est bleue. */
+@Composable
+fun TouchPill(text: String, @DrawableRes icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Slate)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(start = 14.dp, end = 17.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = BrightBlue, modifier = Modifier.size(20.dp))
+        Text(text, color = Color.White, overflow = TextOverflow.Ellipsis, maxLines = 1, style = MaterialTheme.typography.labelMedium)
     }
 }
 

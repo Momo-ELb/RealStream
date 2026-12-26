@@ -7,7 +7,7 @@
 RealStream est un client Real-Debrid : il lit des fichiers que l'utilisateur a ajoutés à son compte
 Real-Debrid, service dont l'usage principal connu est le téléchargement de torrents et de liens
 d'hébergeurs. Google Play évalue une app sur ce qu'elle **permet en pratique**, pas sur ses
-mentions légales. Trois politiques s'appliquent directement :
+mentions légales. Quatre politiques s'appliquent directement :
 
 1. **Propriété intellectuelle** (Play Developer Program Policies › Intellectual Property) : interdit
    les apps qui « facilitent ou encouragent » l'accès non autorisé à des œuvres protégées, y compris
@@ -18,6 +18,10 @@ mentions légales. Trois politiques s'appliquent directement :
    les clients de debrid (Real-Debrid, AllDebrid, Premiumize) sont régulièrement refusés à cette étape
    ou retirés après signalement d'un ayant droit. Des clients similaires n'ont jamais obtenu de fiche
    stable sur Play ; ils se distribuent en APK direct, F-Droid ou dépôts GitHub.
+
+4. **Mise à jour hors de Google Play** (Device and Network Abuse) : une app distribuée sur Google Play n'a pas le droit de se mettre à
+   jour autrement que par lui. La version des releases GitHub le fait (ADR-009) : une version pour Google Play devrait perdre cette
+   fonction et les permissions `REQUEST_INSTALL_PACKAGES` et `UPDATE_PACKAGES_WITHOUT_USER_ACTION`.
 
 Les CGU strictes de l'app (consentement obligatoire, usage légal uniquement) réduisent la
 responsabilité du développeur mais **ne changent pas la décision de Google**, qui porte sur la

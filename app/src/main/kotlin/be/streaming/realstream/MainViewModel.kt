@@ -6,6 +6,7 @@ import be.streaming.realstream.core.domain.model.PreferredPlayer
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.repository.AuthRepository
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
+import be.streaming.realstream.core.domain.repository.UpdateRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 import be.streaming.realstream.core.domain.usecase.GetStreamUrlUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,7 +26,8 @@ class MainViewModel @Inject constructor(
     authRepository: AuthRepository,
     private val playerPreferenceRepository: PlayerPreferenceRepository,
     private val getStreamUrl: GetStreamUrlUseCase,
-    private val watchHistoryRepository: WatchHistoryRepository
+    private val watchHistoryRepository: WatchHistoryRepository,
+    private val updates: UpdateRepository
 ) : ViewModel() {
 
     val isAuthenticated = authRepository.isAuthenticated()
@@ -50,6 +52,14 @@ class MainViewModel @Inject constructor(
             playerPreferenceRepository.setTermsAccepted()
             _termsAccepted.value = true
         }
+    }
+
+    /** Version de RealStream à installer ; null s'il n'y en a pas. */
+    val update = updates.available
+
+    /** Pas avant l'accord de l'utilisateur : ce sont les conditions qui annoncent que GitHub est consulté. */
+    fun checkForUpdate() {
+        if (termsAccepted.value) viewModelScope.launch { updates.check() }
     }
 
     private val _playRequest = MutableStateFlow<PlayRequest?>(null)

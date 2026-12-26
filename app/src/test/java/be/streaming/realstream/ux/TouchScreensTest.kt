@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
+import be.streaming.realstream.core.domain.fake.appUpdate
 import be.streaming.realstream.core.domain.model.ApiException
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.feature.auth.AuthScreen
@@ -11,7 +12,9 @@ import be.streaming.realstream.feature.player.PlayerScreen
 import be.streaming.realstream.feature.torrents.DetailScreen
 import be.streaming.realstream.feature.torrents.FirstLaunchScreen
 import be.streaming.realstream.feature.torrents.SettingsScreen
+import be.streaming.realstream.feature.torrents.UpdateScreen
 import be.streaming.realstream.feature.torrents.touch.LibraryPage
+import be.streaming.realstream.navigation.LoginScreen
 import io.mockk.coEvery
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,6 +46,49 @@ internal class TouchScreensTest(language: String, device: Device) : TouchScreenT
         assertUsableToTheEnd("Connexion")
         back()
         assertUsable("Quitter la connexion")
+    }
+
+    // ── Mise à jour ───────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `an update is announced on the home page`() {
+        TouchLibrary(SampleApp(), hasUpdate = true)
+        waitFor(Sample.STRANGELOVE)
+        button(string(TorrentsR.string.update_label)).assertIsDisplayed()
+        assertUsable("Accueil, mise à jour annoncée", Sample.names)
+    }
+
+    @Test
+    fun `an update is announced on the login screen`() {
+        val viewModel = SampleApp().login()
+        show { LoginScreen(onAuthenticated = {}, onOpenUpdate = {}, viewModel = viewModel) }
+        button(string(TorrentsR.string.update_label)).assertIsDisplayed()
+        assertUsableToTheEnd("Connexion, mise à jour annoncée")
+    }
+
+    @Test
+    fun `every step of an update`() {
+        val app = SampleApp(update = appUpdate(news = string(TorrentsR.string.changelog_content)))
+        val viewModel = app.update()
+        show { UpdateScreen(onBack = {}, viewModel = viewModel) }
+        goThroughUpdate(app, viewModel) { assertUsableToTheEnd(it) }
+    }
+
+    @Test
+    fun `without an update, its page says so`() {
+        val viewModel = SampleApp().update()
+        show { UpdateScreen(onBack = {}, viewModel = viewModel) }
+        waitFor(string(TorrentsR.string.update_none))
+        assertUsable("À jour")
+    }
+
+    @Test
+    fun `a search for updates that fails can be retried`() {
+        val viewModel = SampleApp().apply { updates.latest = Result.failure(UnknownHostException()) }.update()
+        show { UpdateScreen(onBack = {}, viewModel = viewModel) }
+        waitFor(string(TorrentsR.string.update_check_failed))
+        button(string(DesignR.string.error_retry)).assertIsDisplayed()
+        assertUsable("Recherche de mise à jour impossible")
     }
 
     // ── Bibliothèque ──────────────────────────────────────────────────────────────────────────────
@@ -86,9 +132,10 @@ internal class TouchScreensTest(language: String, device: Device) : TouchScreenT
 
     @Test
     fun `an empty account says what to do`() {
-        TouchLibrary(SampleApp(emptyList(), history = emptyList()))
+        TouchLibrary(SampleApp(emptyList(), history = emptyList()), hasUpdate = true)
         waitFor(string(TorrentsR.string.library_empty))
         button(string(TorrentsR.string.library_refresh)).assertIsDisplayed()
+        button(string(TorrentsR.string.settings_title)).assertIsDisplayed()
         assertUsable("Bibliothèque vide")
     }
 
@@ -96,9 +143,10 @@ internal class TouchScreensTest(language: String, device: Device) : TouchScreenT
     fun `a library that cannot be received says why`() {
         val app = SampleApp(emptyList(), history = emptyList())
         app.torrents.onAccount = Result.failure(UnknownHostException())
-        TouchLibrary(app)
+        TouchLibrary(app, hasUpdate = true)
         waitFor(string(DesignR.string.message_offline))
         button(string(DesignR.string.error_retry)).assertIsDisplayed()
+        button(string(TorrentsR.string.update_label)).assertIsDisplayed()
         assertUsable("Bibliothèque hors ligne")
     }
 
@@ -154,8 +202,8 @@ internal class TouchScreensTest(language: String, device: Device) : TouchScreenT
 
     @Test
     fun settings() {
-        val viewModel = SampleApp().settings()
-        show { SettingsScreen(onLogout = {}, onBack = {}, viewModel = viewModel) }
+        val viewModel = SampleApp(update = appUpdate()).settings()
+        show { SettingsScreen(onLogout = {}, onOpenUpdate = {}, onBack = {}, viewModel = viewModel) }
         waitFor("mohamed")
         assertUsableToTheEnd("Paramètres")
         tap(string(TorrentsR.string.settings_changelog))

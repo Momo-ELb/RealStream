@@ -4,6 +4,10 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Mise à jour de l'app par elle-même (ADR-009) : l'utilisateur doit l'autoriser ; ensuite, Android 12+ ne redemande plus. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
     <!-- Un seul APK pour les téléviseurs, les téléphones et les tablettes : rien n'est exigé de l'appareil. -->
     <uses-feature
         android:name="android.software.leanback"

@@ -438,6 +438,8 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
   (secrets `KEYSTORE_B64` + mots de passe dans `release.yml`) ; sans rien, clé de debug (la CI compile toujours).
   `release.yml` refuse de publier sans la clé permanente (empreinte dans `.github/scripts/apk_audit.py`) ou si TMDB refuse
   `TMDB_API_KEY`. Une version = `versionCode`, `store/release-notes.md` et `changelog_content` dans les 8 langues.
+- Mises à jour (ADR-009) : l'app lit `update.json` dans la dernière release (`UpdateRepositoryImpl`, `ApkSession` dans `core/data`),
+  jamais en debug. `release.yml` le joint en dernier (`update_info.py` : tag = « v » + version, `changelog_content` à jour).
 - Tests JVM (`./gradlew testDebugUnitTest`, avec `LANG=C.UTF-8`) :
   - Intégration : `RealDebridStackTest` (`core/data`) = vrai client HTTP + vraie base Room face à un faux Real-Debrid.
   - Base : `DatabaseMigrationTest`, `DatabaseRobustnessTest`. Monter `version` dans `RealStreamDatabase` exige une entrée
@@ -451,6 +453,7 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
 - E2E : `app/src/androidTest` (Hilt test + `FakeRealDebrid` MockWebServer, émulateurs Android TV et téléphone API 34 dans
   `e2e.yml`) ; `E2ETest(onTelevision)` : un parcours est ignoré sur l'autre appareil. `PlayerE2ETest` et `PhoneE2ETest` lisent
   une vraie vidéo : `assets/video.mp4`, mire de 60 s avec 2 pistes audio et 2 de sous-titres (fr, en).
+  Puis `self_update.py` : l'APK de release se remplace vraiment par une version suivante (Android TV 9, téléphone Android 14).
 - Sécurité et qualité en CI : `codeql.yml`, `security.yml` (gitleaks, OSV avec exceptions dans `.github/osv-ignore.txt`,
   contrôle de l'APK de release puis premier lancement sur émulateur), `sonarqube.yml` (serveur jetable, sans compte ; seuils dans `.github/scripts/sonarqube.py`,
   à resserrer quand le code s'améliore), Dependabot. Une permission ou un composant ouvert en plus se déclare dans

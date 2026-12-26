@@ -46,6 +46,7 @@ import be.streaming.realstream.core.designsystem.R as DesignR
  * La bibliothèque sur un téléphone ou une tablette. Retour ramène d'abord à l'accueil.
  *
  * @param page page affichée ; elle est retenue plus haut, parce que [LibraryBar] reste affichée sous les fiches
+ * @param onOpenUpdate ouvre la mise à jour qui attend ; null s'il n'y en a pas
  */
 @Composable
 fun TouchLibraryScreen(
@@ -54,6 +55,7 @@ fun TouchLibraryScreen(
     onOpenTitle: (torrentId: String) -> Unit,
     onPlay: (link: String, title: String, torrentId: String) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenUpdate: (() -> Unit)? = null,
     viewModel: LibraryViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -74,10 +76,17 @@ fun TouchLibraryScreen(
             )
             is LibraryUiState.Failed -> ErrorScreen(shown.message, onRetry = viewModel::update)
             is LibraryUiState.Ready -> pages.SaveableStateProvider(page) {
-                Content(page, shown, viewModel, onOpenTitle, onPlay, onOpenSettings, onScrolled = { isScrolled = it })
+                val header = @Composable { PhoneHeader(onOpenSettings, onOpenUpdate) }
+                Content(page, shown, viewModel, onOpenTitle, onPlay, header, onScrolled = { isScrolled = it })
             }
         }
-        if (window.isTablet) TabletMenu(page, window, isScrolled, onPage, onOpenSettings) else StatusBarVeil(isScrolled)
+        when {
+            window.isTablet -> TabletMenu(page, window, isScrolled, onPage, onOpenSettings, onOpenUpdate)
+            // Sans bibliothèque, il faut encore pouvoir se déconnecter, ou installer la version qui corrige la panne
+            state is LibraryUiState.Empty || state is LibraryUiState.Failed ->
+                PhoneHeader(onOpenSettings, onOpenUpdate, Modifier.padding(horizontal = window.edge))
+            else -> StatusBarVeil(isScrolled)
+        }
         (state as? LibraryUiState.Ready)?.outdated?.let { OutdatedNotice(it, Modifier.align(Alignment.BottomCenter)) }
     }
 }
@@ -89,7 +98,7 @@ private fun Content(
     viewModel: LibraryViewModel,
     onOpenTitle: (torrentId: String) -> Unit,
     onPlay: (link: String, title: String, torrentId: String) -> Unit,
-    onOpenSettings: () -> Unit,
+    phoneHeader: @Composable () -> Unit,
     onScrolled: (Boolean) -> Unit
 ) {
     val library = state.library
@@ -104,7 +113,7 @@ private fun Content(
         )
     }
     when (page) {
-        LibraryPage.HOME -> PullToUpdate(viewModel) { HomePage(library, metadata, actions, onOpenSettings, onScrolled) }
+        LibraryPage.HOME -> PullToUpdate(viewModel) { HomePage(library, metadata, actions, phoneHeader, onScrolled) }
         LibraryPage.SEARCH -> SearchPage(viewModel, metadata, actions, onScrolled)
         LibraryPage.MOVIES, LibraryPage.SHOWS, LibraryPage.FAVORITES -> {
             val titles = when (page) {

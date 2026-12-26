@@ -61,6 +61,7 @@ Permettre aux abonnés Real-Debrid de streamer leurs torrents directement depuis
 | Interface | D-pad sur un téléviseur, tactile sur un téléphone et une tablette |
 | Réseau | Wi-Fi requis (streaming HD) |
 | Stockage local | Cache métadonnées < 50 Mo |
+| Mises à jour | dans l'app, depuis les releases GitHub (ADR-009) |
 
 ## 6. KPIs de succès
 

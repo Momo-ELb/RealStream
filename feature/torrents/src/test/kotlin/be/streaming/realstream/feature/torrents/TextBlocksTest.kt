@@ -41,6 +41,11 @@ class TextBlocksTest {
         assertEquals(listOf(false, true, true, false), blocks.map { it.isImportant })
     }
 
+    @Test
+    fun `the news of an update do not start with a date`() {
+        assertEquals(listOf(Kind.PARAGRAPH, Kind.ITEM), textBlocks("Du neuf :\n\n• Une page", isDated = false).map { it.kind })
+    }
+
     /** Un titre ou un avertissement perdu dans une traduction changerait ce que l'utilisateur accepte. */
     @Test
     fun `legal texts have the same structure in every language`() {

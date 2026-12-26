@@ -31,9 +31,14 @@ android {
         applicationId = "be.streaming.realstream"
         minSdk = 24
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.3.0"
+        versionCode = 6
+        versionName = "1.4.0"
         testInstrumentationRunner = "be.streaming.realstream.HiltTestRunner"
+        // Une version suivante, pour essayer une vraie mise à jour en CI (.github/scripts/self_update.py)
+        if (providers.gradleProperty("nextVersion").isPresent) {
+            versionCode = 1_000
+            versionName = "99.0.0"
+        }
     }
 
     signingConfigs {
@@ -58,6 +63,9 @@ android {
             )
         }
     }
+
+    // Pour le même essai, la release a le droit de parler en clair au serveur local de la CI, comme le build de debug
+    if (providers.gradleProperty("releasesUrl").isPresent) sourceSets.getByName("release").res.directories += "src/debug/res"
 
     buildFeatures {
         compose = true

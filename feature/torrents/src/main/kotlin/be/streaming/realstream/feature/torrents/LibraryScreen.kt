@@ -52,6 +52,7 @@ private const val NOTICE_MS = 5_000L
 private const val QUIT_WARNING_MS = 2_000L
 private const val SEARCH_KEY = "search"
 private const val SETTINGS_KEY = "settings"
+private const val UPDATE_KEY = "update"
 
 internal enum class LibraryTab(@StringRes val label: Int) {
     HOME(R.string.tab_home), MOVIES(R.string.tab_movies), SHOWS(R.string.tab_shows), FAVORITES(R.string.tab_favorites)
@@ -69,6 +70,7 @@ internal class TitleActions(
  * La bibliothèque sur un téléviseur : accueil, films, séries et favoris, sous un même menu.
  *
  * @param onOpenTitle ouvre la fiche du titre qui contient ce torrent
+ * @param onOpenUpdate ouvre la mise à jour qui attend ; null s'il n'y en a pas
  */
 @Composable
 fun LibraryScreen(
@@ -76,14 +78,16 @@ fun LibraryScreen(
     onPlay: (link: String, title: String, torrentId: String) -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenUpdate: (() -> Unit)? = null,
     viewModel: LibraryViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val doors = MenuDoors(onOpenSearch, onOpenSettings, onOpenUpdate)
     KeepUpToDate(viewModel)
 
     when (val shown = state) {
         is LibraryUiState.Loading -> LoadingScreen(stringResource(R.string.library_opening))
-        is LibraryUiState.Empty -> LibraryFrame(null, onOpenSearch, onOpenSettings) { _, content ->
+        is LibraryUiState.Empty -> LibraryFrame(null, doors) { _, content ->
             LaunchedEffect(Unit) { content.onFocusTaken() }
             MessageScreen(
                 title = stringResource(R.string.library_empty),
@@ -93,7 +97,7 @@ fun LibraryScreen(
                 illustration = { EmptyLogo(it) }
             )
         }
-        is LibraryUiState.Failed -> LibraryFrame(null, onOpenSearch, onOpenSettings) { _, content ->
+        is LibraryUiState.Failed -> LibraryFrame(null, doors) { _, content ->
             LaunchedEffect(Unit) { content.onFocusTaken() }
             ErrorScreen(shown.message, takesFocus = content.takesFocus, onRetry = viewModel::update)
         }
@@ -101,7 +105,7 @@ fun LibraryScreen(
             val metadata by viewModel.metadata.collectAsStateWithLifecycle()
             var options by remember { mutableStateOf<LibraryTitle?>(null) }
             val library = shown.library
-            LibraryFrame(shown.outdated, onOpenSearch, onOpenSettings) { tab, content ->
+            LibraryFrame(shown.outdated, doors) { tab, content ->
                 val actions = remember(viewModel, onOpenTitle, onPlay) {
                     TitleActions(
                         open = { onOpenTitle(it.torrents.first().id) },
@@ -145,6 +149,9 @@ private fun EmptyTab(tab: LibraryTab, content: TabContent) {
     )
 }
 
+/** Les écrans que le menu ouvre, en plus de ses onglets. */
+private data class MenuDoors(val search: () -> Unit, val settings: () -> Unit, val update: (() -> Unit)?)
+
 /**
  * Le menu et ce qui l'entoure. Retour va du contenu au menu, du menu à l'accueil, puis quitte l'app.
  *
@@ -153,8 +160,7 @@ private fun EmptyTab(tab: LibraryTab, content: TabContent) {
 @Composable
 private fun LibraryFrame(
     outdated: UserMessage?,
-    onOpenSearch: () -> Unit,
-    onOpenSettings: () -> Unit,
+    doors: MenuDoors,
     content: @Composable (LibraryTab, TabContent) -> Unit
 ) {
     var tab by rememberSaveable { mutableStateOf(LibraryTab.HOME) }
@@ -190,8 +196,11 @@ private fun LibraryFrame(
             selected = tab,
             memory = menu,
             onSelect = { tab = it },
-            onSearch = { leftFromMenu = true; onOpenSearch() },
-            onSettings = { leftFromMenu = true; onOpenSettings() },
+            doors = doors,
+            onOpen = { open ->
+                leftFromMenu = true
+                open()
+            },
             modifier = Modifier.onFocusChanged { isInMenu = it.hasFocus }
         )
         BackTwiceToQuit(enabled = isInMenu && tab == LibraryTab.HOME, Modifier.align(Alignment.BottomCenter))
@@ -222,8 +231,8 @@ private fun Menu(
     selected: LibraryTab,
     memory: FocusMemory,
     onSelect: (LibraryTab) -> Unit,
-    onSearch: () -> Unit,
-    onSettings: () -> Unit,
+    doors: MenuDoors,
+    onOpen: (door: () -> Unit) -> Unit,
     modifier: Modifier
 ) {
     Row(
@@ -250,10 +259,12 @@ private fun Menu(
                 modifier = Modifier.focusKey(tab.name, memory)
             )
         }
-        Spacer(Modifier.weight(1f))
-        TvIconButton(DesignR.drawable.ic_search, stringResource(R.string.search_title), onSearch, Modifier.focusKey(SEARCH_KEY, memory))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            if (doors.update != null) UpdatePill({ onOpen(doors.update) }, Modifier.focusKey(UPDATE_KEY, memory))
+        }
+        TvIconButton(DesignR.drawable.ic_search, stringResource(R.string.search_title), { onOpen(doors.search) }, Modifier.focusKey(SEARCH_KEY, memory))
         Spacer(Modifier.width(6.dp))
-        TvIconButton(DesignR.drawable.ic_settings, stringResource(R.string.settings_title), onSettings, Modifier.focusKey(SETTINGS_KEY, memory))
+        TvIconButton(DesignR.drawable.ic_settings, stringResource(R.string.settings_title), { onOpen(doors.settings) }, Modifier.focusKey(SETTINGS_KEY, memory))
     }
 }
 
