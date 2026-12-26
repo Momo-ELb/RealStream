@@ -13,6 +13,19 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    buildTypes {
+        // Adresse des mises à jour (ADR-009)
+        debug {
+            // Aucune : Android refuserait d'installer une release par-dessus, sa signature n'est pas la même
+            buildConfigField("String", "RELEASES_URL", "\"\"")
+        }
+        release {
+            // La CI en donne une autre pour essayer une vraie mise à jour : voir .github/scripts/self_update.py
+            val releasesUrl = providers.gradleProperty("releasesUrl").getOrElse("https://github.com/Momo-ELb/RealStream/releases/")
+            buildConfigField("String", "RELEASES_URL", "\"$releasesUrl\"")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

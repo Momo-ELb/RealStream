@@ -1,5 +1,6 @@
 package be.streaming.realstream.core.domain.fake
 
+import be.streaming.realstream.core.domain.model.AppUpdate
 import be.streaming.realstream.core.domain.model.EpisodeMetadata
 import be.streaming.realstream.core.domain.model.Favorite
 import be.streaming.realstream.core.domain.model.MediaMetadata
@@ -7,15 +8,20 @@ import be.streaming.realstream.core.domain.model.PreferredPlayer
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.TorrentStatus
+import be.streaming.realstream.core.domain.model.UpdateStep
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.repository.FavoriteRepository
 import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
+import be.streaming.realstream.core.domain.repository.UpdateRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 
 /** Torrent d'un seul fichier, dont le lien est « lien-[id] ». Le plus grand [added] est le plus récent. */
@@ -98,6 +104,45 @@ class FakeMetadata(
 
     override suspend fun resolveSeason(filename: String, season: Int): Result<List<EpisodeMetadata>> = Result.success(seasons[season].orEmpty())
 }
+
+/**
+ * Les versions suivantes de l'app. Une installation avance quand le test appelle [advance].
+ *
+ * @param known version déjà trouvée
+ */
+class FakeUpdates(known: AppUpdate? = null) : UpdateRepository {
+    private val _available = MutableStateFlow(known)
+    override val available: StateFlow<AppUpdate?> = _available
+    override val isSupported = true
+
+    /** Ce que reçoit une recherche. */
+    var latest: Result<AppUpdate?> = Result.success(known)
+    var checks = 0
+        private set
+
+    /** Réponse de l'utilisateur dans les réglages d'Android. */
+    var isAllowed = true
+    private val steps = MutableSharedFlow<UpdateStep>(extraBufferCapacity = 8)
+    val isInstalling: Boolean get() = steps.subscriptionCount.value > 0
+
+    override fun canInstall(): Boolean = isAllowed
+
+    override suspend fun check(force: Boolean): Result<AppUpdate?> {
+        checks++
+        return latest.onSuccess { _available.value = it }
+    }
+
+    override fun install(update: AppUpdate): Flow<UpdateStep> = steps.onStart { emit(UpdateStep.Downloading(received = 0)) }
+
+    fun advance(step: UpdateStep) {
+        check(isInstalling) { "Aucune installation en cours" }
+        steps.tryEmit(step)
+    }
+}
+
+/** Une version à installer, de 16 Mo. */
+fun appUpdate(versionName: String = "1.9.1", news: String = "• Du neuf") =
+    AppUpdate(versionCode = 1_000, versionName, size = 16_300_000, sha256 = "", mapOf("en" to news))
 
 /** Les choix de l'utilisateur, oubliés à la fin du test. */
 class FakePreferences : PlayerPreferenceRepository {

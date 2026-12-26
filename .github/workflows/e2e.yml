@@ -2,11 +2,12 @@ name: E2E
 
 # Parcours de bout en bout sur un émulateur Android TV et sur celui d'un téléphone (API 34), avec un faux Real-Debrid local.
 # Chaque parcours sait pour quel appareil il est fait, et s'ignore sur l'autre.
+# Puis une vraie mise à jour de l'app par elle-même : l'app de release se remplace par une version suivante, servie en local.
 # Déclenché sur les PR qui touchent l'app, ou à la main.
 on:
   pull_request:
     branches: [ main, develop ]
-    paths: [ 'app/**', 'core/**', 'feature/**', 'gradle/**', '*.gradle.kts', '.github/workflows/e2e.yml' ]
+    paths: [ 'app/**', 'core/**', 'feature/**', 'gradle/**', '*.gradle.kts', '.github/workflows/e2e.yml', '.github/scripts/*.py' ]
   workflow_dispatch:
 
 permissions:
@@ -113,3 +114,71 @@ jobs:
       - name: Fail if tests failed
         if: env.TESTS_FAILED == '1'
         run: exit 1
+
+  self-update:
+    name: ${{ matrix.name }}
+    # Ramener main dans develop n'apporte aucun code nouveau.
+    if: github.head_ref != 'main' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Mise à jour sur Android TV 9 # Android demande de confirmer
+            id: tv
+            api-level: 28
+            target: android-tv
+            arch: x86
+            profile: tv_1080p
+          - name: Mise à jour sur un téléphone Android 14 # une app autorisée se remplace sans question
+            id: telephone
+            api-level: 34
+            target: default
+            arch: x86_64
+            profile: pixel_7
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic # le cache par défaut est propriétaire
+
+      # La clé de debug signe les deux : Android accepte que l'une remplace l'autre.
+      - name: Compiler la release, puis la version qui la remplacera
+        run: |
+          ./gradlew :app:assembleRelease -PreleasesUrl=http://10.0.2.2:8000/ --no-daemon
+          ./gradlew :app:assembleDebug -PnextVersion --no-daemon
+
+      - name: Faire la mise à jour
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          profile: ${{ matrix.profile }}
+          disk-size: 4096M
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 .github/scripts/self_update.py app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Garder l'image de chaque écran
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mise-a-jour-${{ matrix.id }}
+          path: captures/

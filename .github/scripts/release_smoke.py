@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 
 PACKAGE = "be.streaming.realstream"
 DUMP = "/sdcard/ecran.xml"
-DOWN, OK = "20", "23"
+UP, DOWN, OK = "19", "20", "23"
 
 
 def adb(*args):
@@ -47,6 +47,12 @@ def screen():
         return []
 
 
+def app_log():
+    """Ce que l'app a écrit dans le journal d'Android ; tout le journal si elle ne tourne plus."""
+    process = adb("shell", "pidof", PACKAGE).strip()
+    return adb("logcat", "-d", "-t", "200", *([f"--pid={process}"] if process else []))
+
+
 def wait_for(expected, found, timeout=60):
     deadline = time.monotonic() + timeout
     while True:
@@ -59,7 +65,7 @@ def wait_for(expected, found, timeout=60):
             return
         if time.monotonic() > deadline:
             shown = [node.get("text")[:80] for node in nodes if node.get("text")]
-            sys.exit(f"::error::Attendu : {expected}. À l'écran : {shown}\n{adb('logcat', '-d', '-t', '150')}")
+            sys.exit(f"::error::Attendu : {expected}. À l'écran : {shown}\n{app_log()}")
 
 
 def wait_for_text(expected, text):
@@ -86,39 +92,54 @@ def accept_with_the_remote(text):
 
 
 def accept_with_a_finger(text):
+    """Tant que la page glisse encore, un appui ne fait que l'arrêter : on appuie jusqu'à ce que le bouton s'en aille."""
+    found = False
     for _ in range(40):
-        button = next((node for node in screen() if shows(node, text)), None)
+        nodes = screen()
+        button = next((node for node in nodes if shows(node, text)), None)
         if button is not None:
+            found = True
+            tap(button)
+            time.sleep(3)  # le temps d'ouvrir l'écran suivant, pour ne rien y toucher
+        elif not found:
+            adb("shell", "input", "swipe", "500", "1700", "500", "300", "150")
+        elif nodes:
             print("✓ bouton « Accepter » au bout des textes", flush=True)
-            return tap(button)
-        adb("shell", "input", "swipe", "500", "1700", "500", "300", "150")
-    sys.exit("::error::Le bouton « Accepter » n'est jamais atteint")
+            return
+    sys.exit("::error::Le bouton « Accepter » n'est jamais atteint, ou ne répond pas")
 
 
-def launch(category):
+def is_television():
+    return "android.software.leanback" in adb("shell", "pm", "list", "features")
+
+
+def launch():
+    category = "LEANBACK_LAUNCHER" if is_television() else "LAUNCHER"
     started = adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity",
                   "-a", "android.intent.action.MAIN", "-c", f"android.intent.category.{category}")
     total = re.search(r"TotalTime: (\d+)", started)
     print(f"Lancement : {total[1]} ms" if total else started, flush=True)
 
 
-def main(apk):
+def install_and_open(apk, proxy):
+    """Installe [apk] et fait la première ouverture, jusqu'à l'écran de connexion. Tout ce que l'app demande passe par [proxy]."""
     subprocess.run(["adb", "install", "-r", apk], check=True)
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")  # l'accueil d'un émulateur neuf peut se figer
-    adb("shell", "settings", "put", "global", "http_proxy", "127.0.0.1:9")  # personne n'y répond : « hors ligne »
+    adb("shell", "settings", "put", "global", "http_proxy", proxy)
     adb("logcat", "-b", "all", "-c")
-    offline = string("core/designsystem", "message_offline")
-    is_television = "true" in adb("shell", "pm", "has-feature", "android.software.leanback")
-    category = "LEANBACK_LAUNCHER" if is_television else "LAUNCHER"
-
-    launch(category)
+    launch()
     wait_for_text("première ouverture", string("feature/torrents", "first_launch_title"))
-    accept = accept_with_the_remote if is_television else accept_with_a_finger
+    accept = accept_with_the_remote if is_television() else accept_with_a_finger
     accept(string("feature/torrents", "first_launch_accept"))
+
+
+def main(apk):
+    offline = string("core/designsystem", "message_offline")
+    install_and_open(apk, proxy="127.0.0.1:9")  # personne n'y répond : « hors ligne »
     wait_for_text("écran de connexion, sans réseau", offline)
 
     adb("shell", "am", "force-stop", PACKAGE)
-    launch(category)
+    launch()
     wait_for_text("écran de connexion après une relance", offline)
 
 

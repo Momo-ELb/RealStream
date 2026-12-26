@@ -24,6 +24,8 @@ PERMISSIONS = {
     "android.permission.INTERNET",
     "android.permission.ACCESS_NETWORK_STATE",  # Media3
     "android.permission.WAKE_LOCK",  # Media3
+    "android.permission.REQUEST_INSTALL_PACKAGES",  # mise à jour de l'app par elle-même (ADR-009)
+    "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION",
     "com.android.providers.tv.permission.READ_EPG_DATA",  # ligne « Continuer à regarder »
     "com.android.providers.tv.permission.WRITE_EPG_DATA",
     f"{PACKAGE}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",  # androidx.core, interne

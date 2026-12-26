@@ -1,6 +1,8 @@
 package be.streaming.realstream
 
 import app.cash.turbine.test
+import be.streaming.realstream.core.domain.fake.FakeUpdates
+import be.streaming.realstream.core.domain.fake.appUpdate
 import be.streaming.realstream.core.domain.model.PreferredPlayer
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.repository.AuthRepository
@@ -45,6 +47,7 @@ class MainViewModelTest {
     private lateinit var getStreamUrlUseCase: GetStreamUrlUseCase
     private lateinit var watchHistoryRepository: WatchHistoryRepository
     private lateinit var viewModel: MainViewModel
+    private val updates = FakeUpdates()
 
     @Before
     fun setUp() {
@@ -70,7 +73,7 @@ class MainViewModelTest {
         every { authRepository.isAuthenticated() } returns flowOf(isAuthenticated)
         every { playerPreferenceRepository.hasAcceptedTerms() } returns hasAcceptedTerms
         every { playerPreferenceRepository.getPreferredPlayer() } returns flowOf(preferredPlayer)
-        return MainViewModel(authRepository, playerPreferenceRepository, getStreamUrlUseCase, watchHistoryRepository)
+        return MainViewModel(authRepository, playerPreferenceRepository, getStreamUrlUseCase, watchHistoryRepository, updates)
     }
 
     @Test
@@ -140,6 +143,23 @@ class MainViewModelTest {
             assertFalse(item)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    /** Ce sont les conditions qui annoncent que GitHub est consulté, et qu'il voit l'adresse IP. */
+    @Test
+    fun `no update is looked for before the terms are accepted`() = runTest {
+        coEvery { playerPreferenceRepository.setTermsAccepted() } returns Unit
+        updates.latest = Result.success(appUpdate())
+        viewModel = buildViewModel(hasAcceptedTerms = false)
+        viewModel.checkForUpdate()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(0, updates.checks)
+
+        viewModel.acceptTerms()
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.checkForUpdate()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(appUpdate(), viewModel.update.value)
     }
 
     // ── Carte « Continuer à regarder » de l'accueil du téléviseur ─────────────

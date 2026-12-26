@@ -7,15 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -35,14 +32,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import be.streaming.realstream.core.designsystem.component.Backdrop
 import be.streaming.realstream.core.designsystem.component.FittingTitle
 import be.streaming.realstream.core.designsystem.component.TopImage
 import be.streaming.realstream.core.designsystem.component.TouchButton
 import be.streaming.realstream.core.designsystem.component.TouchIconButton
 import be.streaming.realstream.core.designsystem.component.WatchProgressBar
-import be.streaming.realstream.core.designsystem.component.Wordmark
 import be.streaming.realstream.core.designsystem.device.TouchWindow
 import be.streaming.realstream.core.designsystem.device.touchWindow
 import be.streaming.realstream.core.designsystem.text.remainingText
@@ -65,13 +60,17 @@ import be.streaming.realstream.core.designsystem.R as DesignR
 /** Le titre mis en avant : celui qu'on regardait, sinon le dernier arrivé. */
 private class Featured(val title: LibraryTitle, val started: StartedTitle?)
 
-/** Accueil : un titre en grand, puis les autres titres commencés, les derniers ajouts et les séries. */
+/**
+ * Accueil : un titre en grand, puis les autres titres commencés, les derniers ajouts et les séries.
+ *
+ * @param phoneHeader ce qu'un téléphone montre en haut, sur l'image : voir [PhoneHeader]
+ */
 @Composable
 internal fun HomePage(
     library: Library,
     metadata: Map<String, MediaMetadata>,
     actions: TitleActions,
-    onOpenSettings: () -> Unit,
+    phoneHeader: @Composable () -> Unit,
     onScrolled: (Boolean) -> Unit
 ) {
     val window = touchWindow()
@@ -84,7 +83,7 @@ internal fun HomePage(
         item(key = "une") {
             LaunchedEffect(featured.title.filename) { actions.requestMetadata(featured.title) }
             val fiche = metadata[featured.title.filename]
-            if (window.isTablet) TabletFeatured(featured, fiche, actions, window) else PhoneFeatured(featured, fiche, actions, onOpenSettings)
+            if (window.isTablet) TabletFeatured(featured, fiche, actions, window) else PhoneFeatured(featured, fiche, actions, phoneHeader)
         }
         row(R.string.home_continue, others, { it.title.key }, window) { started ->
             StartedCard(
@@ -135,7 +134,7 @@ private fun Poster(title: LibraryTitle, metadata: Map<String, MediaMetadata>, ac
 
 /** Sur un téléphone, l'image occupe le haut de l'écran et le titre se pose dessus. */
 @Composable
-private fun PhoneFeatured(featured: Featured, metadata: MediaMetadata?, actions: TitleActions, onOpenSettings: () -> Unit) {
+private fun PhoneFeatured(featured: Featured, metadata: MediaMetadata?, actions: TitleActions, header: @Composable () -> Unit) {
     // Sur un petit téléphone, on doit deviner la première rangée
     val height = (LocalConfiguration.current.screenHeightDp * 0.66f).dp.coerceIn(400.dp, 560.dp)
     Box {
@@ -144,11 +143,7 @@ private fun PhoneFeatured(featured: Featured, metadata: MediaMetadata?, actions:
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = height),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(Modifier.statusBarsPadding().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Wordmark(size = 20.sp)
-                Spacer(Modifier.weight(1f))
-                TouchIconButton(DesignR.drawable.ic_settings, stringResource(R.string.settings_title), onOpenSettings, Modifier.offset(x = 8.dp))
-            }
+            header()
             Column(Modifier.padding(top = 40.dp)) {
                 FittingTitle(featured.title.displayName(metadata), MaterialTheme.typography.displayLarge, smallest = 26, maxLines = 3)
                 Infos(titleInfos(featured.title, metadata, featured.started), Modifier.padding(top = 10.dp))

@@ -56,7 +56,7 @@ internal abstract class TouchScreenTest(language: String, device: Device) : Scre
     }
 
     /** La bibliothèque et sa barre, comme dans l'app : ouvrir une fiche la retire, revenir la rétablit. */
-    protected inner class TouchLibrary(app: SampleApp) {
+    protected inner class TouchLibrary(app: SampleApp, hasUpdate: Boolean = false) {
         var page by mutableStateOf(LibraryPage.HOME)
         var opened by mutableStateOf<String?>(null)
             private set
@@ -76,6 +76,7 @@ internal abstract class TouchScreenTest(language: String, device: Device) : Scre
                                 onOpenTitle = { opened = it },
                                 onPlay = { link, _, _ -> played = link },
                                 onOpenSettings = { opened = "paramètres" },
+                                onOpenUpdate = { opened = "mise à jour" }.takeIf { hasUpdate },
                                 viewModel = viewModel
                             )
                         }

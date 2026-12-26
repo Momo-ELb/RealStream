@@ -13,6 +13,7 @@ Android app for streaming your Real-Debrid torrents on your TV, phone or tablet.
 - Built-in player (Media3 ExoPlayer): resume, next episode, audio and subtitle tracks; VLC and MX Player also supported
 - On TV, everything works with five remote keys, in 10-foot type ([screens, keys and gestures](docs/design/wireframes.md))
 - On phones and tablets, touch screens of their own, double tap to skip 10 seconds and picture-in-picture
+- Updates itself from the GitHub releases, once you allow it to ([ADR-009](docs/adr/ADR-009-mise-a-jour-integree.md))
 - Interface in 8 languages (fr, en, nl, es, it, tr, ru, ar — RTL for Arabic)
 
 ## Tech Stack
@@ -58,11 +59,11 @@ Toolchain: AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21, JDK 21, compileSdk 37.2, targ
 | Workflow | What it runs |
 |---|---|
 | `pr-check.yml` | lint, debug APK |
-| `e2e.yml` | end-to-end scenarios on an Android TV 14 emulator and on a phone's, with a local fake Real-Debrid (`app/src/androidTest`) |
+| `e2e.yml` | end-to-end scenarios on an Android TV 14 emulator and on a phone's, with a local fake Real-Debrid (`app/src/androidTest`); then the release APK updates itself on Android TV 9 and on a phone (`.github/scripts/self_update.py`) |
 | `codeql.yml` | CodeQL static security analysis (java-kotlin, security-extended) |
 | `sonarqube.yml` | JVM unit tests with coverage (incl. `ResourcesConsistencyTest` for the 8 languages), then SonarQube Community Build on a throwaway server: bugs, vulnerabilities, code smells, duplication, coverage; rules and thresholds in `.github/scripts/sonarqube.py` |
 | `security.yml` | gitleaks on the whole git history, OSV check of every shipped dependency, audit of the release APK (`.github/scripts/apk_audit.py`), then its first launch on an Android TV emulator and on a phone's (`.github/scripts/release_smoke.py`) |
-| `release.yml` | on tag `v*`: release APK. Needs the `KEYSTORE_B64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` and `TMDB_API_KEY` secrets; stops if one is missing, if TMDB refuses its key, or if the APK is not signed with the permanent key |
+| `release.yml` | on tag `v*`: release APK. Needs the `KEYSTORE_B64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` and `TMDB_API_KEY` secrets; stops if one is missing, if TMDB refuses its key, or if the APK is not signed with the permanent key. Last, it attaches `update.json`, which offers the version to installed apps; the tag must be `v` + `versionName` |
 
 Each check runs once, on the pull request; a merge back from `main` to `develop` is not checked again. Merge only when green.
 

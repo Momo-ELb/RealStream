@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import be.streaming.realstream.core.domain.fake.appUpdate
 import be.streaming.realstream.core.domain.model.ApiException
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.feature.auth.AuthScreen
@@ -17,6 +18,8 @@ import be.streaming.realstream.feature.torrents.FirstLaunchScreen
 import be.streaming.realstream.feature.torrents.LibraryScreen
 import be.streaming.realstream.feature.torrents.SearchScreen
 import be.streaming.realstream.feature.torrents.SettingsScreen
+import be.streaming.realstream.feature.torrents.UpdateScreen
+import be.streaming.realstream.navigation.LoginScreen
 import io.mockk.coEvery
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,6 +72,51 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
         ShadowLooper.idleMainLooper(11, TimeUnit.MINUTES)
         assertFocused(string(AuthR.string.auth_new_code))
         assertUsable("Code expiré")
+    }
+
+    // ── Mise à jour ───────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `an update is announced in the menu`() {
+        showLibrary(SampleApp(), hasUpdate = true)
+        waitFor(Sample.DUNE)
+        compose.onNodeWithText(string(TorrentsR.string.update_label)).assertIsDisplayed()
+        assertUsable("Accueil, mise à jour annoncée", Sample.names)
+    }
+
+    @Test
+    fun `an update is announced on the login screen`() {
+        val viewModel = SampleApp().login()
+        show { LoginScreen(onAuthenticated = {}, onOpenUpdate = {}, viewModel = viewModel) }
+        compose.onNodeWithText("ABCD 1234").assertIsDisplayed()
+        compose.onNodeWithText(string(TorrentsR.string.update_label)).assertIsDisplayed()
+        assertUsable("Connexion, mise à jour annoncée")
+    }
+
+    @Test
+    fun `every step of an update`() {
+        val app = SampleApp(update = appUpdate(news = string(TorrentsR.string.changelog_content)))
+        val viewModel = app.update()
+        show { UpdateScreen(onBack = {}, viewModel = viewModel) }
+        goThroughUpdate(app, viewModel) { assertUsable(it) }
+    }
+
+    @Test
+    fun `without an update, its page says so`() {
+        val viewModel = SampleApp().update()
+        show { UpdateScreen(onBack = {}, viewModel = viewModel) }
+        waitFor(string(TorrentsR.string.update_none))
+        assertFocused(string(DesignR.string.error_back))
+        assertUsable("À jour")
+    }
+
+    @Test
+    fun `a search for updates that fails can be retried`() {
+        val viewModel = SampleApp().apply { updates.latest = Result.failure(UnknownHostException()) }.update()
+        show { UpdateScreen(onBack = {}, viewModel = viewModel) }
+        waitFor(string(TorrentsR.string.update_check_failed))
+        assertFocused(string(DesignR.string.error_retry))
+        assertUsable("Recherche de mise à jour impossible")
     }
 
     // ── Bibliothèque ──────────────────────────────────────────────────────────────────────────────
@@ -204,8 +252,8 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
 
     @Test
     fun settings() {
-        val viewModel = SampleApp().settings()
-        show { SettingsScreen(onLogout = {}, onBack = {}, viewModel = viewModel) }
+        val viewModel = SampleApp(update = appUpdate()).settings()
+        show { SettingsScreen(onLogout = {}, onOpenUpdate = {}, onBack = {}, viewModel = viewModel) }
         waitFor("mohamed")
         val sections = listOf(
             TorrentsR.string.settings_section_account, TorrentsR.string.settings_section_player,
@@ -217,6 +265,7 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
             assertUsable("Paramètres, ${string(section)}")
         }
         press(forward)
+        pressUntilFocused(Key.DirectionDown, string(TorrentsR.string.settings_changelog))
         press(Key.DirectionCenter)
         assertUsable("Nouveautés")
     }
@@ -224,7 +273,7 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
     @Test
     fun `logging out asks first`() {
         val viewModel = SampleApp().settings()
-        show { SettingsScreen(onLogout = {}, onBack = {}, viewModel = viewModel) }
+        show { SettingsScreen(onLogout = {}, onOpenUpdate = {}, onBack = {}, viewModel = viewModel) }
         waitFor("mohamed")
         press(forward)
         press(Key.DirectionCenter)
@@ -258,9 +307,10 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
 
     // ──────────────────────────────────────────────────────────────────────────────────────────────
 
-    private fun showLibrary(app: SampleApp) {
+    private fun showLibrary(app: SampleApp, hasUpdate: Boolean = false) {
         val viewModel = app.library()
-        show { LibraryScreen(onOpenTitle = {}, onPlay = { _, _, _ -> }, onOpenSearch = {}, onOpenSettings = {}, viewModel = viewModel) }
+        val openUpdate = {}.takeIf { hasUpdate }
+        show { LibraryScreen(onOpenTitle = {}, onPlay = { _, _, _ -> }, onOpenSearch = {}, onOpenSettings = {}, openUpdate, viewModel) }
     }
 
     private fun showDetail(app: SampleApp, torrent: Torrent) {

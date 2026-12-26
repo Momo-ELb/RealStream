@@ -91,17 +91,17 @@ internal enum class Reading(@StringRes val title: Int, @StringRes val content: I
 
 /** Paramètres, sur tous les appareils. */
 @Composable
-fun SettingsScreen(onLogout: () -> Unit, onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onLogout: () -> Unit, onOpenUpdate: () -> Unit, onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val account by viewModel.account.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     if (account is SettingsViewModel.Account.LoggedOut) LaunchedEffect(Unit) { onLogout() }
     LaunchedEffect(viewModel) { viewModel.languageChanged.collect { activity?.recreate() } }
-    if (LocalIsTelevision.current) TelevisionSettings(account, viewModel) else SettingsPage(account, viewModel, onBack)
+    if (LocalIsTelevision.current) TelevisionSettings(account, viewModel, onOpenUpdate) else SettingsPage(account, viewModel, onOpenUpdate, onBack)
 }
 
 /** Les rubriques à gauche, ce que contient celle où l'on est à droite. */
 @Composable
-private fun TelevisionSettings(account: SettingsViewModel.Account, viewModel: SettingsViewModel) {
+private fun TelevisionSettings(account: SettingsViewModel.Account, viewModel: SettingsViewModel, onOpenUpdate: () -> Unit) {
     var section by rememberSaveable { mutableStateOf(SettingsSection.ACCOUNT) }
     var reading by rememberSaveable { mutableStateOf<Reading?>(null) }
     val memory = rememberFocusMemory()
@@ -141,14 +141,14 @@ private fun TelevisionSettings(account: SettingsViewModel.Account, viewModel: Se
                 SettingsSection.ACCOUNT -> LOGOUT_KEY
                 SettingsSection.PLAYER -> preferredPlayer.name
                 SettingsSection.LANGUAGE -> languageKey(language)
-                SettingsSection.ABOUT -> Reading.entries.first().name
+                SettingsSection.ABOUT -> if (viewModel.canUpdate) UPDATE_KEY else Reading.entries.first().name
             }
             Box(Modifier.weight(1f).focusOnArrival(toContent) { memory.focus(entrance) }) {
                 when (section) {
                     SettingsSection.ACCOUNT -> AccountSection(account, viewModel::logout, memory)
                     SettingsSection.PLAYER -> PlayerSection(preferredPlayer, viewModel::setPreferredPlayer, memory)
                     SettingsSection.LANGUAGE -> LanguageSection(language, viewModel::setLanguage, memory)
-                    SettingsSection.ABOUT -> AboutSection({ reading = it }, memory)
+                    SettingsSection.ABOUT -> AboutSection(viewModel, onOpenUpdate, onRead = { reading = it }, memory)
                 }
             }
         }
@@ -295,10 +295,22 @@ private fun LanguageSection(current: String, onChoose: (String) -> Unit, memory:
     }
 }
 
+private const val UPDATE_KEY = "mise à jour"
+
 @Composable
-private fun AboutSection(onRead: (Reading) -> Unit, memory: FocusMemory) {
+private fun AboutSection(viewModel: SettingsViewModel, onOpenUpdate: () -> Unit, onRead: (Reading) -> Unit, memory: FocusMemory) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         SectionTitle(stringResource(R.string.settings_version, appVersionName()))
+        if (viewModel.canUpdate) {
+            val update by viewModel.update.collectAsStateWithLifecycle()
+            TvListItem(
+                text = stringResource(R.string.update_label),
+                note = update?.let { stringResource(R.string.update_available, it.versionName) },
+                icon = DesignR.drawable.ic_update,
+                onClick = onOpenUpdate,
+                modifier = Modifier.focusKey(UPDATE_KEY, memory)
+            )
+        }
         Reading.entries.forEach {
             TvListItem(stringResource(it.title), { onRead(it) }, Modifier.focusKey(it.name, memory), it.icon)
         }
