@@ -2,8 +2,8 @@
 """Installe l'APK de release sur un émulateur Android TV et fait le premier lancement à la télécommande.
 
 Les tests E2E tournent sur l'APK de debug. Dans la release, R8 retire et renomme du code : un oubli dans
-`proguard-rules.pro` ne se voit qu'au lancement, chez l'utilisateur. Ici : conditions d'utilisation, écran de connexion,
-puis relance, qui relit les préférences chiffrées. Sans réseau : rien ne part vers le vrai Real-Debrid.
+`proguard-rules.pro` ne se voit qu'au lancement, chez l'utilisateur. Ici : textes légaux à lire et à accepter, écran de
+connexion, puis relance, qui relit les préférences chiffrées. Sans réseau : rien ne part vers le vrai Real-Debrid.
 
 Usage, depuis la racine du dépôt : python3 .github/scripts/release_smoke.py app/build/outputs/apk/release/app-release.apk
 """
@@ -37,7 +37,7 @@ def screen():
     adb("shell", "rm", "-f", DUMP)
     adb("shell", "uiautomator", "dump", DUMP)
     try:
-        return [node.attrib for node in ET.fromstring(adb("exec-out", "cat", DUMP)).iter("node")]
+        return list(ET.fromstring(adb("exec-out", "cat", DUMP)).iter("node"))
     except ET.ParseError:
         return []
 
@@ -53,12 +53,17 @@ def wait_for(expected, found, timeout=60):
             print(f"✓ {expected}", flush=True)
             return
         if time.monotonic() > deadline:
-            shown = [node["text"][:80] for node in nodes if node["text"]]
+            shown = [node.get("text")[:80] for node in nodes if node.get("text")]
             sys.exit(f"::error::Attendu : {expected}. À l'écran : {shown}\n{adb('logcat', '-d', '-t', '150')}")
 
 
 def wait_for_text(expected, text):
-    wait_for(expected, lambda node: node["text"] == text)
+    wait_for(expected, lambda node: node.get("text") == text)
+
+
+def has_focus(node, text):
+    """Vrai si la télécommande est sur le bouton [text] ; le texte est un élément à l'intérieur du bouton."""
+    return node.get("focused") == "true" and any(child.get("text") == text for child in node.iter("node"))
 
 
 def launch():
@@ -76,15 +81,14 @@ def main(apk):
     offline = string("core/designsystem", "message_offline")
 
     launch()
-    wait_for_text("conditions d'utilisation", string("feature/torrents", "consent_title"))
+    wait_for_text("première ouverture", string("feature/torrents", "first_launch_title"))
+    accept = string("feature/torrents", "first_launch_accept")
     for _ in range(12):
-        press(*[DOWN] * 10)
-        if any(node["checkable"] == node["focused"] == "true" for node in screen()):
+        press(*[DOWN] * 10)  # jusqu'en bas des textes, puis sur le bouton qui apparaît
+        if any(has_focus(node, accept) for node in screen()):
             break
+    wait_for("bouton « Accepter » sous la télécommande", lambda node: has_focus(node, accept))
     press(OK)
-    wait_for("case cochée", lambda node: node["checkable"] == node["checked"] == "true")
-    wait_for_text("bouton « Accepter »", string("feature/torrents", "consent_button_accept"))
-    press(DOWN, OK)
     wait_for_text("écran de connexion, sans réseau", offline)
 
     adb("shell", "am", "force-stop", PACKAGE)

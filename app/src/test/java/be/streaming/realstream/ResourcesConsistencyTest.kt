@@ -3,6 +3,7 @@ package be.streaming.realstream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -22,16 +23,26 @@ class ResourcesConsistencyTest {
     private val root: File = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
         .first { File(it, "settings.gradle.kts").exists() }
 
-    private fun strings(module: String, qualifier: String): Map<String, String> {
+    private fun elements(module: String, qualifier: String, tag: String): List<Element> {
         val file = File(root, "$module/src/main/res/$qualifier/strings.xml")
         assertTrue("Fichier manquant : ${file.relativeTo(root)}", file.exists())
-        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
-        val nodes = doc.getElementsByTagName("string")
-        return (0 until nodes.length)
-            .map { nodes.item(it) }
-            .filter { it.attributes.getNamedItem("translatable")?.nodeValue != "false" }
-            .associate { it.attributes.getNamedItem("name").nodeValue to it.textContent }
+        return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement.children(tag)
     }
+
+    private fun Element.children(tag: String): List<Element> =
+        getElementsByTagName(tag).let { nodes -> (0 until nodes.length).map { nodes.item(it) as Element } }
+
+    private fun strings(module: String, qualifier: String): Map<String, String> =
+        elements(module, qualifier, "string")
+            .filter { it.getAttribute("translatable") != "false" }
+            .associate { it.getAttribute("name") to it.textContent }
+
+    /** Pour chaque nom, le texte par quantité (« one », « few », « other »…). */
+    private fun plurals(module: String, qualifier: String): Map<String, Map<String, String>> =
+        elements(module, qualifier, "plurals")
+            .associate { plural -> plural.getAttribute("name") to plural.children("item").associate { it.getAttribute("quantity") to it.textContent } }
+
+    private fun formats(text: String): List<String> = formatRegex.findAll(text).map { it.value }.sorted().toList()
 
     @Test
     fun `every module has the same keys in all 8 languages`() {
@@ -54,9 +65,26 @@ class ResourcesConsistencyTest {
             languages.forEach { lang ->
                 val translated = strings(module, "values-$lang")
                 default.forEach { (key, text) ->
-                    val expected = formatRegex.findAll(text).map { it.value }.sorted().toList()
-                    val actual = formatRegex.findAll(translated.getValue(key)).map { it.value }.sorted().toList()
-                    assertEquals("$module/values-$lang/$key : jokers de format", expected, actual)
+                    assertEquals("$module/values-$lang/$key : jokers de format", formats(text), formats(translated.getValue(key)))
+                }
+            }
+        }
+    }
+
+    /** Chaque langue a ses propres formes ; certaines se passent du nombre (« موسمان » : deux saisons), aucune n'en invente. */
+    @Test
+    fun `plurals exist in all 8 languages`() {
+        modules.forEach { module ->
+            val default = plurals(module, "values")
+            languages.forEach { lang ->
+                val translated = plurals(module, "values-$lang")
+                assertEquals("$module/values-$lang : pluriels", default.keys, translated.keys)
+                translated.forEach { (key, forms) ->
+                    val expected = formats(default.getValue(key).getValue("other"))
+                    assertEquals("$module/values-$lang/$key/other : jokers de format", expected, forms["other"]?.let(::formats))
+                    forms.forEach { (quantity, text) ->
+                        assertTrue("$module/values-$lang/$key/$quantity : jokers de format", expected.containsAll(formats(text)))
+                    }
                 }
             }
         }

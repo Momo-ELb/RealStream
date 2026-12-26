@@ -2,8 +2,16 @@ package be.streaming.realstream.e2e
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.SystemClock
+import android.view.KeyEvent
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -77,15 +85,49 @@ abstract class E2ETest {
         scenario = ActivityScenario.launch(MainActivity::class.java)
     }
 
-    protected fun waitForText(text: String, substring: Boolean = false, timeoutMs: Long = 15_000) {
-        compose.waitUntil(timeoutMs) {
-            compose.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty()
-        }
+    /** Élément écrit [name] ou, si c'est une image, lu ainsi par TalkBack. */
+    protected fun named(name: String, substring: Boolean = false): SemanticsMatcher =
+        hasText(name, substring) or hasContentDescription(name, substring)
+
+    protected fun isShown(name: String, substring: Boolean = false): Boolean =
+        compose.onAllNodes(named(name, substring)).fetchSemanticsNodes().isNotEmpty()
+
+    protected fun waitFor(name: String, substring: Boolean = false, timeoutMs: Long = 15_000) =
+        compose.waitUntil("« $name » ne s'affiche pas", timeoutMs) { isShown(name, substring) }
+
+    protected fun waitUntilFocused(name: String, timeoutMs: Long = 5_000) = compose.waitUntil("« $name » n'a pas le focus", timeoutMs) {
+        compose.onAllNodes(named(name) and isFocused()).fetchSemanticsNodes().isNotEmpty()
     }
+
+    /** Choisit [name] ; s'il y en a plusieurs, le dernier est celui du dessus (un dialogue, par exemple). */
+    protected fun choose(name: String) = compose.onAllNodes(named(name) and hasClickAction()).onLast().performClick()
 
     /** Appuie sur une touche de la télécommande (constantes de [android.view.KeyEvent]). */
     protected fun press(keyCode: Int) {
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
+        compose.waitForIdle()
+    }
+
+    /** Appuie sur [keyCode] jusqu'à ce que [name] ait le focus. */
+    protected fun pressUntilFocused(keyCode: Int, name: String) {
+        var presses = 0
+        while (compose.onAllNodes(named(name) and isFocused()).fetchSemanticsNodes().isEmpty()) {
+            check(presses++ < 100) { "« $name » n'est jamais atteint à la télécommande" }
+            press(keyCode)
+        }
+    }
+
+    /** Garde OK enfoncé : comme pour une vraie télécommande, le système répète la touche. L'horloge de Compose est celle du test. */
+    protected fun holdOk() {
+        val downAt = SystemClock.uptimeMillis()
+        fun send(action: Int) = InstrumentationRegistry.getInstrumentation().uiAutomation
+            .injectInputEvent(KeyEvent(downAt, SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_DPAD_CENTER, 0), true)
+        send(KeyEvent.ACTION_DOWN)
+        repeat(10) {
+            SystemClock.sleep(100)
+            compose.mainClock.advanceTimeBy(100)
+        }
+        send(KeyEvent.ACTION_UP)
         compose.waitForIdle()
     }
 }
