@@ -90,8 +90,9 @@ def choose(label, *keys):
     sys.exit(f"::error::« {label} » n'est pas atteint à la télécommande")
 
 
-def is_ours(node):
-    return node.get("package") == PACKAGE
+def is_in_front():
+    """Vrai si l'app est devant. Se lit même quand l'écran bouge, pendant un téléchargement par exemple : screen(), lui, attend."""
+    return any("mCurrentFocus" in line and f"{PACKAGE}/" in line for line in adb("shell", "dumpsys", "window").splitlines())
 
 
 def allow_in_settings():
@@ -104,11 +105,12 @@ def allow_in_settings():
         tap(next(node for node in screen() if node.get("text") == "Allow from this source"))
     time.sleep(2)
     capture("reglages-android-autorise")
-    for _ in range(3):
+    for _ in range(5):
         press(BACK)
         time.sleep(3)
-        if any(is_ours(node) for node in screen()):
+        if is_in_front():
             return
+    sys.exit("::error::Retour ne ramène pas des réglages à l'app")
 
 
 def installed_version():
@@ -161,7 +163,7 @@ def main(current, following):
     print(f"✓ RealStream {before} remplacée par {info['versionCode']}, {'après une question' if asked else 'sans question'} d'Android", flush=True)
 
     launch()
-    wait_for("la nouvelle version s'ouvre", is_ours)
+    wait_for("la nouvelle version s'ouvre", lambda node: node.get("package") == PACKAGE)
     if any(node.get("text") == string("feature/torrents", "first_launch_title") for node in screen()):
         sys.exit("::error::La mise à jour a effacé les données de l'app")
     capture("nouvelle-version")
