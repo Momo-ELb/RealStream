@@ -250,7 +250,7 @@ private fun TelevisionUpdate(content: UpdateContent) {
 }
 
 @Composable
-internal fun newsSection(news: String) = TextSection(stringResource(R.string.settings_changelog), textBlocks(news))
+internal fun newsSection(news: String) = TextSection(stringResource(R.string.settings_changelog), textBlocks(news, isDated = false))
 
 /** Le titre de la page. Il change à chaque étape : TalkBack le relit. */
 @Composable

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,7 +59,8 @@ internal data class TextBlock(val kind: Kind, val text: String, val isImportant:
     enum class Kind { DATE, HEADING, PARAGRAPH, ITEM }
 }
 
-internal fun textBlocks(raw: String): List<TextBlock> {
+/** @param isDated la première ligne est une date */
+internal fun textBlocks(raw: String, isDated: Boolean = true): List<TextBlock> {
     var important = false
     val blocks = mutableListOf<TextBlock>()
     for (line in raw.lines()) {
@@ -67,7 +69,7 @@ internal fun textBlocks(raw: String): List<TextBlock> {
         val kind = when {
             HEADING.containsMatchIn(text) -> TextBlock.Kind.HEADING
             text.startsWith("— ") || text.startsWith("• ") -> TextBlock.Kind.ITEM
-            blocks.isEmpty() -> TextBlock.Kind.DATE
+            isDated && blocks.isEmpty() -> TextBlock.Kind.DATE
             else -> TextBlock.Kind.PARAGRAPH
         }
         if (text.isNotEmpty()) blocks += TextBlock(kind, if (kind == TextBlock.Kind.ITEM) text.drop(2) else text, important)
@@ -142,6 +144,8 @@ internal fun Section(section: TextSection) {
     Column {
         if (section.title != null) {
             Text(section.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            val first = section.blocks.firstOrNull()?.kind
+            if (first == TextBlock.Kind.PARAGRAPH || first == TextBlock.Kind.ITEM) Spacer(Modifier.height(6.dp))
         }
         section.blocks.forEach { block ->
             val text = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp)

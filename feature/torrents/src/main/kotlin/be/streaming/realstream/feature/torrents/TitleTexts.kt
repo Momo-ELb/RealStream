@@ -103,7 +103,8 @@ internal fun arrivingText(progressPercent: Int): String =
 internal fun sizeText(bytes: Long): String {
     val (value, unit) = if (bytes < GIGABYTE) bytes / MEGABYTE to MeasureUnit.MEGABYTE else bytes / GIGABYTE to MeasureUnit.GIGABYTE
     val number = NumberFormat.getInstance(appLocale()).apply { maximumFractionDigits = if (value < 10) 1 else 0 }
-    return MeasureFormat.getInstance(appLocale(), MeasureFormat.FormatWidth.SHORT, number).formatMeasures(Measure(value, unit))
+    val text = MeasureFormat.getInstance(appLocale(), MeasureFormat.FormatWidth.SHORT, number).formatMeasures(Measure(value, unit))
+    return text.replace(' ', '\u00A0') // le nombre et son unité restent sur la même ligne
 }
 
 /** Une année ne prend pas de séparateur de milliers, mais bien les chiffres de la langue. */
