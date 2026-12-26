@@ -1,14 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_loading">جارٍ تحميل «%s»…</string>
+    <!-- Attente et fin -->
+    <string name="player_loading">جارٍ فتح «%s»</string>
+    <string name="player_up_next">التالي</string>
+    <string name="player_starts_in">يبدأ خلال %d ث</string>
+    <string name="player_play_now">تشغيل الآن</string>
+    <string name="player_stop_here">التوقف هنا</string>
+    <!-- Commandes -->
+    <string name="player_ends_at">ينتهي في %s</string>
+    <string name="player_season_episode">الموسم %1$d، الحلقة %2$d</string>
+    <string name="player_episode">الحلقة %d</string>
+    <string name="player_restart">البدء من جديد</string>
+    <string name="player_previous">السابق</string>
+    <string name="player_next">التالي</string>
+    <string name="player_pause">إيقاف مؤقت</string>
+    <string name="player_resume">متابعة التشغيل</string>
+    <string name="player_position">%1$s من %2$s</string>
+    <!-- Langues -->
     <string name="player_panel_audio">الصوت</string>
     <string name="player_panel_subtitles">الترجمة</string>
     <string name="player_audio_disable">كتم الصوت</string>
-    <string name="player_subtitles_off">إيقاف</string>
-    <string name="player_close">إغلاق</string>
-    <string name="player_back_to_exit">اضغط على «رجوع» مرة أخرى للخروج من التشغيل</string>
-    <string name="player_restart">البدء من جديد</string>
-    <string name="player_previous_episode">الحلقة السابقة</string>
-    <string name="player_next_episode">الحلقة التالية</string>
+    <string name="player_audio_off">الصوت مكتوم</string>
+    <string name="player_subtitles_off">بدون</string>
     <string name="player_track_number">المسار %d</string>
+    <string name="player_mono">أحادي</string>
+    <string name="player_stereo">ستيريو</string>
 </resources>

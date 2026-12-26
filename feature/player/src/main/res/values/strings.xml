@@ -1,14 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_loading">Loading &#171;%s&#187;&#8230;</string>
+    <!-- Attente et fin -->
+    <string name="player_loading">Opening “%s”</string>
+    <string name="player_up_next">Up next</string>
+    <string name="player_starts_in">Playing in %d s</string>
+    <string name="player_play_now">Play now</string>
+    <string name="player_stop_here">Stop here</string>
+    <!-- Commandes -->
+    <string name="player_ends_at">Ends at %s</string>
+    <string name="player_season_episode">Season %1$d, episode %2$d</string>
+    <string name="player_episode">Episode %d</string>
+    <string name="player_restart">Start over</string>
+    <string name="player_previous">Previous</string>
+    <string name="player_next">Next</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_resume">Resume playback</string>
+    <string name="player_position">%1$s of %2$s</string>
+    <!-- Langues -->
     <string name="player_panel_audio">Audio</string>
     <string name="player_panel_subtitles">Subtitles</string>
-    <string name="player_audio_disable">Disable sound</string>
-    <string name="player_subtitles_off">Off</string>
-    <string name="player_close">Close</string>
-    <string name="player_back_to_exit">Press Back again to exit playback</string>
-    <string name="player_restart">Start over</string>
-    <string name="player_previous_episode">Previous episode</string>
-    <string name="player_next_episode">Next episode</string>
+    <string name="player_audio_disable">Mute</string>
+    <string name="player_audio_off">Muted</string>
+    <string name="player_subtitles_off">None</string>
     <string name="player_track_number">Track %d</string>
+    <string name="player_mono">Mono</string>
+    <string name="player_stereo">Stereo</string>
 </resources>

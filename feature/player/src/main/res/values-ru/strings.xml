@@ -1,14 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_loading">Загрузка «%s»…</string>
+    <!-- Attente et fin -->
+    <string name="player_loading">Открываем «%s»</string>
+    <string name="player_up_next">Далее</string>
+    <string name="player_starts_in">Начнётся через %d с</string>
+    <string name="player_play_now">Смотреть сейчас</string>
+    <string name="player_stop_here">Остановиться</string>
+    <!-- Commandes -->
+    <string name="player_ends_at">Закончится в %s</string>
+    <string name="player_season_episode">Сезон %1$d, серия %2$d</string>
+    <string name="player_episode">Серия %d</string>
+    <string name="player_restart">Начать сначала</string>
+    <string name="player_previous">Предыдущее</string>
+    <string name="player_next">Следующее</string>
+    <string name="player_pause">Пауза</string>
+    <string name="player_resume">Продолжить просмотр</string>
+    <string name="player_position">%1$s из %2$s</string>
+    <!-- Langues -->
     <string name="player_panel_audio">Звук</string>
     <string name="player_panel_subtitles">Субтитры</string>
     <string name="player_audio_disable">Отключить звук</string>
-    <string name="player_subtitles_off">Выкл.</string>
-    <string name="player_close">Закрыть</string>
-    <string name="player_back_to_exit">Нажмите «Назад» ещё раз, чтобы выйти из воспроизведения</string>
-    <string name="player_restart">Начать сначала</string>
-    <string name="player_previous_episode">Предыдущая серия</string>
-    <string name="player_next_episode">Следующая серия</string>
+    <string name="player_audio_off">Звук отключён</string>
+    <string name="player_subtitles_off">Нет</string>
     <string name="player_track_number">Дорожка %d</string>
+    <string name="player_mono">Моно</string>
+    <string name="player_stereo">Стерео</string>
 </resources>
