@@ -421,10 +421,13 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
 
 ---
 
-## 📦 État technique du projet RealStream (19/12/2026)
+## 📦 État technique du projet RealStream (26/12/2026)
 
-- Toolchain : AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21, KSP 2.3.16, Hilt 2.61, Compose BOM 2026.05.00
-  (le BOM 2026.12 exige compileSdk 37.1 : à faire avec le passage à compileSdk 37), JDK 21 en CI, minSdk 24, target 36.
+- Toolchain : AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21 (Hilt 2.61 ne sait pas lire Kotlin 2.5), KSP 2.3.16, Hilt 2.61,
+  Compose BOM 2026.12.00, JDK 21 en CI, minSdk 24, compileSdk 37.2, target 36.
+- Interface : ce que montre chaque écran et ce que fait chaque touche sont dans `docs/design/wireframes.md`. Composants dans
+  `:core:designsystem` (Compose Foundation, sans `tv-material`) ; le focus d'une liste se garde avec `FocusMemory`.
+  La bibliothèque est rangée par titre et gardée dans Room (ADR-007) : ne pas revenir à des listes paginées.
 - Langues : fr, en, nl, es, it, tr, ru, ar (RTL). Toute chaîne vit dans `values/` + 7 `values-xx/` de son module
   (`app`, `core/designsystem`, `feature/auth|player|torrents`) ; `ResourcesConsistencyTest` (JVM) échoue sinon.
   Les endonymes du sélecteur de langue sont dans `AppLanguages.kt`, pas dans les ressources.
@@ -437,8 +440,10 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
   - Base : `DatabaseMigrationTest`, `DatabaseRobustnessTest`. Monter `version` dans `RealStreamDatabase` exige une entrée
     dans `MIGRATIONS` et le nouveau schéma `core/data/schemas/…/N.json` commité (généré à la compilation).
   - Secrets : `NetworkSecretsTest`, `MetadataModuleTest`, `AuthViewModelTest` : ni jeton, ni code OAuth, ni clé TMDB dans un log.
-  - UX : `ScreensUxTest` (`app`) = chaque écran dans les 8 langues sur un téléviseur 960 × 540 dp, à la télécommande.
-    Un nouvel écran s'y ajoute. `AppSecurityTest` : permissions et composants ouverts du manifeste fusionné.
+  - UX (`app/src/test/…/ux`), sur un téléviseur 960 × 540 dp avec la vraie police : `ScreensUxTest` = chaque écran dans les
+    8 langues, rien de coupé, tout a un nom ; `RemoteControlTest` = focus et touches, en français et en arabe. Un nouvel écran
+    s'y ajoute. `AppSecurityTest` : permissions et composants ouverts du manifeste fusionné.
+  - Faux dépôts partagés entre modules : `core/domain/src/testFixtures` (`testImplementation(testFixtures(project(":core:domain")))`).
 - E2E : `app/src/androidTest` (Hilt test + `FakeRealDebrid` MockWebServer, émulateur Android TV API 34 dans `e2e.yml`).
   `PlayerE2ETest` lit une vraie vidéo : `assets/video.mp4`, mire de 60 s avec 2 pistes audio et 2 de sous-titres (fr, en).
 - Sécurité et qualité en CI : `codeql.yml`, `security.yml` (gitleaks, OSV avec exceptions dans `.github/osv-ignore.txt`,
@@ -446,4 +451,4 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
   à resserrer quand le code s'améliore), Dependabot. Une permission ou un composant ouvert en plus se déclare dans
   `AppSecurityTest` et dans `.github/scripts/apk_audit.py`.
 - Google Play : risque élevé de refus/retrait (client debrid) et de strike sur le compte commun — voir `store/play-risk.md`.
-  Fiche en 8 langues prête dans `store/metadata/`.
+  Fiche prête en 4 langues (fr, en, nl, es) dans `store/metadata/`.

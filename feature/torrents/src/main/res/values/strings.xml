@@ -1,71 +1,111 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_connected_as">Connected: %s</string>
-    <string name="home_my_torrents">My torrents</string>
-    <string name="home_settings">Settings</string>
-    <string name="home_favorites">My favorites</string>
-    <string name="home_continue_watching">Continue watching</string>
-    <string name="home_continue_item">&#9658; Continue</string>
-    <string name="home_remove_from_list">&#10005; Remove from list</string>
-    <string name="home_loading">Loading&#8230;</string>
-    <string name="home_no_torrents">No torrents found</string>
+    <!-- Onglets -->
+    <string name="tab_home">Home</string>
+    <string name="tab_movies">Movies</string>
+    <string name="tab_shows">Shows</string>
+    <string name="tab_favorites">Favorites</string>
+    <string name="search_title">Search</string>
+    <!-- Accueil -->
+    <string name="home_continue">Continue watching</string>
+    <string name="home_recent">Recently added</string>
     <string name="home_back_to_exit">Press Back again to exit RealStream</string>
-    <string name="home_search_hint">Search my torrents…</string>
-    <string name="home_no_search_results">No results for « %s »</string>
+    <string name="library_opening">Opening your library</string>
+    <string name="library_empty">Your library is empty</string>
+    <string name="library_empty_advice">Add a file on real-debrid.com from your phone or computer. It will show up here.</string>
+    <string name="library_refresh">Refresh</string>
+    <string name="library_outdated">%s: library not updated</string>
+    <string name="movies_empty">No movies in your library</string>
+    <string name="shows_empty">No shows in your library</string>
+    <string name="favorites_empty">No favorites yet</string>
+    <string name="favorites_empty_advice">Hold OK on a movie or show to add it here.</string>
+    <!-- Tri -->
+    <string name="sort_label">Sort by</string>
+    <string name="sort_recent">Recent</string>
+    <string name="sort_name">A to Z</string>
+    <string name="sort_size">Largest</string>
+    <!-- Recherche -->
+    <string name="search_hint">Title or file name</string>
+    <string name="search_clear">Clear</string>
+    <string name="search_everything">Your whole library</string>
+    <string name="search_none">No title contains “%s”. Try fewer letters.</string>
+    <plurals name="search_results">
+        <item quantity="one">%1$d title for “%2$s”</item>
+        <item quantity="other">%1$d titles for “%2$s”</item>
+    </plurals>
+    <!-- Titres et épisodes -->
+    <string name="play">Play</string>
+    <string name="play_again">Watch again</string>
+    <string name="resume_at">Resume at %s</string>
+    <string name="restart">Start over</string>
+    <string name="time_left">%s left</string>
+    <string name="episode_time_left">S%1$d E%2$d, %3$s left</string>
+    <string name="duration_hours">%1$dh %2$sm</string>
+    <string name="duration_minutes">%dm</string>
+    <string name="watched">Watched</string>
+    <string name="arriving">On its way, %s</string>
+    <string name="arriving_advice">Real-Debrid is still downloading this file. You can play it as soon as it’s ready.</string>
+    <string name="rating">%1$s out of %2$d</string>
+    <string name="season">Season %d</string>
+    <string name="season_specials">Specials</string>
+    <string name="season_other">Other videos</string>
+    <string name="season_episode">Season %1$d, episode %2$d</string>
+    <string name="episode">Episode %d</string>
+    <string name="episode_named">Episode %1$d, %2$s</string>
+    <plurals name="seasons">
+        <item quantity="one">%d season</item>
+        <item quantity="other">%d seasons</item>
+    </plurals>
+    <string name="no_video">No video in this file</string>
+    <string name="no_video_advice">Real-Debrid found no movie or episode in it.</string>
+    <string name="detail_loading">Opening details</string>
+    <!-- Touches et menu « Options » -->
+    <string name="key_ok" translatable="false">OK</string>
+    <string name="key_hold_ok">Hold OK</string>
+    <string name="key_back">Back</string>
+    <string name="options">Options</string>
+    <string name="dialog_close">Close</string>
+    <string name="open_details">View details</string>
+    <string name="favorite_add">Add to favorites</string>
+    <string name="favorite_remove">Remove from favorites</string>
+    <string name="favorite_on">In your favorites</string>
+    <string name="continue_remove">Remove from Continue watching</string>
+    <!-- Paramètres -->
     <string name="settings_title">Settings</string>
-    <string name="settings_logout_confirm_title">Log out?</string>
-    <string name="settings_logout_confirm_body">Your account will be forgotten.</string>
-    <string name="settings_confirm">Confirm</string>
-    <string name="settings_cancel">Cancel</string>
     <string name="settings_section_account">Account</string>
-    <string name="settings_no_info">Information unavailable</string>
-    <string name="settings_account_connected">Connected account</string>
-    <string name="settings_premium_expires">Premium — expires on %s</string>
-    <string name="settings_standard_account">Standard account</string>
-    <string name="settings_logging_out">Logging out&#8230;</string>
-    <string name="settings_logout">Log out</string>
     <string name="settings_section_player">Player</string>
-    <string name="settings_player_default">Default player</string>
-    <string name="settings_player_built_in">Built-in</string>
-    <string name="settings_player_selected">&#10003; Selected</string>
     <string name="settings_section_language">Language</string>
-    <string name="settings_language_system">System default</string>
     <string name="settings_section_about">About</string>
-    <string name="settings_version">RealStream v%1$s</string>
-    <!-- Phrase exigée telle quelle par les conditions de l'API TMDB. -->
-    <string name="settings_tmdb_notice" translatable="false">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="settings_premium_until">Premium until %s</string>
+    <plurals name="settings_days_left">
+        <item quantity="one">%d day left</item>
+        <item quantity="other">%d days left</item>
+    </plurals>
+    <string name="settings_standard_account">Standard account</string>
+    <string name="settings_no_info">Information unavailable</string>
+    <string name="settings_logout">Log out</string>
+    <string name="settings_logging_out">Logging out&#8230;</string>
+    <string name="settings_logout_confirm_title">Log out?</string>
+    <string name="settings_logout_confirm_body">Your favorites and watch progress stay on this TV.</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_privacy">Your login is encrypted and never leaves this TV. RealStream collects no data.</string>
+    <string name="settings_open_with">Open videos with</string>
+    <string name="settings_player_built_in">Resume and next episode</string>
+    <string name="settings_player_external">Separate app, no resume</string>
+    <string name="settings_app_language">App language</string>
+    <string name="settings_language_system">TV language</string>
+    <string name="settings_version" translatable="false">RealStream %1$s</string>
+    <string name="settings_changelog">What’s new</string>
     <string name="settings_legal">Legal notices</string>
     <string name="settings_terms">Terms of use</string>
-    <string name="dialog_close">Close</string>
-    <string name="legal_title">Legal notices</string>
-    <string name="legal_content">LEGAL NOTICES — RealStream\nLast updated: May 2026\n\n{red}⚠ IMPORTANT NOTICE: RealStream is a neutral technical tool. The developer expressly and irrevocably disclaims all responsibility for any use of this application to access, stream, or reproduce copyrighted content without the prior authorisation of the rights holders. Any such use is the sole and exclusive responsibility of the user.{/red}\n\n1. PUBLISHER\nRealStream is an independent application developed for personal use. It is not affiliated with, endorsed by, or officially connected to Real-Debrid or any content provider.\n\n2. NATURE OF THE APPLICATION\nRealStream is a neutral technical client application that interfaces with the Real-Debrid API (real-debrid.com) using credentials provided exclusively by the user. The application:\n— does not host, store, index, or distribute any media content;\n— does not provide access to any content beyond what the user has independently added to their own Real-Debrid account;\n— does not circumvent any technological protection measure (TPM) within the meaning of Article 6 of Directive 2001/29/EC.\n\n3. INTELLECTUAL PROPERTY\nReal-Debrid® is a registered trademark of its respective owners. All media content accessible through this application is the exclusive property of its respective rights holders. RealStream claims no rights over such content.\n\nYou are solely and exclusively responsible for ensuring that your use of any content accessed through your Real-Debrid account complies with applicable copyright law, including the Belgian Act of 30 June 1994 on Copyright and Related Rights and Directive 2001/29/EC of the European Parliament and of the Council.\n\n{red}4. COMPLETE DISAVOWAL — ILLEGAL USE OF COPYRIGHTED CONTENT\nThe developer of RealStream formally, explicitly, and irrevocably disavows any connection with, and assumes absolutely no responsibility for, any use of this application to access, stream, download, reproduce, or distribute copyrighted works without the prior, written authorisation of the relevant rights holders.\n\nAny user who employs this application in violation of applicable copyright law:\n— acts exclusively under their own personal responsibility;\n— bears sole and entire liability for any civil, administrative, or criminal consequences resulting from such use under Belgian law (Act of 30 June 1994), European Union law (Directives 2001/29/EC and 2004/48/EC), or the law of their country of residence;\n— agrees to indemnify and hold harmless the developer of RealStream against any claim, lawsuit, fine, or damage arising from their unlawful conduct.\n\nThe developer has neither the technical means nor the legal obligation to monitor the nature of the content accessed by users.{/red}\n\n5. LIMITATION OF LIABILITY\nThe developer of RealStream shall not be held liable for:\n— the nature or legality of the content accessed by users through their Real-Debrid account;\n— any use of the application to access content in violation of copyright or any other intellectual property right;\n— any interruption, suspension, or modification of the Real-Debrid service;\n— any direct, indirect, incidental, or consequential damages arising from the use or inability to use this application.\n\n6. APPLICABLE LAW\nThese legal notices are governed by Belgian law. Any dispute shall fall under the exclusive jurisdiction of the courts of Belgium.\n\n7. CONTACT\nFor any questions, please refer to the project repository.</string>
-    <string name="terms_title">Terms of use</string>
-    <string name="terms_content">TERMS OF USE — RealStream\nLast updated: May 2026\n\n{red}⚠ WARNING: USE FOR LEGAL CONTENT ONLY. Any use of this application to access copyrighted content without the authorisation of the rights holders is strictly prohibited and constitutes a copyright infringement for which you bear sole and exclusive personal responsibility. The developer of RealStream assumes no liability whatsoever for such use.{/red}\n\nBy installing or using RealStream, you expressly agree to the following terms. If you do not accept these terms, please uninstall the application immediately.\n\n1. ELIGIBILITY AND ACCOUNT REQUIREMENT\nUse of this application requires a valid Real-Debrid subscription held in your name. You must be of legal age in your country of residence to use this application. Your authentication token is stored locally on your device only and is never transmitted to third parties by RealStream.\n\n2. PERMITTED USE — LEGAL CONTENT ONLY\nYou agree to use RealStream exclusively to access content for which you hold the necessary rights or authorisations, including:\n— content in the public domain;\n— content distributed under a free or open licence (Creative Commons, etc.);\n— content for which you hold a valid licence or have paid the appropriate rights.\n\nAny use of this application to access, stream, or reproduce copyrighted works without the authorisation of the rights holder constitutes an infringement of copyright under Article 1 of the Belgian Act of 30 June 1994 and may result in civil and/or criminal liability under Belgian and European Union law (Directive 2001/29/EC; Directive 2004/48/EC on the enforcement of intellectual property rights).\n\n{red}3. STRICTLY PROHIBITED USES\nThe following uses are strictly prohibited and constitute a material breach of these terms:\n— accessing, streaming, downloading, or reproducing any audiovisual work, film, series, music, software, game, or any other work protected by copyright, without holding a valid licence or the prior, express authorisation of the rights holder;\n— using this application as a tool to circumvent paid access to protected content;\n— any act of counterfeiting, piracy, or infringement of intellectual property rights, regardless of the jurisdiction in which such act is committed.\n\nThe developer of RealStream categorically condemns such uses and expressly disavows any association with them.{/red}\n\n{red}4. EXCLUSIVE USER LIABILITY AND INDEMNIFICATION\nRealStream acts solely as a neutral technical intermediary. You are exclusively and personally responsible for:\n— the legality of the content you access through your Real-Debrid account;\n— compliance with the laws of your country of residence regarding copyright, streaming, and downloading;\n— any civil, administrative, or criminal consequences arising from use of the application in violation of applicable law.\n\nYou expressly agree to indemnify, defend, and hold harmless the developer of RealStream from and against any claim, action, liability, loss, penalty, fine, or legal costs (including reasonable attorneys\' fees) arising directly or indirectly from your illegal use of copyrighted content through this application.\n\nThe developer assumes no liability of any kind for the consequences of your unlawful conduct, whether towards rights holders, regulatory authorities, or any third party.{/red}\n\n5. PRIVACY AND DATA\nRealStream collects no personal data. No information is transmitted to third parties by this application. Your Real-Debrid credentials are stored solely on your device using Android\'s secure storage mechanisms, in accordance with Regulation (EU) 2016/679 (GDPR).\n\n6. NO WARRANTY\nThis application is provided \"as is\", without any express or implied warranty. The developer does not guarantee uninterrupted availability, error-free operation, or compatibility with all devices or Android versions.\n\n7. REAL-DEBRID TERMS OF SERVICE\nUse of this application also implies acceptance of Real-Debrid\'s own Terms of Service, available at real-debrid.com. RealStream is not responsible for any changes to Real-Debrid\'s terms or API.\n\n8. MODIFICATIONS\nThese terms may be updated at any time. Continued use of the application following any update constitutes acceptance of the revised terms.\n\n9. GOVERNING LAW AND JURISDICTION\nThese terms are governed exclusively by Belgian law. Any dispute arising from the use of this application shall be submitted to the competent courts of Belgium.</string>
-    <string name="consent_title">Terms of Use &amp; Legal Notices</string>
-    <string name="consent_subtitle">Please read carefully before using RealStream</string>
-    <string name="consent_section_legal">Legal Notices</string>
-    <string name="consent_section_terms">Terms of Use</string>
-    <string name="consent_scroll_hint">↓ Scroll to the bottom to continue</string>
-    <string name="consent_checkbox">I have read and understood the legal notices and terms of use</string>
-    <string name="consent_button_countdown">Please wait (%ds)</string>
-    <string name="consent_button_accept">Accept &amp; Continue</string>
-    <string name="detail_loading">Loading&#8230;</string>
-    <string name="detail_no_video">This torrent contains no video files</string>
-    <string name="detail_back">Back</string>
-    <string name="detail_episodes">Episodes</string>
-    <string name="detail_watched">&#10003; Watched</string>
-    <string name="detail_in_progress">In progress</string>
-    <string name="detail_play">&#9658; Play</string>
-    <string name="detail_rewatch">&#9658; Rewatch</string>
-    <string name="detail_resume">&#9658; Resume %s</string>
-    <string name="detail_resume_episode">&#9658; Resume %1$s at %2$s</string>
-    <string name="detail_play_episode">&#9658; Play %s</string>
-    <string name="detail_rewatch_episode">&#9658; Rewatch %s</string>
-    <string name="detail_restart">Restart</string>
-    <string name="sort_date">Recent</string>
-    <string name="sort_name">A→Z</string>
-    <string name="sort_size">Size ↓</string>
-    <string name="settings_changelog">What\'s new</string>
-    <string name="changelog_title">What\'s new in RealStream</string>
-    <string name="changelog_content">v1.2\n\n• Posters and summaries in the app\'s language\n• Continue Watching row on the Android TV home screen\n• Player: OK pauses, left and right skip 10 seconds, down opens audio and subtitles\n• Playback stops when you leave the app and resumes where it stopped\n• Every episode opens the right file, and the next one is suggested\n• The Real-Debrid connection renews itself\n\nv1.1\n\n• Interface in 8 languages: français, English, Nederlands, español, italiano, Türkçe, русский, العربية\n• Security hardening and automated checks\n\nv1.0\n\n• Real-Debrid authentication\n• Built-in ExoPlayer with TV controls\n• Watch history and resume playback\n• Episode navigation\n• Favorites (long press)\n• Android TV Watch Next row sync\n• Deep link from Watch Next to video\n• Torrent search by name\n• Subtitles with language persistence\n• EN/FR multilingual support\n• External player: VLC / MX Player</string>
+    <string name="settings_tmdb_notice" translatable="false">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <!-- Première ouverture -->
+    <string name="first_launch_title">Before you start</string>
+    <string name="first_launch_what">RealStream plays the files in your Real-Debrid account. The app itself provides no movies or shows.</string>
+    <string name="first_launch_commitment">You agree to play only content you have the rights to.</string>
+    <string name="first_launch_scroll">Scroll to the bottom to accept</string>
+    <string name="first_launch_accept">Accept and continue</string>
+    <string name="legal_content">Last updated: May 2026\n\n{red}Important notice: RealStream is a neutral technical tool. The developer expressly and irrevocably disclaims all responsibility for any use of this application to access, stream, or reproduce copyrighted content without the prior authorisation of the rights holders. Any such use is the sole and exclusive responsibility of the user.{/red}\n\n1. Publisher\nRealStream is an independent application developed for personal use. It is not affiliated with, endorsed by, or officially connected to Real-Debrid or any content provider.\n\n2. Nature of the application\nRealStream is a neutral technical client application that interfaces with the Real-Debrid API (real-debrid.com) using credentials provided exclusively by the user. The application:\n— does not host, store, index, or distribute any media content;\n— does not provide access to any content beyond what the user has independently added to their own Real-Debrid account;\n— does not circumvent any technological protection measure (TPM) within the meaning of Article 6 of Directive 2001/29/EC.\n\n3. Intellectual property\nReal-Debrid® is a registered trademark of its respective owners. All media content accessible through this application is the exclusive property of its respective rights holders. RealStream claims no rights over such content.\n\nYou are solely and exclusively responsible for ensuring that your use of any content accessed through your Real-Debrid account complies with applicable copyright law, including the Belgian Act of 30 June 1994 on Copyright and Related Rights and Directive 2001/29/EC of the European Parliament and of the Council.\n\n{red}4. Complete disavowal — illegal use of copyrighted content\nThe developer of RealStream formally, explicitly, and irrevocably disavows any connection with, and assumes absolutely no responsibility for, any use of this application to access, stream, download, reproduce, or distribute copyrighted works without the prior, written authorisation of the relevant rights holders.\n\nAny user who employs this application in violation of applicable copyright law:\n— acts exclusively under their own personal responsibility;\n— bears sole and entire liability for any civil, administrative, or criminal consequences resulting from such use under Belgian law (Act of 30 June 1994), European Union law (Directives 2001/29/EC and 2004/48/EC), or the law of their country of residence;\n— agrees to indemnify and hold harmless the developer of RealStream against any claim, lawsuit, fine, or damage arising from their unlawful conduct.\n\nThe developer has neither the technical means nor the legal obligation to monitor the nature of the content accessed by users.{/red}\n\n5. Limitation of liability\nThe developer of RealStream shall not be held liable for:\n— the nature or legality of the content accessed by users through their Real-Debrid account;\n— any use of the application to access content in violation of copyright or any other intellectual property right;\n— any interruption, suspension, or modification of the Real-Debrid service;\n— any direct, indirect, incidental, or consequential damages arising from the use or inability to use this application.\n\n6. Applicable law\nThese legal notices are governed by Belgian law. Any dispute shall fall under the exclusive jurisdiction of the courts of Belgium.\n\n7. Contact\nFor any questions, please refer to the project repository.</string>
+    <string name="terms_content">Last updated: December 2026\n\n{red}Warning: use for legal content only. Any use of this application to access copyrighted content without the authorisation of the rights holders is strictly prohibited and constitutes a copyright infringement for which you bear sole and exclusive personal responsibility. The developer of RealStream assumes no liability whatsoever for such use.{/red}\n\nBy installing or using RealStream, you expressly agree to the following terms. If you do not accept these terms, please uninstall the application immediately.\n\n1. Eligibility and account requirement\nUse of this application requires a valid Real-Debrid subscription held in your name. You must be of legal age in your country of residence to use this application. Your authentication token is stored locally on your device only and is never transmitted to third parties by RealStream.\n\n2. Permitted use — legal content only\nYou agree to use RealStream exclusively to access content for which you hold the necessary rights or authorisations, including:\n— content in the public domain;\n— content distributed under a free or open licence (Creative Commons, etc.);\n— content for which you hold a valid licence or have paid the appropriate rights.\n\nAny use of this application to access, stream, or reproduce copyrighted works without the authorisation of the rights holder constitutes an infringement of copyright under Article 1 of the Belgian Act of 30 June 1994 and may result in civil and/or criminal liability under Belgian and European Union law (Directive 2001/29/EC; Directive 2004/48/EC on the enforcement of intellectual property rights).\n\n{red}3. Strictly prohibited uses\nThe following uses are strictly prohibited and constitute a material breach of these terms:\n— accessing, streaming, downloading, or reproducing any audiovisual work, film, series, music, software, game, or any other work protected by copyright, without holding a valid licence or the prior, express authorisation of the rights holder;\n— using this application as a tool to circumvent paid access to protected content;\n— any act of counterfeiting, piracy, or infringement of intellectual property rights, regardless of the jurisdiction in which such act is committed.\n\nThe developer of RealStream categorically condemns such uses and expressly disavows any association with them.{/red}\n\n{red}4. Exclusive user liability and indemnification\nRealStream acts solely as a neutral technical intermediary. You are exclusively and personally responsible for:\n— the legality of the content you access through your Real-Debrid account;\n— compliance with the laws of your country of residence regarding copyright, streaming, and downloading;\n— any civil, administrative, or criminal consequences arising from use of the application in violation of applicable law.\n\nYou expressly agree to indemnify, defend, and hold harmless the developer of RealStream from and against any claim, action, liability, loss, penalty, fine, or legal costs (including reasonable attorneys’ fees) arising directly or indirectly from your illegal use of copyrighted content through this application.\n\nThe developer assumes no liability of any kind for the consequences of your unlawful conduct, whether towards rights holders, regulatory authorities, or any third party.{/red}\n\n5. Privacy and data\nRealStream collects no personal data. To show posters, summaries and episode titles, the application sends The Movie Database (TMDB) the title and year read from the names of your files. TMDB also sees your IP address, like any website you visit, but neither your name nor your Real-Debrid account. Apart from TMDB and Real-Debrid, no information is transmitted to third parties by this application. Your Real-Debrid credentials are stored solely on your device using Android’s secure storage mechanisms, in accordance with Regulation (EU) 2016/679 (GDPR).\n\n6. No warranty\nThis application is provided \"as is\", without any express or implied warranty. The developer does not guarantee uninterrupted availability, error-free operation, or compatibility with all devices or Android versions.\n\n7. Real-debrid terms of service\nUse of this application also implies acceptance of Real-Debrid’s own Terms of Service, available at real-debrid.com. RealStream is not responsible for any changes to Real-Debrid’s terms or API.\n\n8. Modifications\nThese terms may be updated at any time. Continued use of the application following any update constitutes acceptance of the revised terms.\n\n9. Governing law and jurisdiction\nThese terms are governed exclusively by Belgian law. Any dispute arising from the use of this application shall be submitted to the competent courts of Belgium.</string>
+    <string name="changelog_content">v1.2\n\n• New interface: your movies and shows as posters, starting with what you were watching\n• One page per show, with all its seasons and episode names\n• Hold OK to play, start over or add to favorites without leaving the list\n• Posters and summaries in the app’s language\n• Continue Watching row on the Android TV home screen\n• Player: OK pauses, left and right skip 10 seconds, down goes to the buttons (episodes, audio, subtitles)\n• Playback stops when you leave the app and resumes where it stopped\n• Every episode opens the right file, and the next one starts by itself\n• The Real-Debrid connection renews itself\n\nv1.1\n\n• Interface in 8 languages: français, English, Nederlands, español, italiano, Türkçe, русский, العربية\n• Security hardening and automated checks\n\nv1.0\n\n• Real-Debrid authentication\n• Built-in ExoPlayer with TV controls\n• Watch history and resume playback\n• Episode navigation\n• Favorites (long press)\n• Android TV Watch Next row sync\n• Deep link from Watch Next to video\n• Torrent search by name\n• Subtitles with language persistence\n• EN/FR multilingual support\n• External player: VLC / MX Player</string>
 </resources>

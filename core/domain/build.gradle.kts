@@ -1,5 +1,6 @@
 plugins {
     id("java-library")
+    id("java-test-fixtures")
     alias(libs.plugins.kotlin.jvm)
 }
 
@@ -15,9 +16,10 @@ kotlin {
 }
 
 dependencies {
-    // paging-common est la partie JVM-pure de Paging 3 (pas d'Android)
-    implementation(libs.paging.common)
     implementation(libs.kotlinx.coroutines.core)
+
+    // Faux dépôts, partagés par les tests des autres modules
+    testFixturesImplementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockk)

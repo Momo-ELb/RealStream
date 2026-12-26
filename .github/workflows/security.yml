@@ -31,7 +31,7 @@ jobs:
       GITLEAKS_VERSION: 8.30.1
       GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Installer gitleaks (empreinte vérifiée)
@@ -51,16 +51,17 @@ jobs:
     permissions:
       contents: write # envoi du graphe de dépendances à GitHub (hors PR)
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '21'
           distribution: 'temurin'
       # L'envoi à GitHub échoue sans bloquer tant que « Dependency graph » est désactivé dans Settings › Code security ;
       # la vérification OSV n'en dépend pas.
       - name: Graphe des dépendances livrées
-        uses: gradle/actions/dependency-submission@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
+          cache-provider: basic
           dependency-graph: ${{ github.event_name == 'pull_request' && 'generate' || 'generate-and-submit' }}
           dependency-graph-continue-on-failure: true
           dependency-graph-include-configurations: '.*[rR]eleaseRuntimeClasspath'
@@ -69,7 +70,7 @@ jobs:
       - name: Revue des dépendances ajoutées (PR)
         if: github.event_name == 'pull_request'
         continue-on-error: true # exige « Dependency graph »
-        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: moderate
 
@@ -80,12 +81,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '21'
           distribution: 'temurin'
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic # le cache par défaut est propriétaire
       # Clé de debug : aucun secret de signature n'est lu ici. Vérifie aussi que R8 passe avant de poser un tag.
       - name: Compiler la release (R8)
         run: ./gradlew :app:assembleRelease --no-daemon

@@ -1,18 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Connexion -->
+    <string name="auth_loading">جارٍ طلب رمز من Real-Debrid</string>
+    <string name="auth_title">اربط حسابك في Real-Debrid</string>
+    <string name="auth_step_open">على هاتفك أو حاسوبك، افتح</string>
+    <string name="auth_step_code">أدخل هذا الرمز</string>
+    <string name="auth_waiting">في انتظار تأكيدك</string>
+    <string name="auth_minutes_left">الرمز صالح لمدة %d د أخرى</string>
+    <string name="auth_scan">أو امسح الرمز بهاتفك</string>
+    <string name="auth_qr_description">رمز QR الخاص بـ Real-Debrid</string>
+    <string name="auth_code_expired">لم يعد هذا الرمز صالحًا</string>
+    <string name="auth_code_expired_advice">اطلب رمزًا جديدًا، وسيظهر فورًا.</string>
+    <string name="auth_new_code">رمز جديد</string>
+    <!-- Quitter la connexion -->
     <string name="auth_cancel_title">إلغاء تسجيل الدخول؟</string>
-    <string name="auth_cancel_body">ستعود إلى الشاشة الرئيسية.</string>
+    <string name="auth_cancel_body">يمكنك تسجيل الدخول في المرة القادمة التي تفتح فيها RealStream.</string>
     <string name="auth_cancel_continue">متابعة</string>
     <string name="auth_cancel_quit">خروج</string>
-    <string name="auth_loading">جارٍ تسجيل الدخول…</string>
-    <string name="auth_connect_account">اربط حسابك</string>
-    <string name="auth_go_to">انتقل إلى:</string>
-    <string name="auth_activation_code">رمز التفعيل</string>
-    <string name="auth_waiting">في انتظار التأكيد…</string>
-    <string name="auth_quick_login">تسجيل دخول سريع</string>
-    <string name="auth_scan_phone">امسح الرمز بهاتفك</string>
-    <string name="auth_scan_opens_page">المسح يفتح الصفحة ويعرض رمزك</string>
-    <string name="auth_qr_description">رمز QR الخاص بـ Real-Debrid</string>
-    <string name="auth_retry">إعادة المحاولة</string>
-    <string name="auth_error_expired">انتهت صلاحية الرمز. حاول مرة أخرى.</string>
 </resources>

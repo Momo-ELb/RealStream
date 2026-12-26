@@ -29,13 +29,14 @@ ACCEPTED = {
 }
 
 # Quality gate sur tout le code : (mesure, opérateur d'échec, seuil, libellé). Aucune faille ni aucun bug ; pour le reste,
-# le niveau du 22/12/2026 sert de plancher : il peut s'améliorer (resserrer alors le seuil), pas se dégrader.
+# le niveau du 26/12/2026 (75 % de couverture, écrans compris) sert de plancher : il peut s'améliorer (resserrer alors le
+# seuil), pas se dégrader.
 GATE = [
     ("software_quality_security_issues", "GT", "0", "Failles de sécurité"),
     ("software_quality_reliability_issues", "GT", "0", "Bugs"),
     ("software_quality_blocker_issues", "GT", "0", "Problèmes bloquants"),
     ("software_quality_high_issues", "GT", "0", "Problèmes graves"),
-    ("coverage", "LT", "40", "Couverture de code (%)"),
+    ("coverage", "LT", "70", "Couverture de code (%)"),
     ("duplicated_lines_density", "GT", "3", "Code dupliqué (%)"),
 ]
 INFO = [

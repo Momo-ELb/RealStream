@@ -1,14 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_loading">Caricamento di «%s»…</string>
+    <!-- Attente et fin -->
+    <string name="player_loading">Apertura di «%s»</string>
+    <string name="player_up_next">A seguire</string>
+    <string name="player_starts_in">Inizia tra %d s</string>
+    <string name="player_play_now">Guarda ora</string>
+    <string name="player_stop_here">Fermati qui</string>
+    <!-- Commandes -->
+    <string name="player_ends_at">Finisce alle %s</string>
+    <string name="player_season_episode">Stagione %1$d, episodio %2$d</string>
+    <string name="player_episode">Episodio %d</string>
+    <string name="player_restart">Ricomincia</string>
+    <string name="player_previous">Precedente</string>
+    <string name="player_next">Successivo</string>
+    <string name="player_pause">Metti in pausa</string>
+    <string name="player_resume">Riprendi la riproduzione</string>
+    <string name="player_position">%1$s di %2$s</string>
+    <!-- Langues -->
     <string name="player_panel_audio">Audio</string>
     <string name="player_panel_subtitles">Sottotitoli</string>
-    <string name="player_audio_disable">Disattiva l\'audio</string>
-    <string name="player_subtitles_off">Disattivati</string>
-    <string name="player_close">Chiudi</string>
-    <string name="player_back_to_exit">Premi di nuovo Indietro per uscire dalla riproduzione</string>
-    <string name="player_restart">Ricomincia</string>
-    <string name="player_previous_episode">Episodio precedente</string>
-    <string name="player_next_episode">Episodio successivo</string>
+    <string name="player_audio_disable">Disattiva l’audio</string>
+    <string name="player_audio_off">Audio disattivato</string>
+    <string name="player_subtitles_off">Nessuno</string>
     <string name="player_track_number">Traccia %d</string>
+    <string name="player_mono">Mono</string>
+    <string name="player_stereo">Stereo</string>
 </resources>

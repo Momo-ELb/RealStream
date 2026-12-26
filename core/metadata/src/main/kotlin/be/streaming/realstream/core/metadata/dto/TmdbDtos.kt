@@ -60,7 +60,8 @@ data class TmdbEpisodeDto(
     @SerializedName("episode_number") val episodeNumber: Int,
     @SerializedName("name") val name: String?,
     @SerializedName("overview") val overview: String?,
-    @SerializedName("still_path") val stillPath: String?
+    @SerializedName("still_path") val stillPath: String?,
+    @SerializedName("runtime") val runtime: Int?
 )
 
 data class TmdbSeasonDetailsDto(

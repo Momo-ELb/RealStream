@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import be.streaming.realstream.core.data.local.RealStreamDatabase
 import be.streaming.realstream.core.data.local.entity.TorrentEntity
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -108,5 +109,18 @@ class TorrentDaoTest {
 
         val result = dao.getById("t1")
         assertEquals("https://link1,https://link2,https://link3", result!!.links)
+    }
+
+    @Test
+    fun `the library follows the table, the latest arrival first`() = runTest {
+        dao.insertAll(listOf(entity1, entity2))
+        assertEquals(listOf("t2", "t1"), dao.observeAll().first().map { it.id })
+    }
+
+    @Test
+    fun `what the last update did not rewrite is removed`() = runTest {
+        dao.insertAll(listOf(entity1.copy(cachedAt = 10), entity2.copy(cachedAt = 20)))
+        dao.deleteCachedBefore(20)
+        assertEquals(listOf("t2"), dao.observeAll().first().map { it.id })
     }
 }

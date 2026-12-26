@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "be.streaming.realstream.core.data"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         minSdk = 24
@@ -39,10 +39,8 @@ dependencies {
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
-    implementation(libs.room.paging)
     ksp(libs.room.compiler)
 
-    implementation(libs.paging.runtime)
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
 
@@ -57,7 +55,6 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.robolectric)
     testImplementation(libs.mockwebserver)
-    testImplementation(libs.paging.testing)
     testImplementation(libs.room.testing)
     testImplementation(libs.androidx.test.core)
 }

@@ -2,14 +2,13 @@ package be.streaming.realstream.core.data.integration
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.paging.testing.asSnapshot
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import be.streaming.realstream.core.data.local.RealStreamDatabase
 import be.streaming.realstream.core.data.repository.AuthRepositoryImpl
 import be.streaming.realstream.core.data.repository.StreamRepositoryImpl
 import be.streaming.realstream.core.data.repository.TorrentRepositoryImpl
-import be.streaming.realstream.core.domain.model.TorrentSort
+import be.streaming.realstream.core.domain.model.TorrentStatus
 import be.streaming.realstream.core.domain.model.UserMessage
 import be.streaming.realstream.core.domain.model.toUserMessage
 import be.streaming.realstream.core.network.api.RealDebridApiService
@@ -27,7 +26,6 @@ import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -39,7 +37,6 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
-import kotlin.random.Random
 
 /**
  * Intégration de la couche données : vrai client HTTP (OkHttp, AuthInterceptor, Retrofit, Gson), vraie base Room et
@@ -95,9 +92,10 @@ class RealDebridStackTest {
 
     private fun json(body: String, code: Int = 200) = MockResponse().setResponseCode(code).setBody(body)
 
-    private fun torrentJson(id: Int, filename: String = "Film.$id.mkv") =
-        """{"id":"T$id","hash":"h$id","filename":"$filename","bytes":$id,"status":"downloaded","progress":100,
-            "seeders":0,"speed":0,"added":"2026-01-01","links":["https://rd/$id"]}"""
+    /** Le plus petit numéro est le plus récent, comme dans la liste de Real-Debrid. */
+    private fun torrentJson(id: Int, filename: String = "Film.$id.mkv", status: String = "downloaded") =
+        """{"id":"T$id","hash":"h$id","filename":"$filename","bytes":$id,"status":"$status","progress":64,
+            "seeders":0,"speed":0,"added":"%06d","links":["https://rd/$id"]}""".format(100_000 - id)
 
     /** Sert [all] comme Real-Debrid : `page` commence à 1, 204 sans corps après la dernière page. */
     private fun serveTorrents(all: List<String>) {
@@ -109,8 +107,12 @@ class RealDebridStackTest {
         }
     }
 
-    private suspend fun allTorrentIds() =
-        torrents.getTorrents(TorrentSort.DATE_DESC).asSnapshot { appendScrollWhile { true } }.map { it.id }
+    private suspend fun library() = torrents.observeTorrents().first().map { it.id }
+
+    private suspend fun refreshedLibrary(): List<String> {
+        torrents.refresh().getOrThrow()
+        return library()
+    }
 
     // ── Connexion ─────────────────────────────────────────────────────────────────────────────
 
@@ -218,41 +220,60 @@ class RealDebridStackTest {
     // ── Liste des torrents ────────────────────────────────────────────────────────────────────
 
     @Test
-    fun `every page is loaded once, in order`() = runTest {
-        serveTorrents((1..320).map { torrentJson(it) })
-        assertEquals((1..320).map { "T$it" }, allTorrentIds())
+    fun `the whole library is loaded, the latest arrival first`() = runTest {
+        serveTorrents((1..620).map { torrentJson(it) })
+        assertEquals((1..620).map { "T$it" }, refreshedLibrary())
     }
 
     @Test
-    fun `a non video file in a full page does not hide the next pages`() = runTest {
-        serveTorrents((1..320).map { if (it == 10) torrentJson(it, "Notice.pdf") else torrentJson(it) })
-        assertEquals((1..320).filter { it != 10 }.map { "T$it" }, allTorrentIds())
-    }
-
-    /** Triées une à une, les pages donnaient « A…Z » puis de nouveau « A…Z ». */
-    @Test
-    fun `sorting applies to the whole list, not page by page`() = runTest {
-        val shuffled = (1..1_200).shuffled(Random(7))
-        serveTorrents(shuffled.map { torrentJson(it, "Film.%04d.mkv".format(it)) })
-        suspend fun sorted(sort: TorrentSort) = torrents.getTorrents(sort).asSnapshot().map { it.id }
-
-        assertEquals((1..1_200).map { "T$it" }, sorted(TorrentSort.NAME_ASC))
-        assertEquals((1_200 downTo 1).map { "T$it" }, sorted(TorrentSort.SIZE_DESC))
+    fun `other files and stuck torrents are left out, what is on its way is kept`() = runTest {
+        serveTorrents(
+            listOf(
+                torrentJson(1), torrentJson(2, "Notice.pdf"), torrentJson(3, status = "downloading"), torrentJson(4, status = "dead"),
+                torrentJson(5, status = "waiting_files_selection"), torrentJson(6, status = "un_nouvel_etat")
+            )
+        )
+        assertEquals(listOf("T1", "T3"), refreshedLibrary())
+        val onItsWay = torrents.observeTorrents().first().last()
+        assertEquals(TorrentStatus.DOWNLOADING to 64, onItsWay.status to onItsWay.progress)
     }
 
     @Test
-    fun `an account without torrents gives an empty list`() = runTest {
+    fun `what was deleted from the account disappears`() = runTest {
+        serveTorrents(listOf(torrentJson(1), torrentJson(2)))
+        refreshedLibrary()
+        Thread.sleep(5) // deux mises à jour ne commencent jamais à la même milliseconde
+        serveTorrents(listOf(torrentJson(2), torrentJson(3)))
+        assertEquals(listOf("T2", "T3"), refreshedLibrary())
+
+        Thread.sleep(5)
         serveTorrents(emptyList())
-        assertEquals(emptyList<String>(), allTorrentIds())
+        assertEquals("Compte vidé", emptyList<String>(), refreshedLibrary())
+    }
+
+    /** Hors ligne, l'app s'ouvre sur la dernière bibliothèque connue. */
+    @Test
+    fun `a failed update keeps the library`() = runTest {
+        serveTorrents(listOf(torrentJson(1)))
+        refreshedLibrary()
+        routes["/rest/1.0/torrents"] = { json("oops", 503) }
+        assertEquals(UserMessage.SERVICE_UNAVAILABLE, torrents.refresh().exceptionOrNull()?.toUserMessage())
+        assertEquals(listOf("T1"), library())
     }
 
     @Test
-    fun `loaded torrents are cached in the database with their links`() = runTest {
+    fun `nothing of the library is left after a logout`() = runTest {
         serveTorrents(listOf(torrentJson(1)))
-        allTorrentIds()
-        val cached = db.torrentDao().getById("T1")
-        assertNotNull(cached)
-        assertEquals("https://rd/1", cached!!.links)
+        refreshedLibrary()
+        torrents.forget()
+        assertEquals(emptyList<String>(), library())
+    }
+
+    @Test
+    fun `links are kept with the library`() = runTest {
+        serveTorrents(listOf(torrentJson(1)))
+        refreshedLibrary()
+        assertEquals(listOf("https://rd/1"), torrents.observeTorrents().first().single().links)
     }
 
     // ── Pannes ────────────────────────────────────────────────────────────────────────────────
@@ -278,8 +299,7 @@ class RealDebridStackTest {
     @Test
     fun `a refused torrent list says why`() = runTest {
         routes["/rest/1.0/torrents"] = { json("""{"error":"permission_denied","error_code":9}""", 403) }
-        val error = runCatching { torrents.getTorrents(TorrentSort.DATE_DESC).asSnapshot() }.exceptionOrNull()
-        assertEquals(UserMessage.ACCESS_DENIED, error?.toUserMessage())
+        assertEquals(UserMessage.ACCESS_DENIED, torrents.refresh().exceptionOrNull()?.toUserMessage())
     }
 
     @Test

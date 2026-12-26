@@ -25,7 +25,7 @@ val hasReleaseKey = releaseStoreFile != null && !releaseStorePassword.isNullOrBl
 
 android {
     namespace = "be.streaming.realstream"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "be.streaming.realstream"
@@ -99,7 +99,6 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.androidx.tv.material)
 
     implementation(libs.hilt.android)
     implementation(libs.hilt.navigation.compose)
@@ -109,10 +108,11 @@ dependencies {
     implementation(libs.security.crypto)
 
     // Conscrypt standalone : CA store embarqué à jour pour Android TV anciens firmwares
-    implementation("org.conscrypt:conscrypt-android:2.5.2")
+    implementation("org.conscrypt:conscrypt-android:2.10.0")
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 
+    testImplementation(testFixtures(project(":core:domain")))
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -123,7 +123,6 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
-    testImplementation(libs.paging.common)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 

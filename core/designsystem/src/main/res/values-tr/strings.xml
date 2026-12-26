@@ -2,16 +2,23 @@
 <resources>
     <string name="error_retry">Tekrar deneyin</string>
     <string name="error_back">Geri</string>
-    <string name="message_offline">İnternet bağlantısı yok. Ağınızı kontrol edin.</string>
-    <string name="message_timeout">Bağlantı zaman aşımına uğradı. Birazdan tekrar deneyin.</string>
-    <string name="message_session_expired">Oturumunuzun süresi doldu. Yeniden giriş yapın.</string>
-    <string name="message_access_denied">Erişim reddedildi. Real-Debrid aboneliğinizi kontrol edin.</string>
-    <string name="message_not_found">Bu içerik bulunamadı.</string>
-    <string name="message_too_many_requests">Çok fazla istek. Bir dakika bekleyip tekrar deneyin.</string>
-    <string name="message_service_unavailable">Hizmet geçici olarak kullanılamıyor. Tekrar deneyin.</string>
-    <string name="message_unexpected">Beklenmeyen bir hata oluştu.</string>
-    <string name="message_video_unsupported">Bu cihaz bu dosyayı oynatamıyor.</string>
-    <string name="message_video_offline">Video yüklenemiyor. Bağlantınızı kontrol edin.</string>
-    <string name="message_video_unreachable">Bu dosya açılamıyor.</string>
-    <string name="message_playback_failed">Oynatma sırasında bir hata oluştu.</string>
+    <string name="message_offline">İnternet bağlantısı yok</string>
+    <string name="message_offline_advice">Ağınızı kontrol edin.</string>
+    <string name="message_timeout">Bağlantı zaman aşımına uğradı</string>
+    <string name="message_timeout_advice">Birazdan tekrar deneyin.</string>
+    <string name="message_session_expired">Oturumunuzun süresi doldu</string>
+    <string name="message_session_expired_advice">Yeniden giriş yapın.</string>
+    <string name="message_access_denied">Erişim reddedildi</string>
+    <string name="message_access_denied_advice">Real-Debrid aboneliğinizi kontrol edin.</string>
+    <string name="message_not_found">Bu içerik bulunamadı</string>
+    <string name="message_too_many_requests">Çok fazla istek</string>
+    <string name="message_too_many_requests_advice">Bir dakika bekleyip tekrar deneyin.</string>
+    <string name="message_service_unavailable">Real-Debrid yanıt vermiyor</string>
+    <string name="message_service_unavailable_advice">Televizyonunuz internete bağlı. Hizmet bakımda olabilir: birkaç dakika sonra tekrar deneyin.</string>
+    <string name="message_unexpected">Beklenmeyen bir hata oluştu</string>
+    <string name="message_video_unsupported">Bu cihaz bu dosyayı oynatamıyor</string>
+    <string name="message_video_offline">Video yüklenemiyor</string>
+    <string name="message_video_offline_advice">Bağlantınızı kontrol edin.</string>
+    <string name="message_video_unreachable">Bu dosya açılamıyor</string>
+    <string name="message_playback_failed">Oynatma sırasında bir hata oluştu</string>
 </resources>

@@ -7,6 +7,9 @@ package be.streaming.realstream.feature.torrents
  * traduisent pas, et doivent correspondre aux dossiers `values-xx/` et à `xml/locales_config.xml`.
  */
 object AppLanguages {
+    /** Suivre la langue du téléviseur. */
+    const val SYSTEM = "system"
+
     data class Language(val code: String, val endonym: String)
 
     val supported: List<Language> = listOf(

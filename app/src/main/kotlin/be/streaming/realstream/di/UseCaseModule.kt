@@ -6,10 +6,11 @@ import be.streaming.realstream.core.domain.repository.TorrentRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 import be.streaming.realstream.core.domain.usecase.DeleteWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.GetDeviceCodeUseCase
+import be.streaming.realstream.core.domain.usecase.GetLibraryUseCase
 import be.streaming.realstream.core.domain.usecase.GetStreamUrlUseCase
-import be.streaming.realstream.core.domain.usecase.GetTorrentInfoUseCase
-import be.streaming.realstream.core.domain.usecase.GetTorrentsUseCase
+import be.streaming.realstream.core.domain.usecase.GetVideosUseCase
 import be.streaming.realstream.core.domain.usecase.GetWatchProgressUseCase
+import be.streaming.realstream.core.domain.usecase.LogoutUseCase
 import be.streaming.realstream.core.domain.usecase.PollAuthTokenUseCase
 import be.streaming.realstream.core.domain.usecase.SaveWatchProgressUseCase
 import dagger.Module
@@ -22,12 +23,16 @@ import dagger.hilt.components.SingletonComponent
 object UseCaseModule {
 
     @Provides
-    fun provideGetTorrentsUseCase(repository: TorrentRepository) =
-        GetTorrentsUseCase(repository)
+    fun provideGetLibraryUseCase(repository: TorrentRepository) =
+        GetLibraryUseCase(repository)
 
     @Provides
-    fun provideGetTorrentInfoUseCase(repository: TorrentRepository) =
-        GetTorrentInfoUseCase(repository)
+    fun provideGetVideosUseCase(repository: TorrentRepository) =
+        GetVideosUseCase(repository)
+
+    @Provides
+    fun provideLogoutUseCase(auth: AuthRepository, torrents: TorrentRepository, history: WatchHistoryRepository) =
+        LogoutUseCase(auth, torrents, history)
 
     @Provides
     fun provideGetStreamUrlUseCase(repository: StreamRepository) =

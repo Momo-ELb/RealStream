@@ -1,21 +1,14 @@
 package be.streaming.realstream.e2e
 
 import android.view.KeyEvent
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isFocused
-import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import be.streaming.realstream.e2e.FakeRealDebrid.Companion.MOVIE
+import be.streaming.realstream.e2e.FakeRealDebrid.Companion.SERIES
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -26,60 +19,49 @@ import java.io.File
 /**
  * Parcours de bout en bout sur l'émulateur Android TV, hors lecture ([PlayerE2ETest]).
  *
- * 1. Premier lancement : écran des CGU → défilement, délai, case à cocher → écran de connexion avec le
- *    code d'activation renvoyé par l'API.
- * 2. Déjà connecté : l'accueil liste les torrents, la fiche détail montre le bouton Lire / les épisodes, et chaque
- *    épisode ouvre son propre lien.
- * 3. Réglages : compte affiché, les 8 langues proposées, le passage en néerlandais recharge l'interface.
+ * 1. Première ouverture : les textes légaux se lisent jusqu'en bas avant d'accepter, puis vient la connexion, avec le code
+ *    d'activation renvoyé par l'API.
+ * 2. Déjà connecté : l'accueil range les titres, la fiche d'un film se lit, chaque épisode ouvre son propre lien.
+ * 3. Paramètres : compte affiché, les 8 langues proposées, le passage en néerlandais recharge l'interface.
  * 4. Arabe : l'interface est en miroir (RTL) et traduite.
  * 5. Connexion complète : jeton chiffré sur le disque, effacé à la déconnexion. Jeton expiré : renouvelé sans rien
  *    montrer ; accès révoqué : retour à la connexion.
- * 6. Télécommande seule : de l'accueil à la fiche d'un film, puis Retour.
+ * 6. Télécommande : de l'accueil à la fiche d'un film, puis Retour ; OK maintenu ajoute aux favoris, qui restent.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class RealStreamE2ETest : E2ETest() {
 
     @Test
-    fun firstLaunch_consentThenActivationCodeFromApi() {
+    fun firstLaunch_readTermsThenActivationCodeFromApi() {
         launch()
-        waitForText("Terms of Use & Legal Notices")
-        // Tant qu'on n'a pas défilé jusqu'en bas, le bouton affiche l'invite de défilement
-        // (texte présent deux fois : l'indication sous le texte et le libellé du bouton)
-        compose.onAllNodesWithText("Scroll to the bottom to continue", substring = true).onFirst().assertIsDisplayed()
-
-        // Défiler jusqu'en bas des textes légaux (action sémantique de la zone défilante)
-        compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1_000_000f) }
-        compose.onNode(isToggleable()).performClick()
-        // Compte à rebours de 5 s une fois en bas, puis le bouton devient « Accept & Continue »
-        waitForText("Accept & Continue", timeoutMs = 25_000)
-        compose.onNodeWithText("Accept & Continue").performClick()
+        waitFor("Before you start")
+        waitFor("Scroll to the bottom to accept")
+        pressUntilFocused(KeyEvent.KEYCODE_DPAD_DOWN, "Accept and continue")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
 
         // Écran de connexion : le code d'activation vient du faux Real-Debrid
-        waitForText(FakeRealDebrid.USER_CODE)
-        compose.onNodeWithText("Connect your account").assertIsDisplayed()
+        waitFor("ABCD 1234")
+        compose.onNodeWithText("Connect your Real-Debrid account").assertIsDisplayed()
     }
 
+    /** Le premier fichier du torrent n'est pas sélectionné : chaque épisode doit quand même ouvrir son propre lien. */
     @Test
-    fun loggedIn_homeListsTorrentsAndOpensDetail() {
+    fun loggedIn_libraryThenDetailsAndEpisodes() {
         acceptedTerms(); loggedIn()
         launch()
 
-        waitForText(FakeRealDebrid.USERNAME, substring = true)
-        waitForText(FakeRealDebrid.MOVIE_FILENAME)
-        compose.onNodeWithText(FakeRealDebrid.SERIES_FILENAME).assertIsDisplayed()
+        waitFor(MOVIE)
+        choose(MOVIE)
+        waitFor("Play")
+        press(KeyEvent.KEYCODE_BACK)
 
-        // Film : un seul fichier vidéo → bouton Lire
-        compose.onNodeWithText(FakeRealDebrid.MOVIE_FILENAME).performClick()
-        waitForText("Play", substring = true)
-        compose.onNodeWithText("Back").assertIsDisplayed()
-        compose.onNodeWithText("Back").performClick()
-
-        // Série : deux fichiers → section Épisodes
-        waitForText(FakeRealDebrid.SERIES_FILENAME)
-        compose.onNodeWithText(FakeRealDebrid.SERIES_FILENAME).performClick()
-        waitForText("Episodes")
-        compose.onNodeWithText(FakeRealDebrid.EPISODE_2).assertIsDisplayed()
+        waitFor(SERIES)
+        choose(SERIES)
+        waitFor("Season 1")
+        choose("Episode 2")
+        compose.waitUntil(15_000) { fake.requestedLinks.isNotEmpty() }
+        assertEquals(listOf(FakeRealDebrid.EPISODE_2_LINK), fake.requestedLinks)
     }
 
     /** Un titre connu de TMDB remplace le nom du fichier sur l'accueil et sur la fiche. */
@@ -89,24 +71,11 @@ class RealStreamE2ETest : E2ETest() {
         tmdb.movies["Big Buck Bunny"] = BUNNY
         launch()
 
-        waitForText("The Big Rabbit")
-        compose.onNodeWithText("The Big Rabbit").performClick()
-        waitForText("A peaceful rabbit settles scores.")
+        waitFor("The Big Rabbit")
+        choose("The Big Rabbit")
+        waitFor("Play")
+        waitFor("A peaceful rabbit settles scores.")
         compose.onNodeWithText("The Big Rabbit").assertIsDisplayed()
-    }
-
-    /** Le premier fichier du torrent n'est pas sélectionné : chaque épisode doit quand même ouvrir son propre lien. */
-    @Test
-    fun episode_opensItsOwnLink() {
-        acceptedTerms(); loggedIn()
-        launch()
-        waitForText(FakeRealDebrid.SERIES_FILENAME)
-        compose.onNodeWithText(FakeRealDebrid.SERIES_FILENAME).performClick()
-        waitForText("Episodes")
-
-        compose.onNodeWithText(FakeRealDebrid.EPISODE_2).performClick()
-        compose.waitUntil(15_000) { fake.requestedLinks.isNotEmpty() }
-        assertEquals(listOf(FakeRealDebrid.EPISODE_2_LINK), fake.requestedLinks)
     }
 
     @Test
@@ -114,23 +83,26 @@ class RealStreamE2ETest : E2ETest() {
         acceptedTerms(); loggedIn()
         tmdb.movies["Big Buck Bunny"] = BUNNY
         launch()
-        waitForText(FakeRealDebrid.USERNAME, substring = true)
-        waitForText("The Big Rabbit")
+        waitFor("The Big Rabbit")
 
-        compose.onNodeWithContentDescription("Settings").performClick()
-        waitForText("Connected account")
-        compose.onNodeWithText(FakeRealDebrid.USERNAME).assertIsDisplayed()
-
+        choose("Settings")
+        waitFor(FakeRealDebrid.USERNAME)
+        pressUntilFocused(KeyEvent.KEYCODE_DPAD_DOWN, "Language")
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        waitUntilFocused("TV language") // le choix en cours
         val endonyms = listOf("Français", "English", "Nederlands", "Español", "Italiano", "Türkçe", "Русский", "العربية")
-        endonyms.forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+        endonyms.forEach { compose.onNodeWithText(it).assertIsDisplayed() }
 
-        compose.onNodeWithText("Nederlands").performClick()
-        // L'activité est recréée dans la langue choisie
-        waitForText("Instellingen")
-        compose.onNodeWithText("Systeemtaal").performScrollTo().assertIsDisplayed()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        waitUntilFocused("Nederlands")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        // L'activité est recréée dans la langue choisie, au même endroit
+        waitFor("Instellingen")
+        waitUntilFocused("Nederlands")
         // Les titres déjà affichés suivent aussi
         press(KeyEvent.KEYCODE_BACK)
-        waitForText("Het Grote Konijn")
+        waitFor("Het Grote Konijn")
     }
 
     @Test
@@ -138,9 +110,8 @@ class RealStreamE2ETest : E2ETest() {
         acceptedTerms(); loggedIn(); language("ar")
         launch()
 
-        waitForText("تورنتاتي")
-        // Le nœud du titre arabe est mis en page de droite à gauche
-        val direction = compose.onAllNodesWithText("تورنتاتي").onFirst().fetchSemanticsNode().layoutInfo.layoutDirection
+        waitFor("الرئيسية")
+        val direction = compose.onAllNodesWithText("الرئيسية").onFirst().fetchSemanticsNode().layoutInfo.layoutDirection
         assertEquals(LayoutDirection.Rtl, direction)
     }
 
@@ -150,7 +121,7 @@ class RealStreamE2ETest : E2ETest() {
         acceptedTerms()
         fake.pendingAuthorization = false
         launch()
-        waitForText(FakeRealDebrid.USERNAME, substring = true, timeoutMs = 30_000)
+        waitFor(MOVIE, timeoutMs = 30_000)
 
         assertEquals("e2e-token", securePrefs.getString("access_token", null))
         val stored = listOf("shared_prefs", "databases", "files", "cache")
@@ -162,22 +133,22 @@ class RealStreamE2ETest : E2ETest() {
             assertEquals("« $secret » est en clair dans $leaks", emptyList<File>(), leaks)
         }
 
-        compose.onNodeWithContentDescription("Settings").performClick()
-        waitForText("Log out")
-        compose.onNodeWithText("Log out").performClick()
-        waitForText("Confirm")
-        compose.onNodeWithText("Confirm").performClick()
-        waitForText(FakeRealDebrid.USER_CODE)
+        choose("Settings")
+        waitFor("Log out")
+        choose("Log out")
+        waitFor("Log out?")
+        choose("Log out")
+        waitFor("ABCD 1234")
         assertEquals(emptySet<String>(), securePrefs.all.keys)
     }
 
-    /** Jeton expiré : l'app en demande un nouveau, l'utilisateur ne voit que sa liste. */
+    /** Jeton expiré : l'app en demande un nouveau, l'utilisateur ne voit que sa bibliothèque. */
     @Test
     fun expiredToken_isRenewedSilently() {
         acceptedTerms(); loggedIn()
         fake.validToken = FakeRealDebrid.RENEWED_TOKEN
         launch()
-        waitForText(FakeRealDebrid.MOVIE_FILENAME)
+        waitFor(MOVIE)
         assertEquals(FakeRealDebrid.RENEWED_TOKEN, securePrefs.getString("access_token", null))
     }
 
@@ -188,7 +159,7 @@ class RealStreamE2ETest : E2ETest() {
         fake.validToken = "aucun"
         fake.refreshRefused = true
         launch()
-        waitForText(FakeRealDebrid.USER_CODE)
+        waitFor("ABCD 1234")
         assertEquals(emptySet<String>(), securePrefs.all.keys)
     }
 
@@ -197,22 +168,39 @@ class RealStreamE2ETest : E2ETest() {
     fun remoteOnly_homeToDetailAndBack() {
         acceptedTerms(); loggedIn()
         launch()
-        waitForText(FakeRealDebrid.MOVIE_FILENAME)
-
-        val movieFocused = hasText(FakeRealDebrid.MOVIE_FILENAME) and isFocused()
-        var presses = 0
-        while (compose.onAllNodes(movieFocused).fetchSemanticsNodes().isEmpty()) {
-            check(presses < 20) { "La carte du film n'est jamais atteinte à la télécommande" }
-            // Descendre jusqu'aux cartes, puis revenir vers la première
-            press(if (presses < 6) KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_LEFT)
-            presses++
-        }
+        waitFor(MOVIE)
+        waitUntilFocused(SERIES) // le dernier ajouté
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        waitUntilFocused(MOVIE)
         press(KeyEvent.KEYCODE_DPAD_CENTER)
-        waitForText("Play", substring = true)
+        waitUntilFocused("Play")
         press(KeyEvent.KEYCODE_BACK)
-        waitForText(FakeRealDebrid.SERIES_FILENAME)
         // Le focus revient sur le film qu'on vient de quitter
-        compose.waitUntil(5_000) { compose.onAllNodes(movieFocused).fetchSemanticsNodes().isNotEmpty() }
+        waitUntilFocused(MOVIE)
+    }
+
+    @Test
+    fun holdingOk_addsToFavorites_whichStay() {
+        acceptedTerms(); loggedIn()
+        launch()
+        waitFor(MOVIE)
+        waitUntilFocused(SERIES)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        holdOk()
+        // La touche encore enfoncée n'a rien choisi dans le menu qui vient de s'ouvrir
+        waitUntilFocused("Play")
+        assertEquals(emptyList<String>(), fake.requestedLinks)
+        pressUntilFocused(KeyEvent.KEYCODE_DPAD_DOWN, "Add to favorites")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitUntilFocused(MOVIE)
+
+        scenario?.close()
+        launch()
+        waitFor(MOVIE)
+        choose("Favorites")
+        waitFor("Sort by")
+        assertTrue(isShown(MOVIE))
+        assertEquals("Un autre titre est dans les favoris", false, isShown(SERIES))
     }
 
     private companion object {

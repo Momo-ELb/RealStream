@@ -1,14 +1,19 @@
 package be.streaming.realstream.core.domain.repository
 
-import androidx.paging.PagingData
 import be.streaming.realstream.core.domain.model.Torrent
-import be.streaming.realstream.core.domain.model.TorrentSort
 import kotlinx.coroutines.flow.Flow
 
 interface TorrentRepository {
-    fun getTorrents(sort: TorrentSort = TorrentSort.DATE_DESC): Flow<PagingData<Torrent>>
+
+    /** Vidéos du compte gardées sur l'appareil ; émet à chaque changement. Vide tant que [refresh] n'a rien reçu. */
+    fun observeTorrents(): Flow<List<Torrent>>
+
+    /** Redemande toute la liste à Real-Debrid, et oublie ce qui n'y est plus. */
+    suspend fun refresh(): Result<Unit>
+
+    /** Oublie la liste gardée sur l'appareil : elle est propre au compte. */
+    suspend fun forget()
+
+    /** Un torrent avec ses fichiers, que la liste ne donne pas. */
     suspend fun getTorrentInfo(id: String): Result<Torrent>
-    suspend fun deleteTorrent(id: String): Result<Unit>
-    suspend fun getUserInfo(): Result<Triple<String, String, String>>
-    suspend fun checkDownloads(): Result<Int>
 }

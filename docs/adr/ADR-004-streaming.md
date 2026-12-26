@@ -33,45 +33,28 @@ ExoPlayer.prepare() → play()
 | HLS (.m3u8) | `media3-exoplayer-hls` | Pour les streams adaptatifs |
 | DASH (.mpd) | `media3-exoplayer-dash` | Pour la qualité adaptative |
 
-## États du Player
+## États du lecteur
 
-```kotlin
-sealed class PlayerUiState {
-    object Idle : PlayerUiState()
-    data class Loading(val title: String) : PlayerUiState()
-    data class Ready(
-        val title: String,
-        val durationMs: Long,
-        val isPlaying: Boolean,
-        val audioTracks: List<TrackInfo>,
-        val subtitleTracks: List<TrackInfo>
-    ) : PlayerUiState()
-    data class Error(val message: String, val canRetry: Boolean) : PlayerUiState()
-    object Ended : PlayerUiState()
-}
-```
+`PlayerUiState` : `Loading`, `Ready(streamUrl, resumeAtMs)`, `Error(message)`, `UpNext` (la vidéo est finie, la suivante est
+annoncée) et `Ended`. Ce qui s'affiche à côté (titre, épisodes voisins) est dans `nowPlaying` et arrive quand il peut : la
+lecture n'attend pas TMDB.
 
 ## Reprise de lecture
 
-- La position est sauvegardée en Room (`WatchHistoryEntity`) à chaque pause ou toutes les 10 secondes
-- Au lancement, si `WatchHistoryEntity.positionMs > 0` et `< durationMs - 60000`, proposer "Reprendre depuis HH:MM"
-- Auto-save via `PlayerListener.onEvents()` dans le ViewModel
+La position est enregistrée dans Room toutes les 10 s pendant la lecture, en quittant le lecteur et en quittant l'app. Une
+vidéo est « commencée » après 2 minutes ou 3 %, et vue à 95 %. Elle repart alors du début.
 
-## Contrôles TV (D-pad)
+## Télécommande
 
-Pendant la lecture, commandes masquées (`TvPlayerView`) :
+`PlayerView` n'affiche que l'image et les sous-titres ; les commandes sont en Compose (`PlayerControls`), et chaque touche
+passe par `remoteAction()`. Le rôle des touches est dans `docs/design/wireframes.md`.
 
-| Touche | Action |
-|---|---|
-| OK / DPAD_CENTER | Play / Pause |
-| DPAD_RIGHT | Avance rapide +10s |
-| DPAD_LEFT | Retour rapide -10s |
-| DPAD_UP | Afficher overlay info |
-| DPAD_DOWN | Afficher sélecteur pistes |
-| BACK | Stop + retour détail |
+Un déplacement ne charge la vidéo que 0,7 s après le dernier appui, ou tout de suite avec OK : dix appuis font un seul saut.
 
-Une fois les commandes affichées, les flèches vont d'un bouton à l'autre. La barre de progression garde ←, → et OK :
-le film se déplace 1 s après le dernier appui, ou tout de suite avec OK. Touche gardée enfoncée : 30 s par répétition.
+## Épisode suivant
+
+À la fin d'une vidéo, la suivante est annoncée et démarre après 10 s. « Arrêter ici » ramène à la fiche. Rien ne démarre si
+l'app est passée en arrière-plan.
 
 ## Quitter l'app pendant la lecture
 

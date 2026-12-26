@@ -2,7 +2,8 @@
 """Contrôle de sécurité de l'APK de release, tel qu'il est distribué (après R8 et fusion des manifestes).
 
 Échoue si l'APK est débogable, demande une permission ou ouvre un composant hors liste, contient une clé ou un
-keystore, garde les logs de debug, ou n'a pas une signature v2 au moins.
+keystore, garde les logs de debug, embarque une bibliothèque native qui n'est pas alignée sur 16 Ko, ou n'a pas une
+signature v2 au moins.
 
 Avec --publication, échoue aussi si l'APK n'est pas signé avec la clé permanente de RealStream : Android refuserait
 d'installer la version suivante par-dessus.
@@ -12,6 +13,7 @@ Usage : python3 .github/scripts/apk_audit.py app/build/outputs/apk/release/app-r
 import glob
 import os
 import re
+import struct
 import subprocess
 import sys
 import zipfile
@@ -38,7 +40,11 @@ SECRETS = {
     "clé AWS": rb"AKIA[0-9A-Z]{16}",
 }
 FORBIDDEN_FILES = re.compile(r"\.(jks|keystore|p12|pfx|pem|env)$|(^|/)(local|keystore)\.properties$", re.I)
-DEBUG_LOGS = ("Compte connecté", "Polling démarré", "cache MISS")
+# Extraits de messages Log.d : R8 doit les avoir retirés.
+DEBUG_LOGS = ("Credentials obtenus", "cache MISS", "/torrents page=")
+NATIVE_64_BITS = re.compile(r"lib/(arm64-v8a|x86_64)/.+\.so$")
+PAGE_16_KB = 16 * 1024
+PT_LOAD = 1  # type d'un segment ELF chargé en mémoire
 # Empreinte SHA-256 du certificat de la clé permanente. Elle est publique : on la lit dans chaque APK.
 RELEASE_CERTIFICATE = "fe7958293718678c4c20659305fd17f53ee1ee5d5fc61667ded693db9961081b"
 
@@ -91,12 +97,31 @@ def entry_problems(entry, data):
         for log in DEBUG_LOGS:
             if log.encode() in data:
                 yield f"log de debug encore présent dans {entry} : « {log} »"
+    if NATIVE_64_BITS.match(entry) and segment_alignment(data) < PAGE_16_KB:
+        yield f"{entry} n'est pas alignée sur 16 Ko : les téléphones à pages de 16 Ko ne pourraient pas la charger"
+
+
+def segment_alignment(elf):
+    """Plus petit alignement des segments chargés en mémoire d'une bibliothèque ELF 64 bits."""
+    table, = struct.unpack_from("<Q", elf, 32)
+    size, count = struct.unpack_from("<HH", elf, 54)
+    headers = [table + index * size for index in range(count)]
+    return min(struct.unpack_from("<Q", elf, header + 48)[0] for header in headers
+               if struct.unpack_from("<I", elf, header)[0] == PT_LOAD)
 
 
 def content_problems(apk):
     with zipfile.ZipFile(apk) as archive:
         for entry in archive.namelist():
             yield from entry_problems(entry, archive.read(entry))
+
+
+def stale_checks():
+    """Un message de debug réécrit dans le code rendrait le contrôle ci-dessus aveugle."""
+    code = "".join(open(source, encoding="utf-8").read() for source in glob.glob("*/**/src/main/**/*.kt", recursive=True))
+    for log in DEBUG_LOGS:
+        if log not in code:
+            yield f"« {log} » n'est plus dans le code : mettre DEBUG_LOGS à jour dans {os.path.basename(__file__)}"
 
 
 def signature_problems(apk, published):
@@ -112,7 +137,7 @@ def signature_problems(apk, published):
 
 def main():
     apk, published = sys.argv[1], "--publication" in sys.argv[2:]
-    problems = [*manifest_problems(apk), *content_problems(apk), *signature_problems(apk, published)]
+    problems = [*manifest_problems(apk), *content_problems(apk), *stale_checks(), *signature_problems(apk, published)]
     for problem in problems:
         print(f"::error::{problem}")
     if problems:

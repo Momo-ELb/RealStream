@@ -1,18 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Connexion -->
+    <string name="auth_loading">Real-Debrid’den kod isteniyor</string>
+    <string name="auth_title">Real-Debrid hesabınızı bağlayın</string>
+    <string name="auth_step_open">Telefonunuzda veya bilgisayarınızda şu adresi açın</string>
+    <string name="auth_step_code">Bu kodu girin</string>
+    <string name="auth_waiting">Onayınız bekleniyor</string>
+    <string name="auth_minutes_left">Kod %d dk daha geçerli</string>
+    <string name="auth_scan">Veya telefonunuzla tarayın</string>
+    <string name="auth_qr_description">Real-Debrid QR kodu</string>
+    <string name="auth_code_expired">Bu kod artık geçerli değil</string>
+    <string name="auth_code_expired_advice">Yeni bir kod isteyin: hemen görünecek.</string>
+    <string name="auth_new_code">Yeni kod</string>
+    <!-- Quitter la connexion -->
     <string name="auth_cancel_title">Giriş iptal edilsin mi?</string>
-    <string name="auth_cancel_body">Ana ekrana döneceksiniz.</string>
+    <string name="auth_cancel_body">RealStream’i bir sonraki açışınızda giriş yapabilirsiniz.</string>
     <string name="auth_cancel_continue">Devam et</string>
     <string name="auth_cancel_quit">Çık</string>
-    <string name="auth_loading">Giriş yapılıyor…</string>
-    <string name="auth_connect_account">Hesabınızı bağlayın</string>
-    <string name="auth_go_to">Şu adrese gidin:</string>
-    <string name="auth_activation_code">Etkinleştirme kodu</string>
-    <string name="auth_waiting">Onay bekleniyor…</string>
-    <string name="auth_quick_login">Hızlı giriş</string>
-    <string name="auth_scan_phone">Telefonunuzla tarayın</string>
-    <string name="auth_scan_opens_page">Tarama sayfayı açar ve kodunuzu gösterir</string>
-    <string name="auth_qr_description">Real-Debrid QR kodu</string>
-    <string name="auth_retry">Tekrar deneyin</string>
-    <string name="auth_error_expired">Kodun süresi doldu. Lütfen tekrar deneyin.</string>
 </resources>
