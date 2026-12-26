@@ -161,7 +161,7 @@ jobs:
       - name: Compiler la release, puis la version qui la remplacera
         run: |
           ./gradlew :app:assembleRelease -PreleasesUrl=http://10.0.2.2:8000/ --no-daemon
-          ./gradlew :app:assembleDebug -Pandroid.injected.version.code=1000 -Pandroid.injected.version.name=99.0.0 --no-daemon
+          ./gradlew :app:assembleDebug -PnextVersion --no-daemon
 
       - name: Faire la mise à jour
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2

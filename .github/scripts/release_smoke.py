@@ -47,6 +47,12 @@ def screen():
         return []
 
 
+def app_log():
+    """Ce que l'app a écrit dans le journal d'Android ; tout le journal si elle ne tourne plus."""
+    process = adb("shell", "pidof", PACKAGE).strip()
+    return adb("logcat", "-d", "-t", "200", *([f"--pid={process}"] if process else []))
+
+
 def wait_for(expected, found, timeout=60):
     deadline = time.monotonic() + timeout
     while True:
@@ -59,7 +65,7 @@ def wait_for(expected, found, timeout=60):
             return
         if time.monotonic() > deadline:
             shown = [node.get("text")[:80] for node in nodes if node.get("text")]
-            sys.exit(f"::error::Attendu : {expected}. À l'écran : {shown}\n{adb('logcat', '-d', '-t', '150')}")
+            sys.exit(f"::error::Attendu : {expected}. À l'écran : {shown}\n{app_log()}")
 
 
 def wait_for_text(expected, text):

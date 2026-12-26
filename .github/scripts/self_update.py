@@ -20,8 +20,8 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
-from release_smoke import (DOWN, OK, PACKAGE, UP, adb, has_focus, install_and_open, is_television, launch, press, screen, shows, string,
-                           tap, wait_for, wait_for_text)
+from release_smoke import (DOWN, OK, PACKAGE, UP, adb, app_log, has_focus, install_and_open, is_television, launch, press, screen, shows,
+                           string, tap, wait_for, wait_for_text)
 from update_info import describe
 
 PORT = 8000
@@ -45,6 +45,9 @@ class FakeGitHub(BaseHTTPRequestHandler):
             self.wfile.write(content[start:start + (1 << 20)])
             time.sleep(0.2)  # le temps de voir l'avancement
 
+    def log_message(self, *_):
+        """Muet : Android cherche sans cesse à joindre Google."""
+
 
 def serve(apk):
     info = describe(apk, {"en": f"• {NEWS}"})
@@ -54,6 +57,7 @@ def serve(apk):
             f"/download/v{info['versionName']}/app-release.apk": file.read(),
         }
     threading.Thread(target=ThreadingHTTPServer(("", PORT), FakeGitHub).serve_forever, daemon=True).start()
+    print(f"Version suivante : {info['versionName']} ({info['versionCode']}), {info['size'] / 1e6:.1f} Mo", flush=True)
     return info
 
 
@@ -119,7 +123,7 @@ def confirm_if_asked(version_code, timeout=180):
         if time.monotonic() > deadline:
             capture("bloque")
             shown = [node.get("text") for node in screen() if node.get("text")]
-            sys.exit(f"::error::La version {version_code} n'est pas installée. À l'écran : {shown}\n{adb('logcat', '-d', '-t', '300')}")
+            sys.exit(f"::error::La version {version_code} n'est pas installée. À l'écran : {shown}\n{app_log()}")
         yes = next((node for node in screen() if "packageinstaller" in node.get("package", "")
                     and node.get("clickable") == "true" and node.get("text", "").lower() in ("install", "update")), None)
         if yes is not None and not asked:
@@ -136,6 +140,7 @@ def main(current, following):
     version = info["versionName"]
     install_and_open(current, proxy=f"10.0.2.2:{PORT}")
     before = installed_version()
+    print(f"Version installée : {before}", flush=True)
 
     update = text("update_label")
     wait_for("annonce de la mise à jour", lambda node: shows(node, update))

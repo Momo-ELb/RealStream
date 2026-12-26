@@ -61,7 +61,7 @@ class UpdateRepositoryImpl @Inject constructor(
         runCatching { latest(api)?.takeIf { it.versionCode > installer.installedVersion } }.onSuccess {
             checkedAt = now
             _available.value = it
-        }
+        }.onFailure { Log.w(TAG, "Recherche de mise à jour impossible", it) }
     }
 
     private suspend fun latest(api: UpdateApiService): AppUpdate? {
