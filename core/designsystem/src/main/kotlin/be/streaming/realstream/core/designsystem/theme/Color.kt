@@ -2,27 +2,32 @@ package be.streaming.realstream.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Background = Color(0xFF0A0E1A)
-val Surface = Color(0xFF141824)
-val SurfaceVariant = Color(0xFF1E2333)
+/** Fond de l'écran. */
+val Night = Color(0xFF0D1118)
 
-val Primary = Color(0xFF00BCD4)
-val PrimaryFocused = Color(0xFF006978) // cyan plus foncé pour l'état focus TV
-val OnPrimary = Color(0xFF0A0E1A)
-val OnPrimaryFocused = Color(0xFFFFFFFF) // OnPrimary n'y a qu'un contraste de 3:1
-val Secondary = Color(0xFFE50914)
-val SecondaryFocused = Color(0xFF8E0000)
-val OnSecondary = Color(0xFFFFFFFF)
+/** Menus, langues, textes légaux. */
+val Panel = Color(0xFF151C29)
 
-val Error = Color(0xFFFF5252)
-val OnError = Color(0xFFFFFFFF)
+/** Boutons au repos, titres sans affiche. */
+val Slate = Color(0xFF222B3A)
 
-val Success = Color(0xFF4CAF50)
-val Warning = Color(0xFFFF9800)
-val Info = Color(0xFF2196F3)
+/** Touches citées dans une aide (« Maintenir OK »). */
+val SlateLight = Color(0xFF2B3547)
 
-val OnSurface = Color(0xFFFFFFFF)
-val OnSurfaceVariant = Color(0xFFB3C0D1)
-val Outline = Color(0xFF2A3142)
+/** Traits discrets. */
+val SlateOutline = Color(0xFF36435A)
 
-val FocusBorder = Primary
+/** Progression et onglet actif ; jamais pour du texte. */
+val Blue = Color(0xFF1578FF)
+
+/** « Stream » dans le nom de l'app : le bleu, assez clair pour être lu. */
+val BrightBlue = Color(0xFF3D93FF)
+
+/** Infos posées sur une image. */
+val Chalk = Color(0xFFE3E8EF)
+
+/** Résumés, texte secondaire. */
+val Mist = Color(0xFFC3CCD9)
+
+/** Avertissements. */
+val Apricot = Color(0xFFFFD2AC)

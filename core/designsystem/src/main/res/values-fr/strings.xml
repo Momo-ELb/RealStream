@@ -2,16 +2,23 @@
 <resources>
     <string name="error_retry">Réessayer</string>
     <string name="error_back">Retour</string>
-    <string name="message_offline">Pas de connexion internet. Vérifiez votre réseau.</string>
-    <string name="message_timeout">La connexion a expiré. Réessayez dans un instant.</string>
-    <string name="message_session_expired">Votre session a expiré. Reconnectez-vous.</string>
-    <string name="message_access_denied">Accès refusé. Vérifiez votre abonnement Real-Debrid.</string>
-    <string name="message_not_found">Ce contenu est introuvable.</string>
-    <string name="message_too_many_requests">Trop de demandes. Attendez une minute, puis réessayez.</string>
-    <string name="message_service_unavailable">Le service est temporairement indisponible. Réessayez.</string>
-    <string name="message_unexpected">Une erreur inattendue s\'est produite.</string>
-    <string name="message_video_unsupported">Ce fichier ne peut pas être lu sur cet appareil.</string>
-    <string name="message_video_offline">Impossible de charger la vidéo. Vérifiez votre connexion.</string>
-    <string name="message_video_unreachable">Impossible d\'ouvrir ce fichier.</string>
-    <string name="message_playback_failed">La lecture a rencontré une erreur.</string>
+    <string name="message_offline">Pas de connexion internet</string>
+    <string name="message_offline_advice">Vérifiez votre réseau.</string>
+    <string name="message_timeout">La connexion a expiré</string>
+    <string name="message_timeout_advice">Réessayez dans un instant.</string>
+    <string name="message_session_expired">Votre session a expiré</string>
+    <string name="message_session_expired_advice">Reconnectez-vous.</string>
+    <string name="message_access_denied">Accès refusé</string>
+    <string name="message_access_denied_advice">Vérifiez votre abonnement Real-Debrid.</string>
+    <string name="message_not_found">Ce contenu est introuvable</string>
+    <string name="message_too_many_requests">Trop de demandes</string>
+    <string name="message_too_many_requests_advice">Attendez une minute, puis réessayez.</string>
+    <string name="message_service_unavailable">Real-Debrid ne répond pas</string>
+    <string name="message_service_unavailable_advice">Votre télévision est bien connectée à internet. Le service est peut-être en maintenance&#160;: réessayez dans quelques minutes.</string>
+    <string name="message_unexpected">Une erreur inattendue s\'est produite</string>
+    <string name="message_video_unsupported">Ce fichier ne peut pas être lu sur cet appareil</string>
+    <string name="message_video_offline">Impossible de charger la vidéo</string>
+    <string name="message_video_offline_advice">Vérifiez votre connexion.</string>
+    <string name="message_video_unreachable">Impossible d\'ouvrir ce fichier</string>
+    <string name="message_playback_failed">La lecture a rencontré une erreur</string>
 </resources>
