@@ -415,11 +415,11 @@ internal class TouchJourneysTest(language: String, device: Device) : TouchScreen
         var left = 0
         val viewModel = SampleApp().player()
         show { PlayerScreen("lien-fondation-1-4", Sample.FOUNDATION, Sample.seasonOne.id, onBack = { left++ }, viewModel = viewModel) }
-        compose.waitUntil(WAIT_MS) { viewModel.nowPlaying.value.next != null }
+        waitForState("L'épisode suivant est inconnu") { viewModel.nowPlaying.value.next != null }
         compose.runOnUiThread { viewModel.onPlaybackEnded(durationMs = 3_120_000L) }
         waitFor(string(PlayerR.string.player_play_now))
         tap(string(PlayerR.string.player_play_now))
-        compose.waitUntil(WAIT_MS) { viewModel.nowPlaying.value.video?.video?.episode == 5 }
+        waitForState("L'épisode suivant ne démarre pas") { viewModel.nowPlaying.value.video?.video?.episode == 5 }
 
         compose.runOnUiThread { viewModel.onPlaybackEnded(durationMs = 3_120_000L) }
         waitFor(string(PlayerR.string.player_stop_here))

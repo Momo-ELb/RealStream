@@ -99,6 +99,12 @@ abstract class ScreenTest(protected val language: String, protected val device: 
     /** Les listes sont préparées hors du fil de l'écran : on attend que [name] s'affiche. */
     protected fun waitFor(name: String) = compose.waitUntil("« $name » ne s'affiche pas", WAIT_MS) { isShown(name) }
 
+    /** Attend [condition], qui ne se voit pas à l'écran, en le laissant avancer : un ViewModel ne reçoit ce qu'il a chargé qu'à ce moment-là. */
+    protected fun waitForState(message: String, condition: () -> Boolean) = compose.waitUntil(message, WAIT_MS) {
+        compose.waitForIdle()
+        condition()
+    }
+
     /** Retour ; il ferme d'abord le panneau ouvert. */
     protected fun back() {
         compose.runOnUiThread {

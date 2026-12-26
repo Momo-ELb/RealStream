@@ -439,7 +439,7 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
         var left = 0
         val viewModel = SampleApp().player()
         show { PlayerScreen("lien-fondation-1-4", Sample.FOUNDATION, Sample.seasonOne.id, onBack = { left++ }, viewModel = viewModel) }
-        compose.waitUntil(10_000) { viewModel.nowPlaying.value.next != null }
+        waitForState("L'épisode suivant est inconnu") { viewModel.nowPlaying.value.next != null }
         compose.runOnUiThread { viewModel.onPlaybackEnded(durationMs = 3_120_000L) }
         waitFor(string(PlayerR.string.player_play_now))
         press(forward)
