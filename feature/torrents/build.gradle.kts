@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "be.streaming.realstream.feature.torrents"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         minSdk = 24

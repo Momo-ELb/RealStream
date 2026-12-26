@@ -25,7 +25,7 @@ val hasReleaseKey = releaseStoreFile != null && !releaseStorePassword.isNullOrBl
 
 android {
     namespace = "be.streaming.realstream"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "be.streaming.realstream"

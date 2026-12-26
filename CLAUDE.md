@@ -423,8 +423,8 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
 
 ## 📦 État technique du projet RealStream (26/12/2026)
 
-- Toolchain : AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21, KSP 2.3.16, Hilt 2.61, Compose BOM 2026.05.00
-  (le BOM 2026.12 exige compileSdk 37.1 : à faire avec le passage à compileSdk 37), JDK 21 en CI, minSdk 24, target 36.
+- Toolchain : AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21 (Hilt 2.61 ne sait pas lire Kotlin 2.5), KSP 2.3.16, Hilt 2.61,
+  Compose BOM 2026.12.00, JDK 21 en CI, minSdk 24, compileSdk 37.2, target 36.
 - Interface : ce que montre chaque écran et ce que fait chaque touche sont dans `docs/design/wireframes.md`. Composants dans
   `:core:designsystem` (Compose Foundation, sans `tv-material`) ; le focus d'une liste se garde avec `FocusMemory`.
   La bibliothèque est rangée par titre et gardée dans Room (ADR-007) : ne pas revenir à des listes paginées.

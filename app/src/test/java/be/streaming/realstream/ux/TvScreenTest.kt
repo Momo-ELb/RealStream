@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.KeyInjectionScope
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
@@ -30,7 +32,6 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.platform.app.InstrumentationRegistry
 import be.streaming.realstream.core.designsystem.theme.RealStreamTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -57,13 +58,12 @@ abstract class TvScreenTest(protected val language: String) {
             RuntimeEnvironment.setQualifiers("$language-w960dp-h540dp-land-television-xhdpi")
             // Le téléviseur, lui, est en anglais : un nombre écrit dans sa langue plutôt que dans celle de l'app se verrait
             Locale.setDefault(Locale.ENGLISH)
-            // Un téléviseur n'a pas d'écran tactile : en mode tactile, un bouton ne prend pas le focus
-            InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         }
     }
 
+    /** Un téléviseur n'a pas d'écran tactile : en mode tactile, le réglage par défaut, un bouton ne prend pas le focus. */
     @get:Rule(order = 1)
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createAndroidComposeRule<ComponentActivity>(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
 
     /** Flèche qui va dans le sens de la lecture : vers la droite, sauf en arabe. */
     protected val forward = if (language == "ar") Key.DirectionLeft else Key.DirectionRight
