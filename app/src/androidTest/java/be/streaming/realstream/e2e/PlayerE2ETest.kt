@@ -8,12 +8,8 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.OptIn
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isFocused
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.core.view.children
 import androidx.lifecycle.Lifecycle
@@ -25,6 +21,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
+import be.streaming.realstream.e2e.FakeRealDebrid.Companion.MOVIE
+import be.streaming.realstream.e2e.FakeRealDebrid.Companion.SERIES
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -37,8 +35,9 @@ import javax.inject.Inject
  * Lecture d'une vraie vidéo, de bout en bout : ExoPlayer lit une mire de 60 s servie par [FakeRealDebrid].
  *
  * 1. Touche Accueil : pause, position enregistrée, écran libéré ; au retour, la lecture attend et reprend au même endroit.
- * 2. Fin d'un épisode : il est marqué « Vu », le suivant démarre tout seul.
- * 3. Télécommande : ← et → déplacent la lecture, OK met en pause, ↓ ouvre les pistes et le focus y reste.
+ * 2. Fin d'un épisode : il est marqué « Vu », le suivant est annoncé puis démarre tout seul.
+ * 3. Télécommande : ← et → déplacent la lecture, OK met en pause, ↓ mène aux boutons, dont les langues ; Retour masque les
+ *    commandes, puis quitte.
  * 4. Vidéo injoignable : on peut réessayer à la télécommande, et c'est bien l'épisode en cours qui repart.
  * 5. Ligne « Continuer à regarder » de l'accueil Android TV : la carte ouvre le film où il s'est arrêté.
  */
@@ -50,9 +49,7 @@ class PlayerE2ETest : E2ETest() {
 
     @Test
     fun home_pausesAndSaves_thenPlaybackResumesWhereItStopped() {
-        open(FakeRealDebrid.MOVIE_FILENAME)
-        compose.onNodeWithText("Play", substring = true).performClick()
-        waitForPlayback()
+        play(MOVIE)
         onPlayer { it.seekTo(20_000) }
         waitForPlayback(from = 20_500)
 
@@ -68,36 +65,33 @@ class PlayerE2ETest : E2ETest() {
         waitForPlayback(from = stoppedAt)
 
         leavePlayer()
-        waitForText("Resume 0:", substring = true)
-        compose.onNodeWithText("Resume 0:", substring = true).performClick()
+        waitFor("Resume at 0:", substring = true)
+        compose.onAllNodes(named("Resume at 0:", substring = true) and hasClickAction()).onLast().performClick()
         waitForPlayback(from = stoppedAt)
     }
 
     @Test
     fun endOfEpisode_isMarkedWatched_andTheNextOneStarts() {
-        open(FakeRealDebrid.SERIES_FILENAME)
-        compose.onNodeWithText(FakeRealDebrid.EPISODE_1).performClick()
-        waitForPlayback()
+        play(SERIES, "Episode 1")
         onPlayer { it.seekTo(58_000) }
 
-        waitUntil("L'épisode 2 n'est jamais demandé") { FakeRealDebrid.EPISODE_2_LINK in fake.requestedLinks }
+        waitUntilFocused("Play now", timeoutMs = 30_000)
         assertTrue(waitForProgress(FakeRealDebrid.EPISODE_1_LINK) { it.isFinished }.isFinished)
+        waitUntil("L'épisode 2 ne démarre pas tout seul") { FakeRealDebrid.EPISODE_2_LINK in fake.requestedLinks }
         waitForPlayback()
         assertEquals("L'épisode 2 ne part pas du début", true, onPlayer { it.currentPosition < 30_000 })
 
         leavePlayer()
-        waitForText("Watched", substring = true)
-        compose.onNodeWithText("Play S01E02", substring = true).assertIsDisplayed()
+        waitFor("Watched", substring = true)
+        waitUntilFocused("Episode 2") // celui qu'on vient de quitter
     }
 
     @Test
-    fun remote_seeksPausesAndChoosesTracks() {
-        open(FakeRealDebrid.MOVIE_FILENAME)
-        compose.onNodeWithText("Play", substring = true).performClick()
-        waitForPlayback()
+    fun remote_seeksPausesAndChoosesLanguages() {
+        play(MOVIE)
 
         // Les commandes se masquent d'elles-mêmes. → : 10 s plus loin, puis OK met en pause et relance
-        waitUntil("Les commandes restent affichées") { onPlayerView { it.isControllerFullyVisible } == false }
+        waitUntil("Les commandes restent affichées") { !isShown("Start over") }
         val before = checkNotNull(onPlayer { it.currentPosition })
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
         waitUntil("→ n'avance pas de 10 s", timeoutMs = 5_000) { onPlayer { it.currentPosition >= before + 10_000 } == true }
@@ -108,26 +102,44 @@ class PlayerE2ETest : E2ETest() {
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         waitUntil("OK ne relance pas la lecture") { onPlayer { it.isPlaying } == true }
 
-        // ↓ : les sous-titres ; le focus est sur le choix en cours et ne sort pas du panneau
-        chooseTrack(from = "Off", to = "English")
-        assertEquals(listOf("en"), selectedLanguages(C.TRACK_TYPE_TEXT))
-        chooseTrack(from = "English", to = "Off")
-        assertEquals(emptyList<String>(), selectedLanguages(C.TRACK_TYPE_TEXT))
+        // ↓ : les boutons ; le panneau des langues s'ouvre sur le choix en cours, et la lecture continue
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        waitUntilFocused("Start over")
+        pressUntilFocused(KeyEvent.KEYCODE_DPAD_RIGHT, "Subtitles")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitUntilFocused("None")
+        pressUntilFocused(KeyEvent.KEYCODE_DPAD_DOWN, "English")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitUntil("Pas de sous-titres anglais") { selectedLanguages(C.TRACK_TYPE_TEXT) == listOf("en") }
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        waitUntilFocused("English") // on ne sort pas du panneau
+        pressUntilFocused(KeyEvent.KEYCODE_DPAD_UP, "None")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitUntil("Les sous-titres restent affichés") { selectedLanguages(C.TRACK_TYPE_TEXT) == emptyList<String>() }
+        press(KeyEvent.KEYCODE_BACK)
+        waitUntil("Le panneau reste ouvert") { !isShown("None") }
         assertEquals("La lecture s'est arrêtée pendant le choix", true, onPlayer { it.playWhenReady })
+
+        press(KeyEvent.KEYCODE_DPAD_UP)
+        waitFor("Start over")
+        press(KeyEvent.KEYCODE_BACK)
+        waitUntil("Retour ne masque pas les commandes") { !isShown("Start over") }
+        assertTrue("Retour quitte alors que les commandes étaient affichées", isInPlayer())
+        press(KeyEvent.KEYCODE_BACK)
+        waitUntil("Retour ne quitte pas") { !isInPlayer() }
     }
 
     @Test
     fun unreachableVideo_canBeRetriedWithTheRemote() {
-        open(FakeRealDebrid.SERIES_FILENAME)
-        compose.onNodeWithText(FakeRealDebrid.EPISODE_1).performClick()
-        waitForPlayback()
+        play(SERIES, "Episode 1")
         fake.brokenLinks += FakeRealDebrid.EPISODE_2_LINK
         onPlayer { it.seekTo(58_000) } // fin de l'épisode 1, puis échec sur le 2
+        waitUntilFocused("Play now", timeoutMs = 30_000)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
 
-        waitForText("Retry", timeoutMs = 60_000)
-        compose.onNodeWithText("Retry").assertIsFocused()
+        waitUntilFocused("Retry", timeoutMs = 60_000)
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        compose.onNodeWithText("Back").assertIsFocused()
+        waitUntilFocused("Back")
         press(KeyEvent.KEYCODE_DPAD_LEFT)
         fake.brokenLinks.clear()
         fake.requestedLinks.clear()
@@ -140,15 +152,13 @@ class PlayerE2ETest : E2ETest() {
     @Test
     fun startedFilm_hasACardOnTheTvHome_thatOpensItWhereItStopped() {
         context.contentResolver.delete(WatchNextPrograms.CONTENT_URI, null, null)
-        open(FakeRealDebrid.MOVIE_FILENAME)
-        compose.onNodeWithText("Play", substring = true).performClick()
-        waitForPlayback()
+        play(MOVIE)
         onPlayer { it.seekTo(20_000) }
         waitForPlayback(from = 20_500)
         leavePlayer()
 
         val (title, open) = waitForCard()
-        assertEquals("Big.Buck.Bunny.2008.1080p", title)
+        assertEquals(MOVIE, title)
 
         // L'app est ouverte sur la fiche du film
         context.startActivity(open)
@@ -159,7 +169,7 @@ class PlayerE2ETest : E2ETest() {
         scenario = ActivityScenario.launch(open)
         waitForPlayback(from = 20_500)
         leavePlayer()
-        waitForText(FakeRealDebrid.SERIES_FILENAME)
+        waitFor("Continue watching")
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -177,38 +187,24 @@ class PlayerE2ETest : E2ETest() {
         return checkNotNull(card)
     }
 
-    /** De l'accueil à la fiche de [filename]. */
-    private fun open(filename: String) {
+    /** De l'accueil à la lecture : la fiche de [title], puis [button]. */
+    private fun play(title: String, button: String = "Play") {
         acceptedTerms(); loggedIn()
         launch()
-        waitForText(filename)
-        compose.onNodeWithText(filename).performClick()
-        waitForText("Play", substring = true)
+        waitFor(title)
+        choose(title)
+        waitFor(button)
+        choose(button)
+        waitForPlayback()
     }
 
-    /** Un premier Retour prévient, le second quitte. */
-    private fun leavePlayer() = repeat(2) { press(KeyEvent.KEYCODE_BACK) }
-
-    private fun chooseTrack(from: String, to: String) {
-        hideControls()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        waitForText(to)
-        compose.onNodeWithText(from).assertIsFocused().assertIsSelected()
-
-        press(KeyEvent.KEYCODE_DPAD_LEFT)
-        compose.onNodeWithText(from).assertIsFocused()
-        val target = hasText(to) and isFocused()
-        val towards = if (to == "Off") KeyEvent.KEYCODE_DPAD_UP else KeyEvent.KEYCODE_DPAD_DOWN
-        repeat(4) { if (compose.onAllNodes(target).fetchSemanticsNodes().isEmpty()) press(towards) }
-        compose.onNodeWithText(to).assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
-        waitUntil("Le panneau reste ouvert") { compose.onAllNodes(hasText("Close")).fetchSemanticsNodes().isEmpty() }
+    /** Retour masque d'abord les commandes, si elles sont affichées. */
+    private fun leavePlayer() {
+        repeat(2) { if (isInPlayer()) press(KeyEvent.KEYCODE_BACK) }
+        waitUntil("Le lecteur reste affiché") { !isInPlayer() }
     }
 
-    private fun hideControls() {
-        onPlayerView { it.hideController() }
-        waitUntil("Les commandes restent affichées") { onPlayerView { it.isControllerFullyVisible } == false }
-    }
+    private fun isInPlayer() = onPlayerView { true } == true
 
     private fun selectedLanguages(type: Int): List<String?>? = onPlayer { player ->
         player.currentTracks.groups

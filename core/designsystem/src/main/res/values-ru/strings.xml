@@ -2,16 +2,23 @@
 <resources>
     <string name="error_retry">Повторить</string>
     <string name="error_back">Назад</string>
-    <string name="message_offline">Нет подключения к интернету. Проверьте сеть.</string>
-    <string name="message_timeout">Время ожидания истекло. Повторите попытку чуть позже.</string>
-    <string name="message_session_expired">Сеанс истёк. Войдите снова.</string>
-    <string name="message_access_denied">Доступ запрещён. Проверьте подписку Real-Debrid.</string>
-    <string name="message_not_found">Этот контент не найден.</string>
-    <string name="message_too_many_requests">Слишком много запросов. Подождите минуту и повторите попытку.</string>
-    <string name="message_service_unavailable">Сервис временно недоступен. Повторите попытку.</string>
-    <string name="message_unexpected">Произошла непредвиденная ошибка.</string>
-    <string name="message_video_unsupported">Это устройство не может воспроизвести этот файл.</string>
-    <string name="message_video_offline">Не удаётся загрузить видео. Проверьте подключение.</string>
-    <string name="message_video_unreachable">Не удаётся открыть этот файл.</string>
-    <string name="message_playback_failed">Во время воспроизведения произошла ошибка.</string>
+    <string name="message_offline">Нет подключения к интернету</string>
+    <string name="message_offline_advice">Проверьте сеть.</string>
+    <string name="message_timeout">Время ожидания истекло</string>
+    <string name="message_timeout_advice">Повторите попытку чуть позже.</string>
+    <string name="message_session_expired">Сеанс истёк</string>
+    <string name="message_session_expired_advice">Войдите снова.</string>
+    <string name="message_access_denied">Доступ запрещён</string>
+    <string name="message_access_denied_advice">Проверьте подписку Real-Debrid.</string>
+    <string name="message_not_found">Этот контент не найден</string>
+    <string name="message_too_many_requests">Слишком много запросов</string>
+    <string name="message_too_many_requests_advice">Подождите минуту и повторите попытку.</string>
+    <string name="message_service_unavailable">Real-Debrid не отвечает</string>
+    <string name="message_service_unavailable_advice">Телевизор подключён к интернету. Возможно, сервис на обслуживании: повторите попытку через несколько минут.</string>
+    <string name="message_unexpected">Произошла непредвиденная ошибка</string>
+    <string name="message_video_unsupported">Это устройство не может воспроизвести этот файл</string>
+    <string name="message_video_offline">Не удаётся загрузить видео</string>
+    <string name="message_video_offline_advice">Проверьте подключение.</string>
+    <string name="message_video_unreachable">Не удаётся открыть этот файл</string>
+    <string name="message_playback_failed">Во время воспроизведения произошла ошибка</string>
 </resources>

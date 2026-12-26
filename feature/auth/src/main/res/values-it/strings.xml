@@ -1,18 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="auth_cancel_title">Annullare l\'accesso?</string>
-    <string name="auth_cancel_body">Tornerai alla schermata iniziale.</string>
+    <!-- Connexion -->
+    <string name="auth_loading">Richiesta di un codice a Real-Debrid</string>
+    <string name="auth_title">Collega il tuo account Real-Debrid</string>
+    <string name="auth_step_open">Sul telefono o sul computer, apri</string>
+    <string name="auth_step_code">Inserisci questo codice</string>
+    <string name="auth_waiting">In attesa della tua conferma</string>
+    <string name="auth_minutes_left">Codice valido ancora %d min</string>
+    <string name="auth_scan">Oppure scansiona con il telefono</string>
+    <string name="auth_qr_description">Codice QR Real-Debrid</string>
+    <string name="auth_code_expired">Questo codice non è più valido</string>
+    <string name="auth_code_expired_advice">Chiedine uno nuovo: comparirà subito.</string>
+    <string name="auth_new_code">Nuovo codice</string>
+    <!-- Quitter la connexion -->
+    <string name="auth_cancel_title">Annullare l’accesso?</string>
+    <string name="auth_cancel_body">Potrai accedere la prossima volta che apri RealStream.</string>
     <string name="auth_cancel_continue">Continua</string>
     <string name="auth_cancel_quit">Esci</string>
-    <string name="auth_loading">Accesso in corso…</string>
-    <string name="auth_connect_account">Collega il tuo account</string>
-    <string name="auth_go_to">Vai su:</string>
-    <string name="auth_activation_code">Codice di attivazione</string>
-    <string name="auth_waiting">In attesa di conferma…</string>
-    <string name="auth_quick_login">Accesso rapido</string>
-    <string name="auth_scan_phone">Scansiona con il telefono</string>
-    <string name="auth_scan_opens_page">La scansione apre la pagina e mostra il tuo codice</string>
-    <string name="auth_qr_description">Codice QR Real-Debrid</string>
-    <string name="auth_retry">Riprova</string>
-    <string name="auth_error_expired">Codice scaduto. Riprova.</string>
 </resources>

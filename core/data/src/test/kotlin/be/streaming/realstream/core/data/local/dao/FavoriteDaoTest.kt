@@ -69,7 +69,7 @@ class FavoriteDaoTest {
     @Test
     fun `delete removes entry`() = runTest {
         dao.insert(FavoriteEntity(torrentId = "t1", filename = "Movie.mkv", addedAt = 1000L))
-        dao.delete("t1")
+        dao.delete(listOf("t1"))
 
         val result = dao.observeAll().first()
         assertTrue(result.isEmpty())
@@ -78,35 +78,18 @@ class FavoriteDaoTest {
     @Test
     fun `delete non-existent entry does not throw`() = runTest {
         // Should complete without exception even if no row exists
-        dao.delete("ghost")
+        dao.delete(listOf("ghost"))
 
         val result = dao.observeAll().first()
         assertTrue(result.isEmpty())
     }
 
+    /** Une série est favorite par n'importe lequel de ses torrents : la retirer les retire tous. */
     @Test
-    fun `exists returns 1 when present`() = runTest {
-        dao.insert(FavoriteEntity(torrentId = "t1", filename = "Movie.mkv", addedAt = 1000L))
-
-        val count = dao.exists("t1")
-        assertEquals(1, count)
-    }
-
-    @Test
-    fun `exists returns 0 when absent`() = runTest {
-        val count = dao.exists("ghost")
-        assertEquals(0, count)
-    }
-
-    @Test
-    fun `observeIds emits torrentId of inserted entries`() = runTest {
-        dao.insert(FavoriteEntity(torrentId = "t1", filename = "Movie.mkv", addedAt = 1000L))
-        dao.insert(FavoriteEntity(torrentId = "t2", filename = "Series.mkv", addedAt = 2000L))
-
-        val ids = dao.observeIds().first()
-        assertEquals(2, ids.size)
-        assertTrue(ids.contains("t1"))
-        assertTrue(ids.contains("t2"))
+    fun `several entries are deleted at once, and only them`() = runTest {
+        listOf("t1", "t2", "t3").forEach { dao.insert(FavoriteEntity(it, "$it.mkv", addedAt = 1000L)) }
+        dao.delete(listOf("t1", "t3", "ghost"))
+        assertEquals(listOf("t2"), dao.observeAll().first().map { it.torrentId })
     }
 
     @Test

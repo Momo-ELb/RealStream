@@ -1,6 +1,7 @@
 package be.streaming.realstream.core.metadata.repository
 
 import be.streaming.realstream.core.data.local.dao.MetadataCacheDao
+import be.streaming.realstream.core.domain.model.EpisodeMetadata
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.metadata.api.TmdbApiService
@@ -143,6 +144,55 @@ class TmdbMetadataRepositoryImplTest {
 
         assertEquals("Cobb steals secrets...", movie?.overview)
         assertEquals(listOf("nl", "nl", "en"), List(3) { mockWebServer.takeRequest().requestUrl?.queryParameter("language") })
+    }
+
+    // ── Épisodes d'une saison ──────────────────────────────────────────────────────────────────
+
+    private fun season(vararg episodes: Pair<String, String>) = MockResponse().setBody(
+        episodes.mapIndexed { i, (name, overview) ->
+            """{"id":$i,"episode_number":${i + 1},"name":"$name","overview":"$overview","still_path":"/e$i.jpg","runtime":${if (i == 0) 58 else 0}}"""
+        }.joinToString(",", """{"id":1,"season_number":1,"poster_path":null,"episodes":[""", "]}")
+    )
+
+    @Test
+    fun `episodes of a season come with their name, summary, image and length`() = runTest {
+        mockWebServer.enqueue(MockResponse().setBody(SEARCH_TV_BREAKING_BAD))
+        mockWebServer.enqueue(season("Pilot" to "Walter kookt.", "Kat in de zak" to "Een probleem."))
+
+        val (first, second) = repository.resolveSeason("Breaking.Bad.S01.1080p", 1).getOrThrow()
+
+        assertEquals(EpisodeMetadata(1, "Pilot", "Walter kookt.", "https://image.tmdb.org/t/p/w500/e0.jpg", 58), first)
+        assertNull("Durée inconnue de TMDB", second.runtimeMinutes)
+
+        // Saison suivante : la série n'est pas cherchée une deuxième fois
+        mockWebServer.enqueue(season("Seven Thirty-Seven" to "Verder."))
+        repository.resolveSeason("Breaking.Bad.S02.1080p", 2).getOrThrow()
+        val paths = List(3) { mockWebServer.takeRequest().requestUrl?.encodedPath }
+        assertEquals(listOf("/search/tv", "/tv/1396/season/1", "/tv/1396/season/2"), paths)
+    }
+
+    @Test
+    fun `an episode nobody translated is shown in English`() = runTest {
+        mockWebServer.enqueue(MockResponse().setBody(SEARCH_TV_BREAKING_BAD))
+        mockWebServer.enqueue(season("Pilot" to "Walter kookt.", "Aflevering 2" to ""))
+        mockWebServer.enqueue(season("Pilot" to "Walter cooks.", "Cat's in the Bag" to "A problem."))
+
+        val episodes = repository.resolveSeason("Breaking.Bad.S01.1080p", 1).getOrThrow()
+        assertEquals(listOf("Pilot", "Cat's in the Bag"), episodes.map { it.title })
+        assertEquals(listOf("Walter kookt.", "A problem."), episodes.map { it.overview })
+    }
+
+    @Test
+    fun `an unknown show or season has no episodes, an outage is a failure`() = runTest {
+        mockWebServer.enqueue(MockResponse().setBody("""{"page":1,"results":[],"total_results":0}"""))
+        assertEquals(emptyList<EpisodeMetadata>(), repository.resolveSeason("Vacances.S01", 1).getOrThrow())
+
+        mockWebServer.enqueue(MockResponse().setBody(SEARCH_TV_BREAKING_BAD))
+        mockWebServer.enqueue(MockResponse().setResponseCode(404))
+        assertEquals(emptyList<EpisodeMetadata>(), repository.resolveSeason("Breaking.Bad.S01", 99).getOrThrow())
+
+        mockWebServer.enqueue(MockResponse().setResponseCode(503))
+        assertTrue(repository.resolveSeason("Breaking.Bad.S01", 1).isFailure)
     }
 
     companion object {

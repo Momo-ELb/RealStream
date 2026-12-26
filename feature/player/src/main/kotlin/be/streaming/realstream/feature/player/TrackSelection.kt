@@ -17,7 +17,9 @@ internal data class TrackInfo(
     val trackIndex: Int,
     val name: String?,
     val isSelected: Boolean,
-    val language: String?
+    val language: String?,
+    /** Nombre de canaux d'une piste audio ; 0 s'il n'est pas connu. */
+    val channels: Int
 )
 
 internal fun Tracks.audioTracks(locale: Locale): List<TrackInfo> = tracksOfType(C.TRACK_TYPE_AUDIO, locale)
@@ -28,7 +30,14 @@ private fun Tracks.tracksOfType(type: Int, locale: Locale): List<TrackInfo> =
     groups.filter { it.type == type }.flatMap { group ->
         (0 until group.length).filter { group.isTrackSupported(it) }.map { i ->
             val format = group.getTrackFormat(i)
-            TrackInfo(group.mediaTrackGroup, i, trackName(format.language, format.label, locale), group.isTrackSelected(i), format.language)
+            TrackInfo(
+                mediaTrackGroup = group.mediaTrackGroup,
+                trackIndex = i,
+                name = trackName(format.language, format.label, locale),
+                isSelected = group.isTrackSelected(i),
+                language = format.language,
+                channels = format.channelCount.coerceAtLeast(0)
+            )
         }
     }
 

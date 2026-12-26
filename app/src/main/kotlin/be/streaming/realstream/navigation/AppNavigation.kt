@@ -22,41 +22,46 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import be.streaming.realstream.MainViewModel
 import be.streaming.realstream.R
+import be.streaming.realstream.core.domain.library.nameOf
 import be.streaming.realstream.core.domain.model.PreferredPlayer
 import be.streaming.realstream.feature.auth.AuthScreen
 import be.streaming.realstream.feature.player.PlayerScreen
-import be.streaming.realstream.feature.torrents.HomeScreen
-import be.streaming.realstream.feature.torrents.LegalConsentScreen
+import be.streaming.realstream.feature.torrents.DetailScreen
+import be.streaming.realstream.feature.torrents.FirstLaunchScreen
+import be.streaming.realstream.feature.torrents.LibraryScreen
+import be.streaming.realstream.feature.torrents.SearchScreen
 import be.streaming.realstream.feature.torrents.SettingsScreen
-import be.streaming.realstream.feature.torrents.TorrentDetailScreen
 
 sealed class Screen(val route: String) {
-    object LegalConsent : Screen("legal_consent")
+    object FirstLaunch : Screen("first_launch")
     object Auth : Screen("auth")
-    object Home : Screen("home")
-    object TorrentDetail : Screen("torrent/{torrentId}") {
-        fun createRoute(id: String) = "torrent/$id"
+    object Library : Screen("library")
+    object Search : Screen("search")
+
+    /** Fiche du titre qui contient ce torrent. */
+    object Detail : Screen("detail/{torrentId}") {
+        fun createRoute(id: String) = "detail/$id"
     }
     object Settings : Screen("settings")
-    object Player : Screen("player?link={link}&title={title}&torrentId={torrentId}") {
-        fun createRoute(link: String, title: String, torrentId: String = "") =
-            "player?link=${Uri.encode(link)}&title=${Uri.encode(title)}&torrentId=${Uri.encode(torrentId)}"
+    object Player : Screen("player?link={link}&name={name}&torrentId={torrentId}") {
+        fun createRoute(link: String, name: String, torrentId: String = "") =
+            "player?link=${Uri.encode(link)}&name=${Uri.encode(name)}&torrentId=${Uri.encode(torrentId)}"
 
         val arguments = listOf(
             navArgument("link") { type = NavType.StringType },
-            navArgument("title") { type = NavType.StringType; defaultValue = "" },
+            navArgument("name") { type = NavType.StringType; defaultValue = "" },
             navArgument("torrentId") { type = NavType.StringType; defaultValue = "" }
         )
     }
 }
 
 /**
- * Lien, titre et torrent de la route du lecteur. Navigation a déjà décodé les arguments : les décoder une 2e fois
- * plantait sur un titre avec « % » et changeait « + » en espace.
+ * Lien, nom et torrent de la route du lecteur. Navigation a déjà décodé les arguments : les décoder une 2e fois
+ * plantait sur un nom avec « % » et changeait « + » en espace.
  */
 internal fun NavBackStackEntry.playerArguments(): Triple<String, String, String> = Triple(
     arguments?.getString("link").orEmpty(),
-    arguments?.getString("title").orEmpty(),
+    arguments?.getString("name").orEmpty(),
     arguments?.getString("torrentId").orEmpty()
 )
 
@@ -81,8 +86,8 @@ fun AppNavigation(
     // Fixée au premier affichage : la changer ensuite recréerait le graphe et viderait l'historique de navigation.
     val startDestination = rememberSaveable {
         when {
-            !termsAccepted -> Screen.LegalConsent.route
-            isAuthenticated -> Screen.Home.route
+            !termsAccepted -> Screen.FirstLaunch.route
+            isAuthenticated -> Screen.Library.route
             else -> Screen.Auth.route
         }
     }
@@ -94,7 +99,7 @@ fun AppNavigation(
 
     // Déconnexion, ou session refusée par Real-Debrid : retour à la connexion, où qu'on soit.
     LaunchedEffect(isAuthenticated) {
-        val consentShown = navController.currentDestination?.route == Screen.LegalConsent.route
+        val consentShown = navController.currentDestination?.route == Screen.FirstLaunch.route
         if (!isAuthenticated && !consentShown) goToAuth()
     }
 
@@ -124,13 +129,15 @@ fun AppNavigation(
         }
     }
 
+    fun openTitle(torrentId: String) = navController.navigate(Screen.Detail.createRoute(torrentId))
+
     // Carte de l'accueil du téléviseur : la vidéo s'ouvre au-dessus de notre accueil, quel que soit l'écran en cours.
     LaunchedEffect(isAuthenticated, playRequest) {
         val request = playRequest
         if (isAuthenticated && request != null) {
             mainViewModel.onPlayRequestHandled()
-            navController.popBackStack(Screen.Home.route, inclusive = false)
-            playVideo(request.video.fileLink, request.video.filename, request.video.torrentId, request.player)
+            navController.popBackStack(Screen.Library.route, inclusive = false)
+            playVideo(request.video.fileLink, nameOf(request.video.filename), request.video.torrentId, request.player)
         }
     }
 
@@ -139,68 +146,47 @@ fun AppNavigation(
         startDestination = startDestination,
         modifier = modifier
     ) {
-        composable(Screen.LegalConsent.route) {
-            LegalConsentScreen(
+        composable(Screen.FirstLaunch.route) {
+            FirstLaunchScreen(
                 onAccepted = {
                     mainViewModel.acceptTerms()
-                    val next = if (isAuthenticated) Screen.Home.route else Screen.Auth.route
-                    navController.navigate(next) {
-                        popUpTo(Screen.LegalConsent.route) { inclusive = true }
-                    }
+                    val next = if (isAuthenticated) Screen.Library.route else Screen.Auth.route
+                    navController.navigate(next) { popUpTo(Screen.FirstLaunch.route) { inclusive = true } }
                 }
             )
         }
-
         composable(Screen.Auth.route) {
             AuthScreen(
                 onAuthenticated = {
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.Auth.route) { inclusive = true }
-                    }
+                    navController.navigate(Screen.Library.route) { popUpTo(Screen.Auth.route) { inclusive = true } }
                 }
             )
         }
-
-        composable(Screen.Home.route) {
-            HomeScreen(
-                onTorrentSelected = { id ->
-                    navController.navigate(Screen.TorrentDetail.createRoute(id))
-                },
-                onContinueWatching = { link, title, torrentId -> playVideo(link, title, torrentId) },
+        composable(Screen.Library.route) {
+            LibraryScreen(
+                onOpenTitle = ::openTitle,
+                onPlay = { link, name, torrentId -> playVideo(link, name, torrentId) },
+                onOpenSearch = { navController.navigate(Screen.Search.route) },
                 onOpenSettings = { navController.navigate(Screen.Settings.route) }
             )
         }
-
-        composable(Screen.Settings.route) {
-            SettingsScreen(
-                onBack = { navController.popBackStack() },
-                onLogout = ::goToAuth
-            )
+        composable(Screen.Search.route) {
+            SearchScreen(onOpenTitle = ::openTitle, onPlay = { link, name, torrentId -> playVideo(link, name, torrentId) })
         }
-
+        composable(Screen.Settings.route) { SettingsScreen(onLogout = ::goToAuth) }
         composable(
-            route = Screen.TorrentDetail.route,
+            route = Screen.Detail.route,
             arguments = listOf(navArgument("torrentId") { type = NavType.StringType })
         ) { backStackEntry ->
-            val torrentId = backStackEntry.arguments?.getString("torrentId") ?: return@composable
-            TorrentDetailScreen(
-                torrentId = torrentId,
-                onPlayFile = { link, title, tid -> playVideo(link, title, tid) },
+            DetailScreen(
+                torrentId = backStackEntry.arguments?.getString("torrentId").orEmpty(),
+                onPlay = { link, name, torrentId -> playVideo(link, name, torrentId) },
                 onBack = { navController.popBackStack() }
             )
         }
-
-        composable(
-            route = Screen.Player.route,
-            arguments = Screen.Player.arguments
-        ) { backStackEntry ->
-            val (link, title, torrentId) = backStackEntry.playerArguments()
-            PlayerScreen(
-                torrentLink = link,
-                title = title,
-                onBack = { navController.popBackStack() },
-                torrentId = torrentId
-            )
+        composable(route = Screen.Player.route, arguments = Screen.Player.arguments) { backStackEntry ->
+            val (link, name, torrentId) = backStackEntry.playerArguments()
+            PlayerScreen(link, name, torrentId, onBack = { navController.popBackStack() })
         }
     }
 }

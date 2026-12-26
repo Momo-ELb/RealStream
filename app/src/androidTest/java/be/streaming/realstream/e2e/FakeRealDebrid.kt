@@ -102,9 +102,13 @@ class FakeRealDebrid {
         const val RENEWED_TOKEN = "e2e-token-2"
         const val MOVIE_ID = "T1"
         const val MOVIE_FILENAME = "Big.Buck.Bunny.2008.1080p.mkv"
+
+        /** Nom que l'app en tire, tant que TMDB n'en donne pas un meilleur. */
+        const val MOVIE = "Big Buck Bunny 2008"
         const val MOVIE_LINK = "https://real-debrid.com/d/1"
         const val SERIES_ID = "T2"
         const val SERIES_FILENAME = "Sintel.S01.1080p"
+        const val SERIES = "Sintel"
         const val EPISODE_1 = "Sintel.S01E01.1080p.mkv"
         const val EPISODE_1_LINK = "https://real-debrid.com/d/2"
         const val EPISODE_2 = "Sintel.S01E02.1080p.mkv"

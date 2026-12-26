@@ -6,6 +6,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import be.streaming.realstream.core.data.local.RealStreamDatabase.Companion.withMigrationPolicy
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -70,7 +71,7 @@ class DatabaseMigrationTest {
             }
 
             val updated = openAsApp()
-            assertEquals("favori perdu depuis le schéma $version", 1, updated.favoriteDao().exists("T1"))
+            assertEquals("favori perdu depuis le schéma $version", listOf("T1"), updated.favoriteDao().observeAll().first().map { it.torrentId })
             assertEquals(1000L, updated.watchHistoryDao().getByLink("https://rd/1")?.positionMs)
             updated.close()
             context.deleteDatabase(NAME)

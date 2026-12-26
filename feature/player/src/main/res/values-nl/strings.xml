@@ -1,14 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_loading">«%s» laden…</string>
+    <!-- Attente et fin -->
+    <string name="player_loading">‘%s’ openen</string>
+    <string name="player_up_next">Hierna</string>
+    <string name="player_starts_in">Speelt over %d s</string>
+    <string name="player_play_now">Nu afspelen</string>
+    <string name="player_stop_here">Hier stoppen</string>
+    <!-- Commandes -->
+    <string name="player_ends_at">Eindigt om %s</string>
+    <string name="player_season_episode">Seizoen %1$d, aflevering %2$d</string>
+    <string name="player_episode">Aflevering %d</string>
+    <string name="player_restart">Opnieuw beginnen</string>
+    <string name="player_previous">Vorige</string>
+    <string name="player_next">Volgende</string>
+    <string name="player_pause">Pauzeren</string>
+    <string name="player_resume">Verder afspelen</string>
+    <string name="player_position">%1$s van %2$s</string>
+    <!-- Langues -->
     <string name="player_panel_audio">Audio</string>
     <string name="player_panel_subtitles">Ondertitels</string>
-    <string name="player_audio_disable">Geluid uitschakelen</string>
-    <string name="player_subtitles_off">Uit</string>
-    <string name="player_close">Sluiten</string>
-    <string name="player_back_to_exit">Druk nogmaals op Terug om het afspelen te stoppen</string>
-    <string name="player_restart">Opnieuw beginnen</string>
-    <string name="player_previous_episode">Vorige aflevering</string>
-    <string name="player_next_episode">Volgende aflevering</string>
+    <string name="player_audio_disable">Geluid uit</string>
+    <string name="player_audio_off">Geluid uit</string>
+    <string name="player_subtitles_off">Geen</string>
     <string name="player_track_number">Spoor %d</string>
+    <string name="player_mono">Mono</string>
+    <string name="player_stereo">Stereo</string>
 </resources>

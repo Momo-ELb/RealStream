@@ -44,7 +44,7 @@ jobs:
 
       - name: Tests JVM avec couverture
         # --continue : un module en échec ne cache pas les échecs des autres.
-        run: ./gradlew -Pcoverage createDebugUnitTestCoverageReport :core:domain:jacocoTestReport --continue --no-daemon
+        run: ./gradlew -Pcoverage createDebugUnitTestCoverageReport :app:screensCoverageReport :core:domain:jacocoTestReport --continue --no-daemon
 
       - name: Régler SonarQube (règles, quality gate)
         run: |

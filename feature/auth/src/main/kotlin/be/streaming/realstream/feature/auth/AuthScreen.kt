@@ -1,29 +1,21 @@
 package be.streaming.realstream.feature.auth
 
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,239 +24,146 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import be.streaming.realstream.core.designsystem.component.ChoiceDialog
 import be.streaming.realstream.core.designsystem.component.DialogAction
 import be.streaming.realstream.core.designsystem.component.ErrorScreen
-import be.streaming.realstream.core.designsystem.text.text
+import be.streaming.realstream.core.designsystem.component.LoadingScreen
+import be.streaming.realstream.core.designsystem.component.MessageAction
+import be.streaming.realstream.core.designsystem.component.MessageScreen
+import be.streaming.realstream.core.designsystem.component.WaitingLines
+import be.streaming.realstream.core.designsystem.text.appLocale
+import be.streaming.realstream.core.designsystem.theme.Mist
+import be.streaming.realstream.core.designsystem.theme.Slate
+import be.streaming.realstream.core.designsystem.R as DesignR
 
+private const val CODE_GROUP = 4
+
+/** Connexion par code : on le tape sur un téléphone ou un ordinateur, jamais à la télécommande. */
 @Composable
-fun AuthScreen(
-    onAuthenticated: () -> Unit,
-    viewModel: AuthViewModel = hiltViewModel()
-) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var showExitDialog by remember { mutableStateOf(false) }
-    val activity = LocalActivity.current
+fun AuthScreen(onAuthenticated: () -> Unit, viewModel: AuthViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { viewModel.startAuth() }
-    LaunchedEffect(uiState) {
-        if (uiState is AuthUiState.Authenticated) onAuthenticated()
-    }
+    LaunchedEffect(state) { if (state is AuthUiState.Authenticated) onAuthenticated() }
 
-    // Intercept back during polling to avoid silent app exit
-    BackHandler(enabled = uiState is AuthUiState.ShowCode || uiState is AuthUiState.Polling) {
-        showExitDialog = true
+    when (val shown = state) {
+        is AuthUiState.Loading -> LoadingScreen(stringResource(R.string.auth_loading))
+        is AuthUiState.Waiting -> {
+            ConfirmBeforeLeaving()
+            CodeScreen(shown)
+        }
+        is AuthUiState.Error -> ErrorScreen(shown.message, onRetry = viewModel::retry)
+        is AuthUiState.CodeExpired -> MessageScreen(
+            title = stringResource(R.string.auth_code_expired),
+            advice = stringResource(R.string.auth_code_expired_advice),
+            actions = listOf(MessageAction(stringResource(R.string.auth_new_code), DesignR.drawable.ic_refresh, viewModel::retry))
+        )
+        is AuthUiState.Idle, is AuthUiState.Authenticated -> Unit
     }
+}
 
-    if (showExitDialog) {
+/** Un appui sur Retour ferait perdre le code qu'on est en train de taper sur son téléphone. */
+@Composable
+private fun ConfirmBeforeLeaving() {
+    val activity = LocalActivity.current
+    var isAsking by remember { mutableStateOf(false) }
+    BackHandler { isAsking = true }
+    if (isAsking) {
         ChoiceDialog(
             title = stringResource(R.string.auth_cancel_title),
             text = stringResource(R.string.auth_cancel_body),
-            safe = DialogAction(stringResource(R.string.auth_cancel_continue)) { showExitDialog = false },
+            safe = DialogAction(stringResource(R.string.auth_cancel_continue)) { isAsking = false },
             other = DialogAction(stringResource(R.string.auth_cancel_quit)) { activity?.finish() },
-            onDismiss = { showExitDialog = false }
+            onDismiss = { isAsking = false }
         )
     }
+}
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.Center
-    ) {
-        when (val state = uiState) {
-            is AuthUiState.Loading -> LoadingContent()
-
-            is AuthUiState.ShowCode, is AuthUiState.Polling -> {
-                val userCode = when (state) {
-                    is AuthUiState.ShowCode -> state.userCode
-                    is AuthUiState.Polling -> state.userCode
-                    else -> ""
-                }
-                val verificationUrl = when (state) {
-                    is AuthUiState.ShowCode -> state.verificationUrl
-                    is AuthUiState.Polling -> state.verificationUrl
-                    else -> ""
-                }
-                PollingContent(userCode = userCode, verificationUrl = verificationUrl)
+@Composable
+private fun CodeScreen(state: AuthUiState.Waiting) {
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.padding(start = 58.dp, top = 48.dp).width(520.dp)) {
+            Text(
+                text = stringResource(R.string.auth_title),
+                style = MaterialTheme.typography.displaySmall.copy(fontSize = 38.sp, lineHeight = 43.sp),
+                modifier = Modifier.semantics { heading() }
+            )
+            Step(1, stringResource(R.string.auth_step_open), Modifier.padding(top = 32.dp)) {
+                Text(
+                    text = state.verificationUrl.substringAfter("://"),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 27.sp, lineHeight = 33.sp, textDirection = TextDirection.Ltr),
+                    modifier = Modifier.padding(top = 3.dp)
+                )
             }
+            Step(2, stringResource(R.string.auth_step_code), Modifier.padding(top = 26.dp)) {
+                val spelled = state.userCode.toList().joinToString(" ")
+                Text(
+                    // Par groupes de quatre : on le recopie sans se perdre
+                    text = state.userCode.chunked(CODE_GROUP).joinToString(" "),
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontSize = 70.sp, lineHeight = 78.sp, letterSpacing = 0.035.em, textDirection = TextDirection.Ltr
+                    ),
+                    maxLines = 1,
+                    modifier = Modifier.semantics { contentDescription = spelled }
+                )
+            }
+            Row(Modifier.padding(top = 30.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
+                WaitingLines()
+                Column {
+                    Text(stringResource(R.string.auth_waiting), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.auth_minutes_left, state.minutesLeft), style = MaterialTheme.typography.bodyLarge, color = Mist)
+                }
+            }
+        }
+        QrCode(state, Modifier.align(Alignment.TopEnd).padding(end = 58.dp, top = 98.dp))
+    }
+}
 
-            is AuthUiState.Error -> LoginFailed(state.message.text(), onRetry = viewModel::retry)
-
-            is AuthUiState.CodeExpired -> LoginFailed(stringResource(R.string.auth_error_expired), onRetry = viewModel::retry)
-
-            else -> Unit
+@Composable
+private fun Step(number: Int, text: String, modifier: Modifier, content: @Composable () -> Unit) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Box(Modifier.size(32.dp).background(Slate, CircleShape), contentAlignment = Alignment.Center) {
+            Text("%d".format(appLocale(), number), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+        }
+        Column(Modifier.padding(top = 4.dp)) {
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = Mist)
+            content()
         }
     }
 }
 
 @Composable
-private fun LoginFailed(message: String, onRetry: () -> Unit) = ErrorScreen(
-    message = message,
-    onPrimaryAction = onRetry,
-    primaryActionLabel = stringResource(R.string.auth_retry)
-)
-
-@Composable
-private fun LoadingContent() {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        SpinnerCyan()
-        Spacer(Modifier.height(24.dp))
-        Text(stringResource(R.string.auth_loading), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 20.sp)
-    }
-}
-
-@Composable
-private fun PollingContent(userCode: String, verificationUrl: String) {
+private fun QrCode(state: AuthUiState.Waiting, modifier: Modifier) {
     // Ne pas commencer par "https://" : les scanners Android traiteraient tout comme une URL
     // et encoderaient le \n en %0A → 404. Format texte = URL cliquable + code lisible.
-    val qrContent = remember(verificationUrl, userCode) {
-        "Real-Debrid : $verificationUrl\nCode : $userCode"
+    val content = remember(state.verificationUrl, state.userCode) { "Real-Debrid : ${state.verificationUrl}\nCode : ${state.userCode}" }
+    val bitmap = remember(content) { generateQrBitmap(content).asImageBitmap() }
+    Column(modifier.width(270.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = stringResource(R.string.auth_qr_description),
+            modifier = Modifier.size(270.dp).background(Color.White, RoundedCornerShape(14.dp)).padding(18.dp)
+        )
+        Text(
+            text = stringResource(R.string.auth_scan),
+            style = MaterialTheme.typography.bodyLarge,
+            color = Mist,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 16.dp)
+        )
     }
-    val qrBitmap = remember(qrContent) { generateQrBitmap(qrContent) }
-
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 80.dp, vertical = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(48.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Left panel — instructions + code
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
-                .padding(40.dp),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = stringResource(R.string.auth_connect_account),
-                color = Color.White,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "Real-Debrid",
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(32.dp))
-
-            Text(text = stringResource(R.string.auth_go_to), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = verificationUrl,
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(Modifier.height(32.dp))
-
-            Text(text = stringResource(R.string.auth_activation_code), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
-            Spacer(Modifier.height(20.dp))
-            Text(
-                text = userCode,
-                color = Color.White,
-                fontSize = 48.sp,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.Monospace,
-                letterSpacing = 4.sp,
-                lineHeight = 52.sp
-            )
-            Spacer(Modifier.height(32.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SpinnerCyan(size = 20)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = stringResource(R.string.auth_waiting),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 15.sp
-                )
-            }
-        }
-
-        // Right panel — QR code
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
-                .padding(40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = stringResource(R.string.auth_quick_login),
-                color = Color.White,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.auth_scan_phone),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 15.sp
-            )
-            Spacer(Modifier.height(32.dp))
-
-            Box(
-                // Prend la place restante, au plus 300 dp : à 300 dp fixes, la ligne du dessous sortait du panneau
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .sizeIn(maxWidth = 300.dp, maxHeight = 300.dp)
-                    .aspectRatio(1f, matchHeightConstraintsFirst = true)
-                    .background(Color.White, RoundedCornerShape(12.dp))
-                    .border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
-                    .padding(12.dp)
-            ) {
-                Image(
-                    bitmap = qrBitmap.asImageBitmap(),
-                    contentDescription = stringResource(R.string.auth_qr_description),
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-
-            Spacer(Modifier.height(24.dp))
-            Text(
-                text = stringResource(R.string.auth_scan_opens_page),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp
-            )
-        }
-    }
-}
-
-
-@Composable
-private fun SpinnerCyan(size: Int = 28) {
-    val transition = rememberInfiniteTransition(label = "spinner")
-    val angle by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
-        label = "rotation"
-    )
-    Box(
-        modifier = Modifier
-            .size(size.dp)
-            .rotate(angle)
-            .border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
-    )
 }

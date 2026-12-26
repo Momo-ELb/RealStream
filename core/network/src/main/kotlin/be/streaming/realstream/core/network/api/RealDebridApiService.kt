@@ -2,7 +2,6 @@ package be.streaming.realstream.core.network.api
 
 import be.streaming.realstream.core.network.dto.DeviceCodeDto
 import be.streaming.realstream.core.network.dto.DeviceCredentialsDto
-import be.streaming.realstream.core.network.dto.DownloadDto
 import be.streaming.realstream.core.network.dto.TokenDto
 import be.streaming.realstream.core.network.dto.TorrentDto
 import be.streaming.realstream.core.network.dto.TorrentInfoDto
@@ -72,12 +71,6 @@ interface RealDebridApiService {
     suspend fun getTorrentInfo(
         @Path("id") id: String
     ): Response<TorrentInfoDto>
-
-    @GET("rest/1.0/downloads")
-    suspend fun getDownloads(
-        @Query("offset") offset: Int = 0,
-        @Query("limit") limit: Int = 50
-    ): Response<List<DownloadDto>>
 
     @FormUrlEncoded
     @POST("rest/1.0/unrestrict/link")

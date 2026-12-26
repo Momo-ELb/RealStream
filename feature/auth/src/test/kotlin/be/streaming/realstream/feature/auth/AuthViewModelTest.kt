@@ -9,6 +9,7 @@ import be.streaming.realstream.core.domain.model.UserMessage
 import be.streaming.realstream.core.domain.usecase.GetDeviceCodeUseCase
 import be.streaming.realstream.core.domain.usecase.PollAuthTokenUseCase
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -63,17 +64,14 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `startAuth transitions to Polling with code data on success`() = runTest {
+    fun `startAuth shows the code and how long it is valid`() = runTest {
         coEvery { getDeviceCode() } returns Result.success(fakeDeviceCode)
 
         viewModel.uiState.test {
             assertEquals(AuthUiState.Idle, awaitItem())
             viewModel.startAuth()
             assertEquals(AuthUiState.Loading, awaitItem())
-            val polling = awaitItem()
-            assertTrue(polling is AuthUiState.Polling)
-            assertEquals("ABCD-1234", (polling as AuthUiState.Polling).userCode)
-            assertEquals("https://real-debrid.com/device", polling.verificationUrl)
+            assertEquals(AuthUiState.Waiting("ABCD-1234", "https://real-debrid.com/device", minutesLeft = 5), awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -100,8 +98,7 @@ class AuthViewModelTest {
             assertEquals(AuthUiState.Idle, awaitItem())
             viewModel.startAuth()
             assertEquals(AuthUiState.Loading, awaitItem())
-            val polling = awaitItem()
-            assertTrue(polling is AuthUiState.Polling)
+            assertTrue(awaitItem() is AuthUiState.Waiting)
             testDispatcher.scheduler.advanceTimeBy(6_000)
             assertEquals(AuthUiState.Authenticated, awaitItem())
             cancelAndIgnoreRemainingEvents()
@@ -118,7 +115,7 @@ class AuthViewModelTest {
 
         viewModel.startAuth()
         testDispatcher.scheduler.advanceTimeBy(11_000)
-        assertTrue("${viewModel.uiState.value}", viewModel.uiState.value is AuthUiState.Polling)
+        assertTrue("${viewModel.uiState.value}", viewModel.uiState.value is AuthUiState.Waiting)
         testDispatcher.scheduler.advanceTimeBy(5_000)
         assertEquals(AuthUiState.Authenticated, viewModel.uiState.value)
     }
@@ -137,6 +134,31 @@ class AuthViewModelTest {
         assertEquals(AuthUiState.CodeExpired, viewModel.uiState.value)
     }
 
+    /** L'app abandonnait au bout de cinq minutes un code encore bon pour vingt-cinq. */
+    @Test
+    fun `the code is awaited as long as Real-Debrid accepts it`() = runTest {
+        coEvery { getDeviceCode() } returns Result.success(fakeDeviceCode.copy(expiresIn = 1_800))
+        viewModel.startAuth()
+        testDispatcher.scheduler.advanceTimeBy(29 * 60_000L + 1_000)
+        assertEquals(1, (viewModel.uiState.value as AuthUiState.Waiting).minutesLeft)
+
+        coEvery { pollAuthToken("device_abc") } returns Result.success(fakeToken)
+        testDispatcher.scheduler.advanceTimeBy(6_000)
+        assertEquals(AuthUiState.Authenticated, viewModel.uiState.value)
+    }
+
+    /** L'écran est recomposé (langue, retour d'une autre app) : le code tapé sur le téléphone ne doit pas changer. */
+    @Test
+    fun `starting again keeps the code already shown`() = runTest {
+        coEvery { getDeviceCode() } returns Result.success(fakeDeviceCode)
+        repeat(2) {
+            viewModel.startAuth()
+            testDispatcher.scheduler.advanceTimeBy(1_000)
+        }
+        coVerify(exactly = 1) { getDeviceCode() }
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
     @Test
     fun `retry cancels previous polling and restarts`() = runTest {
         coEvery { getDeviceCode() } returns Result.success(fakeDeviceCode)
@@ -145,7 +167,7 @@ class AuthViewModelTest {
             assertEquals(AuthUiState.Idle, awaitItem())
             viewModel.startAuth()
             awaitItem() // Loading
-            awaitItem() // Polling (from first startAuth)
+            awaitItem() // Waiting (from first startAuth)
             viewModel.retry()
             awaitItem() // Loading (from retry)
             cancelAndIgnoreRemainingEvents()

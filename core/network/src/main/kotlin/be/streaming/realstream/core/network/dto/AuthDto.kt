@@ -45,14 +45,3 @@ data class UnrestrictedLinkDto(
     @SerializedName("host") val host: String,
     @SerializedName("download") val download: String
 )
-
-data class DownloadDto(
-    @SerializedName("id") val id: String,
-    @SerializedName("filename") val filename: String,
-    @SerializedName("mimeType") val mimeType: String,
-    @SerializedName("filesize") val fileSize: Long,
-    @SerializedName("link") val link: String,
-    @SerializedName("host") val host: String,
-    @SerializedName("download") val download: String,
-    @SerializedName("generated") val generated: String
-)

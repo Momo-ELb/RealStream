@@ -1,18 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Connexion -->
+    <string name="auth_loading">Asking Real-Debrid for a code</string>
+    <string name="auth_title">Connect your Real-Debrid account</string>
+    <string name="auth_step_open">On your phone or computer, open</string>
+    <string name="auth_step_code">Enter this code</string>
+    <string name="auth_waiting">Waiting for your confirmation</string>
+    <string name="auth_minutes_left">Code valid for %d more min</string>
+    <string name="auth_scan">Or scan with your phone</string>
+    <string name="auth_qr_description">Real-Debrid QR Code</string>
+    <string name="auth_code_expired">This code is no longer valid</string>
+    <string name="auth_code_expired_advice">Ask for a new one: it will show up right away.</string>
+    <string name="auth_new_code">New code</string>
+    <!-- Quitter la connexion -->
     <string name="auth_cancel_title">Cancel login?</string>
-    <string name="auth_cancel_body">You will be returned to the home screen.</string>
+    <string name="auth_cancel_body">You can log in the next time you open RealStream.</string>
     <string name="auth_cancel_continue">Continue</string>
     <string name="auth_cancel_quit">Quit</string>
-    <string name="auth_loading">Signing in&#8230;</string>
-    <string name="auth_connect_account">Connect your account</string>
-    <string name="auth_go_to">Visit:</string>
-    <string name="auth_activation_code">Activation code</string>
-    <string name="auth_waiting">Waiting for confirmation&#8230;</string>
-    <string name="auth_quick_login">Quick login</string>
-    <string name="auth_scan_phone">Scan with your phone</string>
-    <string name="auth_scan_opens_page">Scanning opens the page and shows your code</string>
-    <string name="auth_qr_description">Real-Debrid QR Code</string>
-    <string name="auth_retry">Retry</string>
-    <string name="auth_error_expired">Code expired. Please try again.</string>
 </resources>

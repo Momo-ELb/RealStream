@@ -1,14 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_loading">«%s» yükleniyor…</string>
+    <!-- Attente et fin -->
+    <string name="player_loading">“%s” açılıyor</string>
+    <string name="player_up_next">Sırada</string>
+    <string name="player_starts_in">%d sn sonra başlıyor</string>
+    <string name="player_play_now">Şimdi oynat</string>
+    <string name="player_stop_here">Burada dur</string>
+    <!-- Commandes -->
+    <string name="player_ends_at">Bitiş: %s</string>
+    <string name="player_season_episode">%1$d. sezon, %2$d. bölüm</string>
+    <string name="player_episode">%d. bölüm</string>
+    <string name="player_restart">Baştan başla</string>
+    <string name="player_previous">Önceki</string>
+    <string name="player_next">Sonraki</string>
+    <string name="player_pause">Duraklat</string>
+    <string name="player_resume">Oynatmaya devam et</string>
+    <string name="player_position">%1$s / %2$s</string>
+    <!-- Langues -->
     <string name="player_panel_audio">Ses</string>
     <string name="player_panel_subtitles">Altyazılar</string>
     <string name="player_audio_disable">Sesi kapat</string>
-    <string name="player_subtitles_off">Kapalı</string>
-    <string name="player_close">Kapat</string>
-    <string name="player_back_to_exit">Oynatmadan çıkmak için Geri tuşuna tekrar basın</string>
-    <string name="player_restart">Baştan başla</string>
-    <string name="player_previous_episode">Önceki bölüm</string>
-    <string name="player_next_episode">Sonraki bölüm</string>
+    <string name="player_audio_off">Ses kapalı</string>
+    <string name="player_subtitles_off">Yok</string>
     <string name="player_track_number">Parça %d</string>
+    <string name="player_mono">Mono</string>
+    <string name="player_stereo">Stereo</string>
 </resources>

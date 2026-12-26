@@ -4,7 +4,10 @@
 Échoue si l'APK est débogable, demande une permission ou ouvre un composant hors liste, contient une clé ou un
 keystore, garde les logs de debug, ou n'a pas une signature v2 au moins.
 
-Usage : python3 .github/scripts/apk_audit.py app/build/outputs/apk/release/app-release.apk
+Avec --publication, échoue aussi si l'APK n'est pas signé avec la clé permanente de RealStream : Android refuserait
+d'installer la version suivante par-dessus.
+
+Usage : python3 .github/scripts/apk_audit.py app/build/outputs/apk/release/app-release.apk [--publication]
 """
 import glob
 import os
@@ -35,7 +38,10 @@ SECRETS = {
     "clé AWS": rb"AKIA[0-9A-Z]{16}",
 }
 FORBIDDEN_FILES = re.compile(r"\.(jks|keystore|p12|pfx|pem|env)$|(^|/)(local|keystore)\.properties$", re.I)
-DEBUG_LOGS = ("Compte connecté", "Polling démarré", "cache MISS")
+# Extraits de messages Log.d : R8 doit les avoir retirés.
+DEBUG_LOGS = ("Credentials obtenus", "cache MISS", "/torrents page=")
+# Empreinte SHA-256 du certificat de la clé permanente. Elle est publique : on la lit dans chaque APK.
+RELEASE_CERTIFICATE = "fe7958293718678c4c20659305fd17f53ee1ee5d5fc61667ded693db9961081b"
 
 
 def tool(name):
@@ -94,15 +100,28 @@ def content_problems(apk):
             yield from entry_problems(entry, archive.read(entry))
 
 
-def signature_problems(apk):
-    output = run(tool("apksigner"), "verify", "--verbose", apk)
+def stale_checks():
+    """Un message de debug réécrit dans le code rendrait le contrôle ci-dessus aveugle."""
+    code = "".join(open(source, encoding="utf-8").read() for source in glob.glob("*/**/src/main/**/*.kt", recursive=True))
+    for log in DEBUG_LOGS:
+        if log not in code:
+            yield f"« {log} » n'est plus dans le code : mettre DEBUG_LOGS à jour dans {os.path.basename(__file__)}"
+
+
+def signature_problems(apk, published):
+    output = run(tool("apksigner"), "verify", "--verbose", "--print-certs", apk)
     if not re.search(r"using v[23] scheme .*: true", output):
         yield "aucune signature v2 ou v3"
+    certificates = set(re.findall(r"certificate SHA-256 digest: (\w+)", output))
+    if not certificates:
+        yield "certificat de signature illisible"
+    elif published and certificates != {RELEASE_CERTIFICATE}:
+        yield f"signé avec une autre clé que celle de RealStream : {', '.join(sorted(certificates))}"
 
 
 def main():
-    apk = sys.argv[1]
-    problems = [*manifest_problems(apk), *content_problems(apk), *signature_problems(apk)]
+    apk, published = sys.argv[1], "--publication" in sys.argv[2:]
+    problems = [*manifest_problems(apk), *content_problems(apk), *stale_checks(), *signature_problems(apk, published)]
     for problem in problems:
         print(f"::error::{problem}")
     if problems:

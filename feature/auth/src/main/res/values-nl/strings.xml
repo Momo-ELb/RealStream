@@ -1,18 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Connexion -->
+    <string name="auth_loading">Code opvragen bij Real-Debrid</string>
+    <string name="auth_title">Koppel je Real-Debrid-account</string>
+    <string name="auth_step_open">Open op je telefoon of computer</string>
+    <string name="auth_step_code">Voer deze code in</string>
+    <string name="auth_waiting">Wachten op je bevestiging</string>
+    <string name="auth_minutes_left">Code nog %d min geldig</string>
+    <string name="auth_scan">Of scan met je telefoon</string>
+    <string name="auth_qr_description">Real-Debrid QR-code</string>
+    <string name="auth_code_expired">Deze code is niet meer geldig</string>
+    <string name="auth_code_expired_advice">Vraag een nieuwe aan: die verschijnt meteen.</string>
+    <string name="auth_new_code">Nieuwe code</string>
+    <!-- Quitter la connexion -->
     <string name="auth_cancel_title">Aanmelden annuleren?</string>
-    <string name="auth_cancel_body">Je keert terug naar het startscherm.</string>
+    <string name="auth_cancel_body">Je kunt je aanmelden als je RealStream weer opent.</string>
     <string name="auth_cancel_continue">Doorgaan</string>
     <string name="auth_cancel_quit">Afsluiten</string>
-    <string name="auth_loading">Aanmelden…</string>
-    <string name="auth_connect_account">Koppel je account</string>
-    <string name="auth_go_to">Ga naar:</string>
-    <string name="auth_activation_code">Activeringscode</string>
-    <string name="auth_waiting">Wachten op bevestiging…</string>
-    <string name="auth_quick_login">Snel aanmelden</string>
-    <string name="auth_scan_phone">Scan met je telefoon</string>
-    <string name="auth_scan_opens_page">Scannen opent de pagina en toont je code</string>
-    <string name="auth_qr_description">Real-Debrid QR-code</string>
-    <string name="auth_retry">Opnieuw proberen</string>
-    <string name="auth_error_expired">Code verlopen. Probeer het opnieuw.</string>
 </resources>

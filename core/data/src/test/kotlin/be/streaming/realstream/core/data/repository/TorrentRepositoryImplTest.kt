@@ -3,17 +3,14 @@ package be.streaming.realstream.core.data.repository
 import be.streaming.realstream.core.data.local.dao.TorrentDao
 import be.streaming.realstream.core.domain.model.TorrentStatus
 import be.streaming.realstream.core.network.api.RealDebridApiService
-import be.streaming.realstream.core.network.dto.DownloadDto
 import be.streaming.realstream.core.network.dto.FileDto
 import be.streaming.realstream.core.network.dto.TorrentInfoDto
-import be.streaming.realstream.core.network.dto.UserDto
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.Protocol
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -41,39 +38,6 @@ class TorrentRepositoryImplTest {
         files = listOf(
             FileDto(id = 1, path = "/my_movie.mkv", bytes = 2_000_000_000L, selected = 1),
             FileDto(id = 2, path = "/subtitle.srt", bytes = 50_000L, selected = 0)
-        )
-    )
-
-    private val fakeUserDto = UserDto(
-        id = 42L,
-        username = "john_doe",
-        email = "john@example.com",
-        type = "premium",
-        premium = 1,
-        expiration = "2025-12-31T23:59:59Z",
-        avatar = "https://avatar.url"
-    )
-
-    private val fakeDownloadList = listOf(
-        DownloadDto(
-            id = "dl_1",
-            filename = "file1.mkv",
-            mimeType = "video/x-matroska",
-            fileSize = 1_000_000L,
-            link = "https://rd.link/dl_1",
-            host = "real-debrid.com",
-            download = "https://download.url/1",
-            generated = "2024-01-01T00:00:00Z"
-        ),
-        DownloadDto(
-            id = "dl_2",
-            filename = "file2.mp4",
-            mimeType = "video/mp4",
-            fileSize = 500_000L,
-            link = "https://rd.link/dl_2",
-            host = "real-debrid.com",
-            download = "https://download.url/2",
-            generated = "2024-01-02T00:00:00Z"
         )
     )
 
@@ -122,106 +86,20 @@ class TorrentRepositoryImplTest {
         assertTrue(result.isFailure)
     }
 
-    // ─── getUserInfo ───────────────────────────────────────────────────────────
-
+    /** Un état ajouté par Real-Debrid ne doit pas empêcher d'ouvrir la fiche. */
     @Test
-    fun `given valid token when getUserInfo succeeds then Triple contains correct values`() = runTest {
-        coEvery { api.getUser() } returns Response.success(fakeUserDto)
-
-        val result = repository.getUserInfo()
-
-        assertTrue(result.isSuccess)
-        val (username, email, type) = result.getOrThrow()
-        assertEquals("john_doe", username)
-        assertEquals("john@example.com", email)
-        assertEquals("premium", type)
+    fun `an unknown status does not break the detail`() = runTest {
+        coEvery { api.getTorrentInfo(any()) } returns Response.success(fakeTorrentInfoDto.copy(status = "teleporting"))
+        assertEquals(TorrentStatus.ERROR, repository.getTorrentInfo("torrent_abc").getOrThrow().status)
     }
 
-    @Test
-    fun `given api returns null body when getUserInfo called then Result is failure`() = runTest {
-        coEvery { api.getUser() } returns Response.success(null)
-
-        val result = repository.getUserInfo()
-
-        assertTrue(result.isFailure)
-    }
+    // ─── Ce qui est une vidéo ──────────────────────────────────────────────────
 
     @Test
-    fun `given api returns 401 when getUserInfo called then Result is failure`() = runTest {
-        coEvery { api.getUser() } returns
-            Response.error(401, "unauthorized".toResponseBody())
-
-        val result = repository.getUserInfo()
-
-        assertTrue(result.isFailure)
-    }
-
-    // ─── checkDownloads ────────────────────────────────────────────────────────
-
-    @Test
-    fun `given downloads exist when checkDownloads called with 200 then returns list size`() = runTest {
-        coEvery { api.getDownloads(offset = 0, limit = 50) } returns
-            Response.success(fakeDownloadList)
-
-        val result = repository.checkDownloads()
-
-        assertTrue(result.isSuccess)
-        assertEquals(2, result.getOrThrow())
-    }
-
-    @Test
-    fun `given no downloads when checkDownloads returns 204 No Content then returns 0`() = runTest {
-        // 204 No Content — construit une vraie reponse OkHttp avec code 204
-        val rawResponse = okhttp3.Response.Builder()
-            .code(204)
-            .message("No Content")
-            .protocol(Protocol.HTTP_1_1)
-            .request(okhttp3.Request.Builder().url("http://localhost/").build())
-            .build()
-        val response = Response.success<List<DownloadDto>>(null, rawResponse)
-        coEvery { api.getDownloads(offset = 0, limit = 50) } returns response
-
-        val result = repository.checkDownloads()
-
-        assertTrue(result.isSuccess)
-        assertEquals(0, result.getOrThrow())
-    }
-
-    @Test
-    fun `given 200 with null body when checkDownloads called then Result is failure`() = runTest {
-        // Code 200 mais body null — cas anormal, doit echouer proprement sans NPE
-        // On passe null comme body sur un Response.success standard
-        coEvery { api.getDownloads(offset = 0, limit = 50) } returns Response.success(null)
-
-        val result = repository.checkDownloads()
-
-        assertTrue(result.isFailure)
-    }
-
-    @Test
-    fun `given api returns 500 when checkDownloads called then Result is failure`() = runTest {
-        coEvery { api.getDownloads(offset = 0, limit = 50) } returns
-            Response.error(500, "server error".toResponseBody())
-
-        val result = repository.checkDownloads()
-
-        assertTrue(result.isFailure)
-    }
-
-    // ─── deleteTorrent ─────────────────────────────────────────────────────────
-
-    @Test
-    fun `given any id when deleteTorrent called then always returns success`() = runTest {
-        val result = repository.deleteTorrent("torrent_xyz")
-
-        assertTrue(result.isSuccess)
-        assertEquals(Unit, result.getOrThrow())
-    }
-
-    @Test
-    fun `given empty id when deleteTorrent called then still returns success`() = runTest {
-        val result = repository.deleteTorrent("")
-
-        assertTrue(result.isSuccess)
+    fun `videos and folders are kept, other files are not`() {
+        listOf("Film.2010.1080p.mp4", "Movie.MKV", "Breaking.Bad.S01.COMPLETE.1080p.BluRay", "Game.of.Thrones.Season.3", "Vacances")
+            .forEach { assertTrue(it, isLikelyVideoTorrent(it)) }
+        listOf("Livre.epub", "Notice.PDF", "Photoshop.exe", "Ubuntu.22.04.iso", "Album.mp3", "Photos.zip", "Film.srt")
+            .forEach { assertFalse(it, isLikelyVideoTorrent(it)) }
     }
 }

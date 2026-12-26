@@ -19,13 +19,6 @@ interface WatchHistoryDao {
     @Query("DELETE FROM watch_history WHERE fileLink = :link")
     suspend fun deleteByLink(link: String)
 
-    @Query("""
-        SELECT * FROM watch_history
-        WHERE positionMs > 0
-        AND durationMs > 0
-        AND CAST(positionMs AS REAL) / durationMs < 0.95
-        ORDER BY watchedAt DESC
-        LIMIT 10
-    """)
-    fun observeRecentInProgress(): Flow<List<WatchHistoryEntity>>
+    @Query("SELECT * FROM watch_history ORDER BY watchedAt DESC")
+    fun observeAll(): Flow<List<WatchHistoryEntity>>
 }
