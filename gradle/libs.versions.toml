@@ -36,7 +36,8 @@ guava = "33.7.2-android"
 coroutines = "1.11.0"
 
 # Images
-coil = "3.0.4"
+# 3.7 demande Kotlin 2.5, que Hilt 2.61 ne lit pas encore
+coil = "3.6.3"
 
 # QR Code
 zxing = "3.5.4"
