@@ -81,6 +81,7 @@ git push origin main --tags
 | `sonarqube.yml` | PR to `main`/`develop` | JVM unit tests with coverage + SonarQube quality gate |
 | `e2e.yml` | PR to `main`/`develop` that touches the app | End-to-end tests on Android TV and phone emulators, then a real self-update of the release APK |
 | `security.yml` | PR, push to `main`, every Monday | Secrets, dependencies, release APK |
+| `libraries.yml` | Push to `main`/`develop` that changes a Gradle file, every Monday and Thursday | Fills the library cache read by all the others |
 | `codeql.yml` | PR, push to `main`/`develop` (reference for Code scanning), every Monday | CodeQL |
 | `release.yml` | Push tag `v*` | Build signed release APK + GitHub Release, then offer it to installed apps (`update.json`) |
 

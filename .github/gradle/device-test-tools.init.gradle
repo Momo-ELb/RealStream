@@ -1,0 +1,10 @@
+// Les outils qu'AGP ne télécharge qu'au moment de lancer les tests sur un appareil.
+allprojects {
+    tasks.register('downloadDeviceTestTools') {
+        doLast {
+            def tools = configurations.findAll { it.name.startsWith('_internal-unified-test-platform') }
+            if (tools.empty) throw new GradleException("AGP a renommé ses outils de test : la réserve de bibliothèques serait incomplète")
+            println "${tools.collectMany { it.files }.toSet().size()} fichiers"
+        }
+    }
+}
