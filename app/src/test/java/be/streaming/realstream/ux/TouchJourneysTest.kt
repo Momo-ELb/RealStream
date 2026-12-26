@@ -340,8 +340,10 @@ internal class TouchJourneysTest(language: String, device: Device) : TouchScreen
         waitFor(forward)
         val image = button(Sample.DUNE)
         // Loin des boutons du milieu
+        assertEquals("Bandes autour de l'image, avec les commandes", setOf("#FF000000"), colorsAroundTheVideo())
         image.performTouchInput { click(Offset(width * 0.1f, height * 0.4f)) }
         compose.waitUntil("Les commandes restent", WAIT_MS) { !isShown(forward) }
+        assertEquals("Bandes autour de l'image, sans les commandes", setOf("#FF000000"), colorsAroundTheVideo())
         image.performTouchInput { click(Offset(width * 0.1f, height * 0.4f)) }
         waitFor(forward)
     }

@@ -423,6 +423,18 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
     }
 
     @Test
+    fun `the bars around a wide film are pure black`() {
+        val viewModel = SampleApp().player()
+        show { PlayerScreen("lien-dune", Sample.DUNE, Sample.dune.id, onBack = {}, viewModel = viewModel) }
+        val restart = string(PlayerR.string.player_restart)
+        waitFor(restart)
+        assertEquals("Avec les commandes", setOf("#FF000000"), colorsAroundTheVideo())
+        back()
+        compose.waitUntil("Les commandes restent", WAIT_MS) { !isShown(restart) }
+        assertEquals("Sans les commandes", setOf("#FF000000"), colorsAroundTheVideo())
+    }
+
+    @Test
     fun `the next episode can be stopped`() {
         var left = 0
         val viewModel = SampleApp().player()

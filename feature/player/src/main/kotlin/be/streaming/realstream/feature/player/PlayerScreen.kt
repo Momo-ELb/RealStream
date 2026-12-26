@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -94,9 +95,11 @@ fun PlayerScreen(link: String, name: String, torrentId: String, onBack: () -> Un
     // Une fiche ne se lirait pas dans la petite fenêtre : on n'y revient qu'en grand
     LaunchedEffect(state, isSmall) { if (state is PlayerUiState.Ended && !isSmall) onBack() }
 
-    Box(Modifier.fillMaxSize().background(Night)) {
+    val showsVideo = state !is PlayerUiState.Loading && state !is PlayerUiState.Error
+    // Une image qui n'a pas la forme de l'écran laisse des bandes : du noir pur, comme un écran éteint. La couleur de l'app s'y verrait en gris
+    Box(Modifier.fillMaxSize().background(if (showsVideo) Color.Black else Night)) {
         // La même vue jusqu'au bout : elle garde la dernière image derrière « À suivre », et dans la petite fenêtre
-        if (state !is PlayerUiState.Loading && state !is PlayerUiState.Error) {
+        if (showsVideo) {
             val subtitlesBottom = when {
                 !controls.isVisible || isSmall || state is PlayerUiState.UpNext -> SUBTITLES_BOTTOM
                 isTelevision -> SUBTITLES_ABOVE_CONTROLS

@@ -1,6 +1,10 @@
 package be.streaming.realstream.ux
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.SurfaceView
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -20,6 +24,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.core.view.allViews
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import be.streaming.realstream.core.designsystem.theme.RealStreamTheme
@@ -101,6 +106,24 @@ abstract class ScreenTest(protected val language: String, protected val device: 
             if (panel != null) panel.onBackPressed() else compose.activity.onBackPressedDispatcher.onBackPressed()
         }
         compose.waitForIdle()
+    }
+
+    /**
+     * Les couleurs des quatre coins de l'écran quand la vidéo n'y va pas : celles des bandes d'un film plus large que l'écran. La vidéo
+     * est retirée le temps de les lire, car rien ne la lit ici.
+     */
+    protected fun colorsAroundTheVideo(): Set<String> {
+        compose.waitForIdle()
+        val screen = compose.activity.window.decorView
+        val image = Bitmap.createBitmap(screen.width, screen.height, Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread {
+            val video = screen.allViews.first { it is SurfaceView }.parent as View
+            video.visibility = View.INVISIBLE
+            screen.draw(Canvas(image))
+            video.visibility = View.VISIBLE
+        }
+        val corners = listOf(4, image.width - 5).flatMap { x -> listOf(4, image.height - 5).map { y -> image.getPixel(x, y) } }
+        return corners.map { "#%08X".format(Locale.ROOT, it) }.toSet()
     }
 
     /** Un autre écran, celui des réglages d'Android par exemple, passe devant l'app, puis elle revient. */
