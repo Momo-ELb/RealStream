@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -277,12 +278,16 @@ private fun AboutSection(onRead: (Reading) -> Unit, memory: FocusMemory) {
         Reading.entries.forEach {
             TvListItem(stringResource(it.title), { onRead(it) }, Modifier.focusKey(it.name, memory), it.icon)
         }
-        Text(
-            text = stringResource(R.string.settings_tmdb_notice),
-            style = MaterialTheme.typography.bodySmall,
-            color = Mist,
-            modifier = Modifier.padding(top = 25.dp).widthIn(max = 430.dp)
-        )
+        TmdbNotice(Modifier.padding(top = 25.dp))
+    }
+}
+
+/** Mention et logo exigés par TMDB, qui fournit les affiches et les résumés. Le logo ne se redessine pas : c'est leur fichier. */
+@Composable
+internal fun TmdbNotice(modifier: Modifier = Modifier) {
+    Row(modifier.widthIn(max = 500.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Image(painterResource(R.drawable.tmdb_logo), contentDescription = null, modifier = Modifier.width(62.dp)) // nommé par le texte
+        Text(stringResource(R.string.settings_tmdb_notice), style = MaterialTheme.typography.bodySmall, color = Mist)
     }
 }
 
