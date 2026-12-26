@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le logo sans le nom de l'app : un téléphone l'écrit sous l'icône, et un masque rond le couperait. Même dessin que Logo.kt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.066"
+        android:scaleY="0.066"
+        android:translateX="27.27"
+        android:translateY="28.59">
+        <path
+            android:pathData="M310,222V190A62,62 0,0 1,408 138L690,326A70,70 0,0 1,690 440L408,632A62,62 0,0 1,306 580V545"
+            android:strokeWidth="42"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M176,303H328M80,384H420M174,465H328"
+            android:strokeWidth="42"
+            android:strokeColor="#1578FF"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

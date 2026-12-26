@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -25,7 +26,7 @@ private const val TAG = "WatchNextManager"
 
 /**
  * Ligne « Continuer à regarder » (Watch Next) de l'accueil Android TV : une carte par vidéo commencée, retirée quand elle
- * est terminée ou oubliée. Sans accueil compatible (Android 7, certains téléviseurs), il ne se passe rien.
+ * est terminée ou oubliée. Sans accueil compatible (Android 7, certains téléviseurs, un téléphone), il ne se passe rien.
  */
 @Singleton
 class WatchNextManager @Inject constructor(
@@ -34,6 +35,8 @@ class WatchNextManager @Inject constructor(
 ) {
 
     private val resolver get() = context.contentResolver
+    private val hasTvHome =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 
     private class Card(val uri: Uri, val visible: Boolean)
 
@@ -60,7 +63,7 @@ class WatchNextManager @Inject constructor(
 
     /** La ligne est un plus : son échec ne doit pas empêcher d'enregistrer la position de lecture. */
     private suspend fun onTvHome(change: suspend () -> Unit) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (!hasTvHome) return
         withContext(Dispatchers.IO) {
             try {
                 change()
