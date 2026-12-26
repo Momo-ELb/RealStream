@@ -13,7 +13,10 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -30,11 +33,13 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -44,10 +49,13 @@ import androidx.media3.ui.PlayerView
 import be.streaming.realstream.core.designsystem.component.ErrorScreen
 import be.streaming.realstream.core.designsystem.component.LoadingScreen
 import be.streaming.realstream.core.designsystem.component.Logo
+import be.streaming.realstream.core.designsystem.device.LocalIsTelevision
+import be.streaming.realstream.core.designsystem.text.positionText
+import be.streaming.realstream.core.designsystem.text.text
 import be.streaming.realstream.core.designsystem.theme.Night
 import kotlinx.coroutines.delay
 
-private const val HIDE_CONTROLS_AFTER_MS = 5_000L
+internal const val HIDE_CONTROLS_AFTER_MS = 5_000L
 private const val POSITION_EVERY_MS = 250L
 
 /** Une coupure plus courte ne se remarque pas : l'annoncer ferait clignoter l'écran. */
@@ -57,6 +65,9 @@ private const val SHOW_BUFFERING_AFTER_MS = 500L
 private const val SUBTITLES_BOTTOM = 0.07f
 private const val SUBTITLES_ABOVE_CONTROLS = 0.31f
 
+/** Hauteur des commandes du bas, au doigt. */
+private val TouchControlsHeight = 140.dp
+
 /** Lecteur vidéo. On y entre depuis une fiche ou l'accueil, et Retour y ramène. */
 @Composable
 fun PlayerScreen(link: String, name: String, torrentId: String, onBack: () -> Unit, viewModel: PlayerViewModel = hiltViewModel()) {
@@ -65,6 +76,13 @@ fun PlayerScreen(link: String, name: String, torrentId: String, onBack: () -> Un
     val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
     val playback = rememberPlayback(viewModel)
     val controls = remember { ControlsState() }
+    val isTelevision = LocalIsTelevision.current
+    val smallWindow = if (isTelevision) null else rememberSmallWindow(playback)
+    val isSmall = smallWindow?.isOpen == true
+    if (!isTelevision) {
+        HideSystemBars()
+        ShareWithSystem(playback.player, nowPlaying, viewModel)
+    }
 
     // Avant le changement d'écran : le son s'arrête tout de suite, et la fiche lit une position à jour.
     fun leave() {
@@ -73,16 +91,43 @@ fun PlayerScreen(link: String, name: String, torrentId: String, onBack: () -> Un
         viewModel.onProgress(player.currentPosition, player.duration)
         onBack()
     }
-    LaunchedEffect(state) { if (state is PlayerUiState.Ended) onBack() }
+    // Une fiche ne se lirait pas dans la petite fenêtre : on n'y revient qu'en grand
+    LaunchedEffect(state, isSmall) { if (state is PlayerUiState.Ended && !isSmall) onBack() }
 
     Box(Modifier.fillMaxSize().background(Night)) {
-        // La même vue pour « À suivre » : elle garde la dernière image derrière elle
-        if (state is PlayerUiState.Ready || state is PlayerUiState.UpNext) VideoView(playback, controls.isVisible)
+        // La même vue jusqu'au bout : elle garde la dernière image derrière « À suivre », et dans la petite fenêtre
+        if (state !is PlayerUiState.Loading && state !is PlayerUiState.Error) {
+            val subtitlesBottom = when {
+                !controls.isVisible || isSmall || state is PlayerUiState.UpNext -> SUBTITLES_BOTTOM
+                isTelevision -> SUBTITLES_ABOVE_CONTROLS
+                else -> (TouchControlsHeight / LocalConfiguration.current.screenHeightDp.dp).coerceAtMost(0.5f)
+            }
+            VideoView(playback, subtitlesBottom)
+        }
         when (val shown = state) {
-            is PlayerUiState.Loading -> LoadingScreen(stringResource(R.string.player_loading, nowPlaying.name.ifEmpty { name }))
-            is PlayerUiState.Error -> ErrorScreen(shown.message, onRetry = viewModel::retry, onBack = onBack)
-            is PlayerUiState.Ready -> Watching(playback, controls, nowPlaying, viewModel, ::leave)
-            is PlayerUiState.UpNext -> nowPlaying.next?.let { UpNext(nowPlaying, it, onPlay = viewModel::playNext, onStop = onBack) }
+            is PlayerUiState.Loading -> when {
+                isSmall -> Waiting()
+                else -> {
+                    LoadingScreen(stringResource(R.string.player_loading, nowPlaying.name.ifEmpty { name }))
+                    if (!isTelevision) BackButton(onBack, Modifier.padding(controlsMargins()))
+                }
+            }
+            is PlayerUiState.Error -> when {
+                // Ce qu'on peut y faire attend le retour en grand
+                isSmall -> Text(
+                    text = shown.message.text(),
+                    style = MaterialTheme.typography.titleSmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.Center).padding(12.dp)
+                )
+                else -> ErrorScreen(shown.message, onRetry = viewModel::retry, onBack = onBack)
+            }
+            is PlayerUiState.Ready -> when {
+                isTelevision -> Watching(playback, controls, nowPlaying, viewModel, ::leave)
+                isSmall -> if (playback.isBuffering) Waiting()
+                else -> TouchWatching(playback, controls, nowPlaying, viewModel, smallWindow, ::leave)
+            }
+            is PlayerUiState.UpNext -> nowPlaying.next?.let { UpNext(nowPlaying, it, isSmall, onPlay = viewModel::playNext, onStop = onBack) }
             is PlayerUiState.Ended -> Unit
         }
     }
@@ -90,7 +135,7 @@ fun PlayerScreen(link: String, name: String, torrentId: String, onBack: () -> Un
 
 /** Ce qui est posé sur l'image. */
 @Stable
-private class ControlsState {
+internal class ControlsState {
     /** Titre, avancement et boutons : là au début, le temps de les découvrir. */
     var isShown by mutableStateOf(true)
     var showsLanguages by mutableStateOf(false)
@@ -119,12 +164,7 @@ private fun Watching(playback: Playback, controls: ControlsState, nowPlaying: No
         if (!controls.isVisible) controls.isOnButtons = false
         if (!controls.showsLanguages && !controls.focusesButtons) screen.requestFocus()
     }
-    LaunchedEffect(controls.isVisible) {
-        while (controls.isVisible) {
-            playback.refresh()
-            delay(POSITION_EVERY_MS)
-        }
-    }
+    FollowPosition(playback, controls)
     BackHandler { if (controls.isShown) controls.isShown = false else onLeave() }
 
     fun perform(action: RemoteAction, repeatCount: Int) {
@@ -146,7 +186,7 @@ private fun Watching(playback: Playback, controls: ControlsState, nowPlaying: No
     }
 
     val playPauseLabel = stringResource(if (playback.isPlaying) R.string.player_pause else R.string.player_resume)
-    val position = stringResource(R.string.player_position, timeText(playback.shownPositionMs), timeText(playback.durationMs))
+    val position = stringResource(R.string.player_position, positionText(playback.shownPositionMs), positionText(playback.durationMs))
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -197,9 +237,24 @@ private fun Watching(playback: Playback, controls: ControlsState, nowPlaying: No
     }
 }
 
-/** L'image et ses sous-titres. L'écran reste allumé pendant la lecture. */
+/** Tient l'avancement à jour tant qu'il est affiché. */
 @Composable
-private fun VideoView(playback: Playback, controlsVisible: Boolean) {
+internal fun FollowPosition(playback: Playback, controls: ControlsState) {
+    LaunchedEffect(controls.isVisible) {
+        while (controls.isVisible) {
+            playback.refresh()
+            delay(POSITION_EVERY_MS)
+        }
+    }
+}
+
+/**
+ * L'image et ses sous-titres. L'écran reste allumé pendant la lecture.
+ *
+ * @param subtitlesBottom place sous les sous-titres, en part de la hauteur
+ */
+@Composable
+private fun VideoView(playback: Playback, subtitlesBottom: Float) {
     AndroidView(
         factory = { context ->
             PlayerView(context).apply {
@@ -211,9 +266,9 @@ private fun VideoView(playback: Playback, controlsVisible: Boolean) {
             }
         },
         update = { view ->
-            // Sans cela, l'économiseur d'écran du téléviseur démarre au milieu du film
+            // Sans cela, l'écran s'éteint ou l'économiseur démarre au milieu du film
             view.keepScreenOn = playback.isPlaying
-            view.subtitleView?.setBottomPaddingFraction(if (controlsVisible) SUBTITLES_ABOVE_CONTROLS else SUBTITLES_BOTTOM)
+            view.subtitleView?.setBottomPaddingFraction(subtitlesBottom)
         },
         onRelease = { it.player = null },
         modifier = Modifier.fillMaxSize()
@@ -221,11 +276,14 @@ private fun VideoView(playback: Playback, controlsVisible: Boolean) {
 }
 
 @Composable
-private fun BoxScope.Buffering() {
+internal fun BoxScope.Buffering() {
     var isLong by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(SHOW_BUFFERING_AFTER_MS)
         isLong = true
     }
-    if (isLong) Logo(Modifier.align(Alignment.Center).width(90.dp), moving = true)
+    if (isLong) Waiting()
 }
+
+@Composable
+private fun BoxScope.Waiting() = Logo(Modifier.align(Alignment.Center).width(90.dp), moving = true)

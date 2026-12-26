@@ -13,6 +13,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import be.streaming.realstream.core.designsystem.device.isTelevision
 
 /** Pas de ← et →, et des boutons reculer et avancer (ADR-004). */
 internal const val SEEK_STEP_MS = 10_000L
@@ -24,7 +25,8 @@ internal fun buildExoPlayer(context: Context): ExoPlayer {
                 .setAllowVideoMixedMimeTypeAdaptiveness(true)
                 .setAllowVideoNonSeamlessAdaptiveness(true)
                 .setMaxAudioChannelCount(8)
-                .setTunnelingEnabled(true)
+                // L'image ne passe pas par l'app : précieux en 4K sur un téléviseur, mais certains téléphones l'affichent mal
+                .setTunnelingEnabled(context.isTelevision())
         )
     }
     val film = AudioAttributes.Builder()
