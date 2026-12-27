@@ -292,12 +292,14 @@ internal class TouchJourneysTest(language: String, device: Device) : TouchScreen
         val app = SampleApp()
         showDetail(app, Sample.seasonOne)
         waitFor(Sample.FOUNDATION)
-        val options = "${string(TorrentsR.string.options)}, 1. ${Sample.seasons.getValue(1)[0].title}"
+        // Couchée, une tablette ouvre la liste sur l'épisode à regarder
+        val number = if (device == Device.WIDE_TABLET) 5 else 1
+        val options = "${string(TorrentsR.string.options)}, $number. ${Sample.seasons.getValue(1)[number - 1].title}"
         waitFor(options)
         button(options).performScrollTo()
         tap(options)
         tap(string(TorrentsR.string.mark_watched))
-        waitForState("L'épisode n'est pas vu") { runBlocking { app.history.get("lien-fondation-1-1") }?.isFinished == true }
+        waitForState("L'épisode n'est pas vu") { runBlocking { app.history.get("lien-fondation-1-$number") }?.isFinished == true }
     }
 
     @Test

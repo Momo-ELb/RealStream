@@ -134,10 +134,11 @@ private fun TouchPanel(onDismiss: () -> Unit, content: @Composable ColumnScope.(
 @Composable
 private fun Speeds(playback: Playback, focus: FocusRequester) {
     val canChange = remember { playback.canChangeSpeed() }
-    Heading(stringResource(R.string.player_speed))
+    val title = stringResource(R.string.player_speed)
+    Heading(title)
     SPEEDS.filter { canChange || it == NORMAL_SPEED }.forEach { speed ->
         val name = if (speed == NORMAL_SPEED) stringResource(R.string.player_speed_normal) else speedText(speed)
-        Choice(name, isSelected = speed == playback.speed, focus) { playback.changeSpeed(speed) }
+        Choice(name, isSelected = speed == playback.speed, focus, description = "$title, $name") { playback.changeSpeed(speed) }
     }
     PanelNote(stringResource(if (canChange) R.string.player_speed_note else R.string.player_speed_unavailable))
 }

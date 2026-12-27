@@ -12,6 +12,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -74,12 +75,21 @@ private fun Tracks(tracks: List<TrackInfo>, focus: FocusRequester?, onSelect: (T
     }
 }
 
+/** @param description ce que TalkBack lit, quand [text] ne lui suffit pas */
 @Composable
-internal fun Choice(text: String, isSelected: Boolean, focus: FocusRequester?, note: String? = null, onClick: () -> Unit) {
+internal fun Choice(
+    text: String,
+    isSelected: Boolean,
+    focus: FocusRequester?,
+    note: String? = null,
+    description: String? = null,
+    onClick: () -> Unit
+) {
+    val named = if (description != null) Modifier.semantics { contentDescription = description } else Modifier
     if (LocalIsTelevision.current) {
-        TvChoiceItem(text, isSelected, onClick, if (isSelected && focus != null) Modifier.focusRequester(focus) else Modifier, note)
+        TvChoiceItem(text, isSelected, onClick, if (isSelected && focus != null) named.focusRequester(focus) else named, note)
     } else {
-        TouchListItem(text, onClick, note = note, selected = isSelected)
+        TouchListItem(text, onClick, named, note = note, selected = isSelected)
     }
 }
 

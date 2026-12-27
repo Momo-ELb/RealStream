@@ -74,10 +74,7 @@
     <string name="mark_watched">Markeren als bekeken</string>
     <string name="mark_unwatched">Markeren als niet bekeken</string>
     <string name="mark_episodes_watched">Aflevering %1$d t/m %2$d markeren als bekeken</string>
-    <string name="mark_season_watched">Seizoen markeren als bekeken</string>
-    <string name="mark_season_unwatched">Seizoen markeren als niet bekeken</string>
-    <string name="mark_show_watched">Serie markeren als bekeken</string>
-    <string name="mark_show_unwatched">Serie markeren als niet bekeken</string>
+    <string name="whole_show">De hele serie</string>
     <!-- Paramètres -->
     <string name="settings_title">Instellingen</string>
     <string name="settings_section_account">Account</string>

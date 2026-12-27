@@ -82,10 +82,7 @@
     <string name="mark_watched">وضع علامة «تمت المشاهدة»</string>
     <string name="mark_unwatched">إزالة علامة «تمت المشاهدة»</string>
     <string name="mark_episodes_watched">وضع علامة «تمت المشاهدة» على الحلقات من %1$d إلى %2$d</string>
-    <string name="mark_season_watched">وضع علامة «تمت المشاهدة» على الموسم</string>
-    <string name="mark_season_unwatched">إزالة علامة «تمت المشاهدة» عن الموسم</string>
-    <string name="mark_show_watched">وضع علامة «تمت المشاهدة» على المسلسل</string>
-    <string name="mark_show_unwatched">إزالة علامة «تمت المشاهدة» عن المسلسل</string>
+    <string name="whole_show">المسلسل كله</string>
     <!-- Paramètres -->
     <string name="settings_title">الإعدادات</string>
     <string name="settings_section_account">الحساب</string>

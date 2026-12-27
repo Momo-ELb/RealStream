@@ -78,10 +78,7 @@
     <string name="mark_watched">Отметить как просмотренное</string>
     <string name="mark_unwatched">Снять отметку о просмотре</string>
     <string name="mark_episodes_watched">Отметить серии %1$d–%2$d как просмотренные</string>
-    <string name="mark_season_watched">Отметить сезон как просмотренный</string>
-    <string name="mark_season_unwatched">Снять отметку с сезона</string>
-    <string name="mark_show_watched">Отметить сериал как просмотренный</string>
-    <string name="mark_show_unwatched">Снять отметку с сериала</string>
+    <string name="whole_show">Весь сериал</string>
     <!-- Paramètres -->
     <string name="settings_title">Настройки</string>
     <string name="settings_section_account">Аккаунт</string>

@@ -134,7 +134,7 @@ internal fun ShowDetail(
                 }
             },
             onToggleFavorite = actions.toggleFavorite,
-            onOptions = { showOptions(DetailMenu.Season(season)) }
+            onOptions = { showOptions(state.pageMenu) }
         )
         BoxWithConstraints(Modifier.padding(top = 318.dp).fillMaxSize()) {
             val list = rememberLazyListState()

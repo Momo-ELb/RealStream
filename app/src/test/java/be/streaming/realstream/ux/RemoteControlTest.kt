@@ -388,11 +388,14 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
         press(Key.DirectionUp)
         pressUntilFocused(forward, string(TorrentsR.string.options))
         press(Key.DirectionCenter)
-        assertFocused(string(TorrentsR.string.mark_season_watched))
+        assertFocused(string(TorrentsR.string.whole_show))
+        pressUntilFocused(Key.DirectionDown, string(TorrentsR.string.season, 1))
         press(Key.DirectionCenter)
         waitForState("La saison n'est pas vue") { app.watchedEpisodes() == (1..10).toList() }
-        assertFocused(string(TorrentsR.string.options), "Le menu refermé :")
         assertNull("Une autre saison est marquée", runBlocking { app.history.get("lien-fondation-2-1") })
+        assertFocused(string(TorrentsR.string.season, 1), "Le menu reste ouvert, pour en cocher d'autres :")
+        back()
+        assertFocused(string(TorrentsR.string.options), "Le menu refermé :")
     }
 
     private fun SampleApp.watchedEpisodes(): List<Int> =

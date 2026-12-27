@@ -262,7 +262,7 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
     }
 
     @Test
-    fun `the menus of an episode and of a season`() {
+    fun `the menus of an episode and of a series`() {
         showDetail(SampleApp(), Sample.seasonOne)
         waitFor(string(TorrentsR.string.episode_named, 4, Sample.seasons.getValue(1)[3].title!!))
         holdOk()
@@ -272,8 +272,8 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
         press(Key.DirectionUp)
         pressUntilFocused(forward, string(TorrentsR.string.options))
         press(Key.DirectionCenter)
-        assertFocused(string(TorrentsR.string.mark_season_watched))
-        assertUsable("Menu d'une saison", Sample.names)
+        assertFocused(string(TorrentsR.string.whole_show))
+        assertUsable("Menu d'une série", Sample.names)
     }
 
     // ── Paramètres ────────────────────────────────────────────────────────────────────────────────

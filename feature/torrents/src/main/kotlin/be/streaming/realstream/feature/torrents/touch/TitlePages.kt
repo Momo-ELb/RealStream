@@ -85,6 +85,7 @@ import be.streaming.realstream.feature.torrents.WatchedMark
 import be.streaming.realstream.feature.torrents.displayName
 import be.streaming.realstream.feature.torrents.episodeUi
 import be.streaming.realstream.feature.torrents.fileInfos
+import be.streaming.realstream.feature.torrents.pageMenu
 import be.streaming.realstream.feature.torrents.playText
 import be.streaming.realstream.feature.torrents.seasonText
 import be.streaming.realstream.feature.torrents.titleInfos
@@ -183,7 +184,7 @@ internal fun ShowPage(
         season = next.season ?: OTHER_VIDEOS
     }
     LaunchedEffect(season) { if (season != OTHER_VIDEOS) actions.requestSeason(season) }
-    val onOptions = { actions.showOptions(DetailMenu.Season(season)) }
+    val onOptions = { actions.showOptions(state.pageMenu) }
 
     val videos = seasons[season] ?: seasons.values.first()
     val fiches = episodes[season].orEmpty().associateBy { it.number }

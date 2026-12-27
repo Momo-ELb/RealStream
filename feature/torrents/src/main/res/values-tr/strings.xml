@@ -74,10 +74,7 @@
     <string name="mark_watched">İzlendi olarak işaretle</string>
     <string name="mark_unwatched">İzlenmedi olarak işaretle</string>
     <string name="mark_episodes_watched">%1$d–%2$d. bölümleri izlendi olarak işaretle</string>
-    <string name="mark_season_watched">Sezonu izlendi olarak işaretle</string>
-    <string name="mark_season_unwatched">Sezonu izlenmedi olarak işaretle</string>
-    <string name="mark_show_watched">Diziyi izlendi olarak işaretle</string>
-    <string name="mark_show_unwatched">Diziyi izlenmedi olarak işaretle</string>
+    <string name="whole_show">Tüm dizi</string>
     <!-- Paramètres -->
     <string name="settings_title">Ayarlar</string>
     <string name="settings_section_account">Hesap</string>

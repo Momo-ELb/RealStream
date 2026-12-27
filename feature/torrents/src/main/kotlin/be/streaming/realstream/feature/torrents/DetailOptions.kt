@@ -21,9 +21,7 @@ import be.streaming.realstream.core.designsystem.R as DesignR
 /** Sur quoi porte le menu qu'on ouvre depuis une fiche. */
 internal sealed interface DetailMenu {
     data object Movie : DetailMenu
-
-    /** Toute la série, et la saison qu'on regarde. */
-    data class Season(val number: Int) : DetailMenu
+    data object Show : DetailMenu
     data class Episode(val video: Video) : DetailMenu
 }
 
@@ -56,44 +54,39 @@ internal fun DetailOptions(
         is DetailMenu.Movie -> buildList {
             add(watchedOption(state.areWatched(state.videos)) { mark(state.videos, it) })
             state.videos.find { state.history[it.link]?.isInProgress == true }?.let { video ->
-                add(MenuOption(stringResource(R.string.continue_remove), DesignR.drawable.ic_remove) { forget(video, thenPlay = false) })
+                add(MenuItem.Action(stringResource(R.string.continue_remove), DesignR.drawable.ic_remove) { forget(video, thenPlay = false) })
             }
         }
-        is DetailMenu.Season -> buildList {
-            // Un film découpé en plusieurs fichiers n'a ni saison ni épisodes
-            if (state.title is LibraryTitle.Movie) {
-                add(watchedOption(state.areWatched(state.videos)) { mark(state.videos, it) })
-                return@buildList
-            }
-            val season = state.videos.filter { (it.season ?: OTHER_VIDEOS) == menu.number }
-            if (season.size < state.videos.size) {
-                val isWatched = state.areWatched(season)
-                val text = stringResource(if (isWatched) R.string.mark_season_unwatched else R.string.mark_season_watched)
-                add(MenuOption(text, DesignR.drawable.ic_watched, seasonText(menu.number)) { mark(season, !isWatched) })
-            }
-            val isWatched = state.areWatched(state.videos)
-            val text = stringResource(if (isWatched) R.string.mark_show_unwatched else R.string.mark_show_watched)
-            add(MenuOption(text, DesignR.drawable.ic_watched) { mark(state.videos, !isWatched) })
+        is DetailMenu.Show -> buildList {
+            // Des coches : pour arriver à « … », la télécommande passe par toutes les saisons, et finirait toujours sur la dernière
+            fun toggle(text: String, videos: List<Video>) = MenuItem.Toggle(text, state.areWatched(videos)) { viewModel.setWatched(videos, it) }
+            val seasons = state.videos.groupBy { it.season ?: OTHER_VIDEOS }
+            add(MenuItem.Heading(stringResource(R.string.mark_watched)))
+            add(toggle(stringResource(R.string.whole_show), state.videos))
+            if (seasons.size > 1) seasons.forEach { (season, videos) -> add(toggle(seasonText(season), videos)) }
         }
         is DetailMenu.Episode -> buildList {
             val video = menu.video
             val history = state.history[video.link]
-            add(MenuOption(playText(history), DesignR.drawable.ic_play) {
+            add(MenuItem.Action(playText(history), DesignR.drawable.ic_play) {
                 close()
                 onPlay(video)
             })
             if (history?.isInProgress == true) {
-                add(MenuOption(stringResource(R.string.restart), DesignR.drawable.ic_restart) { forget(video, thenPlay = true) })
+                add(MenuItem.Action(stringResource(R.string.restart), DesignR.drawable.ic_restart) { forget(video, thenPlay = true) })
             }
             add(watchedOption(history?.isFinished == true) { mark(listOf(video), it) })
             val upToHere = state.videos.filter { it.season == video.season && it.isEpisode }.takeWhile { it.link != video.link } + video
             if (video.isEpisode && upToHere.size > 1 && !state.areWatched(upToHere.dropLast(1))) {
                 val text = stringResource(R.string.mark_episodes_watched, upToHere.first().episode!!, video.episode!!)
-                add(MenuOption(text, DesignR.drawable.ic_watched) { mark(upToHere, watched = true) })
+                add(MenuItem.Action(text, DesignR.drawable.ic_watched) { mark(upToHere, watched = true) })
             }
         }
     }
 }
+
+/** Ce qu'ouvre « … » : un film découpé en plusieurs fichiers se parcourt comme une saison, mais n'en a pas. */
+internal val DetailUiState.Ready.pageMenu: DetailMenu get() = if (title is LibraryTitle.Show) DetailMenu.Show else DetailMenu.Movie
 
 private fun DetailUiState.Ready.areWatched(videos: List<Video>): Boolean = videos.all { history[it.link]?.isFinished == true }
 

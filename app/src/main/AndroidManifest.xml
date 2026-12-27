@@ -51,6 +51,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Amenée par Media3 pour les apps de musique qu'une voiture parcourt en Bluetooth : RealStream n'a rien à y montrer. -->
+        <activity
+            android:name="androidx.media3.session.BluetoothValidationActivity"
+            tools:node="remove" />
+
     </application>
 
 </manifest>

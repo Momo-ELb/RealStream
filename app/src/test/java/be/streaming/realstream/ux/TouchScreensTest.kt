@@ -201,12 +201,14 @@ internal class TouchScreensTest(language: String, device: Device) : TouchScreenT
 
     @Test
     fun `the menus of the pages`() {
-        val episode = "1. ${Sample.seasons.getValue(1)[0].title}"
+        // Couchée, une tablette ouvre la liste sur l'épisode à regarder
+        val number = if (device == Device.WIDE_TABLET) 5 else 1
+        val episode = "$number. ${Sample.seasons.getValue(1)[number - 1].title}"
         showDetail(SampleApp(), Sample.seasonOne)
         waitFor(Sample.FOUNDATION)
         tap(string(TorrentsR.string.options))
-        button(string(TorrentsR.string.mark_season_watched)).assertIsDisplayed()
-        assertUsable("Menu d'une saison", Sample.names)
+        button(string(TorrentsR.string.whole_show)).assertIsDisplayed()
+        assertUsable("Menu d'une série", Sample.names)
         back()
         button("${string(TorrentsR.string.options)}, $episode").performScrollTo()
         tap("${string(TorrentsR.string.options)}, $episode")

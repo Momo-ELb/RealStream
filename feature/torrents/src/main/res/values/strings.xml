@@ -75,10 +75,7 @@
     <string name="mark_watched">Mark as watched</string>
     <string name="mark_unwatched">Mark as unwatched</string>
     <string name="mark_episodes_watched">Mark episodes %1$d to %2$d as watched</string>
-    <string name="mark_season_watched">Mark season as watched</string>
-    <string name="mark_season_unwatched">Mark season as unwatched</string>
-    <string name="mark_show_watched">Mark show as watched</string>
-    <string name="mark_show_unwatched">Mark show as unwatched</string>
+    <string name="whole_show">The whole show</string>
     <!-- Paramètres -->
     <string name="settings_title">Settings</string>
     <string name="settings_section_account">Account</string>

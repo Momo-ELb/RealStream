@@ -76,10 +76,7 @@
     <string name="mark_watched">Marquer comme vu</string>
     <string name="mark_unwatched">Marquer comme non vu</string>
     <string name="mark_episodes_watched">Marquer les épisodes %1$d à %2$d comme vus</string>
-    <string name="mark_season_watched">Marquer la saison comme vue</string>
-    <string name="mark_season_unwatched">Marquer la saison comme non vue</string>
-    <string name="mark_show_watched">Marquer la série comme vue</string>
-    <string name="mark_show_unwatched">Marquer la série comme non vue</string>
+    <string name="whole_show">Toute la série</string>
     <!-- Paramètres -->
     <string name="settings_title">Paramètres</string>
     <string name="settings_section_account">Compte</string>
