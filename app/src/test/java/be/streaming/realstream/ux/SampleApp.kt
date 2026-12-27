@@ -94,6 +94,13 @@ internal object Sample {
         2 to (1..10).map { EpisodeMetadata(it, "Retour $it", OVERVIEW, null, 49) }
     )
 
+    private val moreTitles = listOf("Le Voyage de Chihiro", "Interstellar", "Le Robot sauvage", "Amélie", "Ratatouille", "Parasite", "Gladiator II", "Arrival", "Whiplash", "Paddington 2", "Les Affranchis", "Fargo", "Soul", "Zodiac")
+    val more = torrents + moreTitles.mapIndexed { i, name -> torrent("plus$i", "Plus.$i.2019.mkv", added = "2026-12-%02d".format(20 - i), bytes = (3 + i) * GB) } +
+        season("andor", "Andor", 1, 8, added = "2026-12-01", bytes = 20 * GB) + season("severance", "Severance", 1, 9, added = "2026-11-20", bytes = 18 * GB)
+    val moreMetadata = moreTitles.mapIndexed { i, name ->
+        "Plus.$i." to withImages(MediaMetadata.Movie(name, OVERVIEW, null, null, 2001 + i, 7.5, listOf("Drame"), 100 + i))
+    }.toMap() + listOf("Andor", "Severance").associateWith { withImages(MediaMetadata.TvShow(it, OVERVIEW, null, null, 2022, 8.4, listOf("Drame"), null, null, null, null)) }
+
     /** Textes venus des fichiers ou de TMDB, qui peuvent finir par « … ». */
     val names = metadata.values.map { it.title } + UNKNOWN + OVERVIEW + seasons.values.flatten().mapNotNull { it.title }
 }
@@ -109,13 +116,18 @@ internal class SampleApp(
     favorites: List<Torrent> = emptyList(),
     knownByTmdb: Boolean = true,
     update: AppUpdate? = null,
-    video: String = "http://127.0.0.1:9/video.mkv"
+    video: String = "http://127.0.0.1:9/video.mkv",
+    images: Boolean = false
 ) {
     val torrents = FakeTorrents(*torrents.toTypedArray())
     val history = FakeHistory(*history.toTypedArray())
     val updates = FakeUpdates(known = update)
     private val favorites = FakeFavorites(*favorites.map { Favorite(it.id, it.filename, addedAt = 1) }.toTypedArray())
-    private val metadata = if (knownByTmdb) FakeMetadata(Sample.metadata, Sample.seasons) else FakeMetadata()
+    private val metadata = when {
+        images -> FakeMetadata(Sample.metadata.mapValues { withImages(it.value) } + Sample.moreMetadata, Sample.seasons.mapValues { (s, l) -> l.map { it.copy(stillUrl = "https://image.tmdb.org/t/p/w500/large$s-${it.number}") } })
+        knownByTmdb -> FakeMetadata(Sample.metadata, Sample.seasons)
+        else -> FakeMetadata()
+    }
     private val preferences = FakePreferences()
     private val getLibrary = GetLibraryUseCase(this.torrents)
     private val getVideos = GetVideosUseCase(this.torrents)
@@ -143,4 +155,9 @@ internal class SampleApp(
         GetStreamUrlUseCase(streams), GetWatchProgressUseCase(history), SaveWatchProgressUseCase(history), DeleteWatchProgressUseCase(history),
         getLibrary, getVideos, metadata, preferences
     )
+}
+
+internal fun withImages(media: MediaMetadata): MediaMetadata = when (media) {
+    is MediaMetadata.Movie -> media.copy(posterUrl = "https://image.tmdb.org/t/p/w500/${media.title}", backdropUrl = "https://image.tmdb.org/t/p/w500/large${media.title}")
+    is MediaMetadata.TvShow -> media.copy(posterUrl = "https://image.tmdb.org/t/p/w500/${media.title}", backdropUrl = "https://image.tmdb.org/t/p/w500/large${media.title}")
 }

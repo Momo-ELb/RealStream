@@ -1,0 +1,21 @@
+name: Essai
+on:
+  push:
+    branches: [ 'wip/captures-maj' ]
+permissions:
+  contents: read
+concurrency:
+  group: essai
+  cancel-in-progress: true
+jobs:
+  images:
+    name: Images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/gradle
+      - run: LANG=C.UTF-8 ./gradlew :app:testDebugUnitTest --tests '*Captures*' --no-daemon --continue
+      - if: always()
+        run: |
+          for f in app/build/captures/*.jpg; do echo "@@IMG $(basename "$f" .jpg)"; base64 -w 4000 "$f"; echo "@@END"; done
