@@ -78,7 +78,7 @@ internal fun GridTab(
     var isInHeader by remember { mutableStateOf(false) }
     val sortFocus = remember { FocusRequester() }
     val clearFocus = remember { FocusRequester() }
-    val toCards = { if (keys.isEmpty()) clearFocus.requestFocus() else memory.restore(fallback = keys.first()) }
+    val toCards: () -> Unit = { if (keys.isEmpty()) clearFocus.requestFocus() else memory.restore(fallback = keys.first()) }
     TakeFocus(content, keys, isFocusElsewhere = content.isFocusElsewhere || isInHeader)
     LaunchedEffect(keys.isEmpty(), content.takesFocus) {
         if (keys.isNotEmpty() || (!content.takesFocus && (content.isFocusElsewhere || isInHeader))) return@LaunchedEffect

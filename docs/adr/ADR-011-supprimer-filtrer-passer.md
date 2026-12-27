@@ -25,7 +25,7 @@ Real-Debrid ne connaît ni les genres, ni ce qui a été vu, ni les génériques
 
 - *Reconnaître le générique au son*, en comparant deux épisodes, comme le font Plex et Jellyfin : il faudrait en télécharger des
   centaines de mégaoctets à chaque lecture.
-- *Une base de données de génériques en ligne* : elle saurait ce que chacun regarde, et connaît surtout les animés.
+- *Une base de données de génériques en ligne* : elle saurait ce que chacun regarde.
 - *Une corbeille* : Real-Debrid n'en a pas. Remettre le torrent demanderait de garder son lien magnet, sans certitude qu'il soit
   encore disponible.
 
