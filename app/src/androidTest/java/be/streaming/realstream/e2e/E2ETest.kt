@@ -20,6 +20,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import be.streaming.realstream.MainActivity
 import be.streaming.realstream.core.designsystem.device.isTelevision
+import be.streaming.realstream.core.domain.model.SubtitleStyle
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import dagger.hilt.android.testing.HiltAndroidRule
 import kotlinx.coroutines.runBlocking
@@ -80,7 +81,10 @@ abstract class E2ETest(private val onTelevision: Boolean) {
         securePrefs.edit().clear().commit()
         context.getSharedPreferences("realstream_terms", Context.MODE_PRIVATE).edit().clear().commit()
         language("system")
-        runBlocking { preferences.setSubtitleLanguage(null) }
+        runBlocking {
+            preferences.setSubtitleLanguage(null)
+            preferences.setSubtitleStyle(SubtitleStyle())
+        }
     }
 
     protected fun acceptedTerms() {

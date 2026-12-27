@@ -61,6 +61,19 @@ def serve(apk):
     return info
 
 
+def wait_for_network(timeout=90):
+    """Un émulateur qui vient de démarrer n'a pas encore de réseau. L'app chercherait en vain, et pas avant d'être rouverte."""
+    deadline = time.monotonic() + timeout
+    while True:
+        answer = adb("shell", f"printf 'GET / HTTP/1.0\\r\\n\\r\\n' | nc -w 3 10.0.2.2 {PORT} 2>&1")
+        if answer.startswith("HTTP/"):
+            print("✓ réseau de l'émulateur", flush=True)
+            return
+        if time.monotonic() > deadline:
+            sys.exit(f"::error::L'émulateur ne joint pas le serveur local : {answer}")
+        time.sleep(1)
+
+
 def text(name, *values):
     """Texte anglais de l'app, complété par [values]."""
     result = string("feature/torrents", name)
@@ -140,6 +153,7 @@ def confirm_if_asked(version_code, timeout=180):
 def main(current, following):
     info = serve(following)
     version = info["versionName"]
+    wait_for_network()
     install_and_open(current, proxy=f"10.0.2.2:{PORT}")
     before = installed_version()
     print(f"Version installée : {before}", flush=True)

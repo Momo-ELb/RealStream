@@ -1,7 +1,7 @@
 package be.streaming.realstream.feature.torrents.touch
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,6 +72,7 @@ import be.streaming.realstream.core.domain.model.EpisodeMetadata
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.feature.torrents.Arriving
+import be.streaming.realstream.feature.torrents.DetailMenu
 import be.streaming.realstream.feature.torrents.DetailUiState
 import be.streaming.realstream.feature.torrents.DetailViewModel
 import be.streaming.realstream.feature.torrents.EpisodeImage
@@ -79,9 +80,12 @@ import be.streaming.realstream.feature.torrents.EpisodeNote
 import be.streaming.realstream.feature.torrents.EpisodeUi
 import be.streaming.realstream.feature.torrents.OTHER_VIDEOS
 import be.streaming.realstream.feature.torrents.R
+import be.streaming.realstream.feature.torrents.ShowActions
+import be.streaming.realstream.feature.torrents.WatchedMark
 import be.streaming.realstream.feature.torrents.displayName
 import be.streaming.realstream.feature.torrents.episodeUi
 import be.streaming.realstream.feature.torrents.fileInfos
+import be.streaming.realstream.feature.torrents.pageMenu
 import be.streaming.realstream.feature.torrents.playText
 import be.streaming.realstream.feature.torrents.seasonText
 import be.streaming.realstream.feature.torrents.titleInfos
@@ -98,6 +102,7 @@ internal fun MoviePage(
     metadata: MediaMetadata?,
     viewModel: DetailViewModel,
     onPlay: (Video) -> Unit,
+    onOptions: () -> Unit,
     onBack: () -> Unit
 ) {
     val window = touchWindow()
@@ -117,6 +122,7 @@ internal fun MoviePage(
                 Title(state, metadata, window)
                 Infos(titleInfos(state.title, metadata, withQuality = false, genres = 2), Modifier.padding(top = 12.dp), rated = metadata)
                 if (history?.isInProgress == true) Progress(history, Modifier.padding(top = 18.dp).widthIn(max = if (window.isTablet) 320.dp else TextWidth))
+                if (history?.isFinished == true) WatchedMark(Modifier.padding(top = 18.dp))
                 if (!state.title.isReady) Arriving(state.title)
                 Buttons(window) { width ->
                     if (video != null) {
@@ -151,7 +157,8 @@ internal fun MoviePage(
             scrolled = { scroll.value },
             isFavorite = state.isFavorite.takeIf { !isWide },
             onBack = onBack,
-            onToggleFavorite = viewModel::toggleFavorite
+            onToggleFavorite = viewModel::toggleFavorite,
+            onOptions = onOptions.takeIf { video != null }
         )
     }
 }
@@ -162,9 +169,7 @@ internal fun ShowPage(
     state: DetailUiState.Ready,
     metadata: MediaMetadata?,
     episodes: Map<Int, List<EpisodeMetadata>>,
-    requestSeason: (Int) -> Unit,
-    onPlay: (Video) -> Unit,
-    onToggleFavorite: () -> Unit,
+    actions: ShowActions,
     onBack: () -> Unit
 ) {
     val window = touchWindow()
@@ -178,14 +183,15 @@ internal fun ShowPage(
         previousNext = next.link
         season = next.season ?: OTHER_VIDEOS
     }
-    LaunchedEffect(season) { if (season != OTHER_VIDEOS) requestSeason(season) }
+    LaunchedEffect(season) { if (season != OTHER_VIDEOS) actions.requestSeason(season) }
+    val onOptions = { actions.showOptions(state.pageMenu) }
 
     val videos = seasons[season] ?: seasons.values.first()
     val fiches = episodes[season].orEmpty().associateBy { it.number }
 
     fun LazyListScope.episodeRows() = items(videos, key = { it.link }) { video ->
         val episode = episodeUi(video, video.episode?.let(fiches::get), state.history[video.link])
-        EpisodeRow(episode, isNext = video.link == next.link, window, onPlay = { onPlay(video) })
+        EpisodeRow(episode, isNext = video.link == next.link, window, { actions.play(video) }, { actions.showOptions(DetailMenu.Episode(video)) })
     }
 
     @Composable
@@ -198,8 +204,8 @@ internal fun ShowPage(
             }
         }
         Buttons(window) { width ->
-            TouchButton(nextText(next, state.history[next.link]), { onPlay(next) }, width, DesignR.drawable.ic_play, main = true)
-            if (window == TouchWindow.WIDE_TABLET) FavoriteButton(state.isFavorite, onToggleFavorite)
+            TouchButton(nextText(next, state.history[next.link]), { actions.play(next) }, width, DesignR.drawable.ic_play, main = true)
+            if (window == TouchWindow.WIDE_TABLET) FavoriteButton(state.isFavorite, actions.toggleFavorite)
         }
     }
 
@@ -215,7 +221,7 @@ internal fun ShowPage(
                     TopImage(metadata?.backdropUrl, Modifier.fillMaxWidth().height(420.dp), fadesAtEnd = true)
                     Heading(Modifier.padding(start = window.edge, end = 40.dp, top = titleTop, bottom = window.bottomSpace()))
                 }
-                PageBar(state.title.displayName(metadata), titleTop, { scroll.value }, isFavorite = null, onBack, onToggleFavorite)
+                PageBar(state.title.displayName(metadata), titleTop, { scroll.value }, isFavorite = null, onBack, actions.toggleFavorite, onOptions)
             }
             Column(Modifier.weight(0.54f).statusBarsPadding().padding(top = 16.dp)) {
                 Seasons(Modifier.padding(start = 12.dp, end = 40.dp))
@@ -245,7 +251,8 @@ internal fun ShowPage(
             scrolled = { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset else Int.MAX_VALUE },
             isFavorite = state.isFavorite,
             onBack = onBack,
-            onToggleFavorite = onToggleFavorite
+            onToggleFavorite = actions.toggleFavorite,
+            onOptions = onOptions
         )
     }
 }
@@ -278,9 +285,18 @@ private fun FavoriteButton(isFavorite: Boolean, onToggle: () -> Unit) = TouchBut
  * @param titleTop où le titre est écrit, depuis le haut de la page
  * @param scrolled de combien de pixels la page a défilé
  * @param isFavorite null quand la page a déjà un bouton pour les favoris
+ * @param onOptions null s'il n'y a encore rien à lire
  */
 @Composable
-private fun PageBar(name: String, titleTop: Dp, scrolled: () -> Int, isFavorite: Boolean?, onBack: () -> Unit, onToggleFavorite: () -> Unit) {
+private fun PageBar(
+    name: String,
+    titleTop: Dp,
+    scrolled: () -> Int,
+    isFavorite: Boolean?,
+    onBack: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onOptions: (() -> Unit)?
+) {
     val limit = with(LocalDensity.current) { (titleTop - statusBarHeight() - PageBarHeight).roundToPx() }
     val isOverText by remember(limit) { derivedStateOf { scrolled() > limit } }
     val isScrolled by remember { derivedStateOf { scrolled() > 0 } }
@@ -293,7 +309,8 @@ private fun PageBar(name: String, titleTop: Dp, scrolled: () -> Int, isFavorite:
             .statusBarsPadding()
             .height(PageBarHeight)
             .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         TouchIconButton(DesignR.drawable.ic_back, stringResource(DesignR.string.error_back), onBack, background = veil)
         Text(
@@ -301,7 +318,7 @@ private fun PageBar(name: String, titleTop: Dp, scrolled: () -> Int, isFavorite:
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = 4.dp).clearAndSetSemantics {} // c'est déjà le titre de la page
+            modifier = Modifier.weight(1f).clearAndSetSemantics {} // c'est déjà le titre de la page
         )
         if (isFavorite != null) {
             TouchIconButton(
@@ -311,6 +328,7 @@ private fun PageBar(name: String, titleTop: Dp, scrolled: () -> Int, isFavorite:
                 background = veil
             )
         }
+        if (onOptions != null) TouchIconButton(DesignR.drawable.ic_more, stringResource(R.string.options), onOptions, background = veil)
     }
 }
 
@@ -339,7 +357,8 @@ private fun SeasonTabs(seasons: List<Int>, selected: Int, onSelect: (Int) -> Uni
 
 /** @param isNext l'épisode à regarder : il se détache, avec les traits du logo sur le bord */
 @Composable
-private fun EpisodeRow(episode: EpisodeUi, isNext: Boolean, window: TouchWindow, onPlay: () -> Unit) {
+private fun EpisodeRow(episode: EpisodeUi, isNext: Boolean, window: TouchWindow, onPlay: () -> Unit, onOptions: () -> Unit) {
+    val options = stringResource(R.string.options)
     // À côté du résumé, chaque ligne est une carte ; seule, la liste va d'un bord à l'autre
     val isCard = window == TouchWindow.WIDE_TABLET
     Row(
@@ -348,8 +367,16 @@ private fun EpisodeRow(episode: EpisodeUi, isNext: Boolean, window: TouchWindow,
             .edgeFocus(isNext)
             .clip(if (isCard) RoundedCornerShape(18.dp) else RectangleShape)
             .then(if (isNext) Modifier.background(Panel) else Modifier)
-            .clickable(onClickLabel = episode.action, role = Role.Button, onClick = onPlay)
-            .padding(horizontal = if (isCard) 24.dp else window.edge, vertical = if (window.isTablet) 12.dp else 9.dp),
+            .combinedClickable(
+                onClickLabel = episode.action,
+                role = Role.Button,
+                onLongClickLabel = options,
+                onLongClick = onOptions,
+                onClick = onPlay
+            )
+            // « … » a déjà sa marge
+            .padding(start = if (isCard) 24.dp else window.edge, end = if (isCard) 12.dp else window.edge - 12.dp)
+            .padding(vertical = if (window.isTablet) 12.dp else 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (window.isTablet) 20.dp else 14.dp)
     ) {
@@ -362,5 +389,6 @@ private fun EpisodeRow(episode: EpisodeUi, isNext: Boolean, window: TouchWindow,
                 Text(episode.summary, style = MaterialTheme.typography.bodySmall, color = Mist, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
+        TouchIconButton(DesignR.drawable.ic_more, "$options, ${episode.shortName}", onOptions)
     }
 }

@@ -34,6 +34,8 @@ data class Library(
     val favorites: List<LibraryTitle>,
     /** Pour chaque titre favori, les torrents par lesquels il l'est. */
     val favoriteRows: Map<String, List<String>>,
+    /** Clés des films vus. */
+    val watched: Set<String>,
     val sort: LibrarySort,
     val isSomethingArriving: Boolean
 ) {
@@ -41,6 +43,7 @@ data class Library(
 
     fun started(title: LibraryTitle): StartedTitle? = startedByTitle[title.key]
     fun isFavorite(title: LibraryTitle): Boolean = title.key in favoriteRows
+    fun isWatched(title: LibraryTitle): Boolean = title.key in watched
 }
 
 /** @param titles les titres du compte, le dernier ajouté d'abord */
@@ -52,6 +55,9 @@ internal fun libraryOf(
 ): Library {
     val byLink = titles.flatMap { title -> title.torrents.flatMap { it.links }.map { it to title } }.toMap()
     val started = history.filter { it.isInProgress }.mapNotNull { entry -> byLink[entry.fileLink]?.let { startedTitle(it, entry) } }
+
+    val finished = history.filter { it.isFinished }.map { it.fileLink }.toSet()
+    val movies = titles.filterIsInstance<LibraryTitle.Movie>()
 
     val byTorrent = titles.flatMap { title -> title.torrents.map { it.id to title } }.toMap()
     val byKey = titles.associateBy { it.key }
@@ -67,10 +73,12 @@ internal fun libraryOf(
         started = started.distinctBy { it.title.key },
         recent = titles.take(HOME_ROW_SIZE),
         recentShows = shows.take(HOME_ROW_SIZE),
-        movies = titles.filterIsInstance<LibraryTitle.Movie>().sortedFor(sort),
+        movies = movies.sortedFor(sort),
         shows = shows.sortedFor(sort),
         favorites = favoriteRows.keys.map { byKey.getValue(it) }.sortedFor(sort),
         favoriteRows = favoriteRows,
+        // Un torrent de film peut contenir autre chose que le film : une bande-annonce, des sous-titres
+        watched = movies.filter { movie -> movie.torrent.links.any { it in finished } }.map { it.key }.toSet(),
         sort = sort,
         isSomethingArriving = titles.any { title -> title.torrents.any { !it.status.isPlayable } }
     )

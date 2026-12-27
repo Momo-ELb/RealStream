@@ -12,6 +12,7 @@ import be.streaming.realstream.core.domain.model.UserMessage
 import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.domain.usecase.GetLibraryUseCase
 import be.streaming.realstream.core.domain.usecase.GetVideosUseCase
+import be.streaming.realstream.core.domain.usecase.SetWatchedUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -38,7 +39,7 @@ class DetailViewModelTest {
     private val favorites = FakeFavorites()
 
     private fun viewModel(torrents: FakeTorrents) =
-        main.owns(DetailViewModel(GetLibraryUseCase(torrents), GetVideosUseCase(torrents), metadata, history, favorites))
+        main.owns(DetailViewModel(GetLibraryUseCase(torrents), GetVideosUseCase(torrents), metadata, history, SetWatchedUseCase(history), favorites))
 
     private suspend fun DetailViewModel.ready(accept: (DetailUiState.Ready) -> Boolean = { true }) =
         state.filterIsInstance<DetailUiState.Ready>().first { accept(it) }
@@ -93,6 +94,21 @@ class DetailViewModelTest {
         repeat(3) { viewModel.requestSeason(1) }
         assertEquals("The Emperor's Peace", viewModel.episodes.value[1]?.single()?.title)
         coVerify(exactly = 2) { metadata.resolveSeason(any(), 1) }
+    }
+
+    @Test
+    fun `an episode, then the season, are marked as watched and back`() = runTest {
+        val viewModel = viewModel(FakeTorrents(foundation(episodes = 3)))
+        backgroundScope.launch { viewModel.state.collect {} }
+        viewModel.open("1")
+        val videos = viewModel.ready().videos
+
+        viewModel.setWatched(videos.take(1), watched = true)
+        assertEquals("lien-1-2", viewModel.ready { it.history.size == 1 }.next?.video?.link)
+        viewModel.setWatched(videos, watched = true)
+        assertEquals(true, viewModel.ready { it.history.size == 3 }.next?.alreadyWatched)
+        viewModel.setWatched(videos, watched = false)
+        assertEquals("lien-1-1", viewModel.ready { it.history.isEmpty() }.next?.video?.link)
     }
 
     @Test

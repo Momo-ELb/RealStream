@@ -18,6 +18,10 @@ android {
         compose = true
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -44,7 +48,7 @@ dependencies {
     implementation(libs.media3.session)
     constraints {
         implementation(libs.guava) {
-            because("Media3 1.10 amène guava 33.3.1, vulnérable (CVE-2026-102554)")
+            because("Media3 amène une version de guava vulnérable (CVE-2026-102554)")
         }
     }
 

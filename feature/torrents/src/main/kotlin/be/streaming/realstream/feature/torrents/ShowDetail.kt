@@ -38,6 +38,7 @@ import be.streaming.realstream.core.designsystem.component.FittingTitle
 import be.streaming.realstream.core.designsystem.component.KeepFocusedItemVisible
 import be.streaming.realstream.core.designsystem.component.KeyHint
 import be.streaming.realstream.core.designsystem.component.PinFocusedItem
+import be.streaming.realstream.core.designsystem.component.TvIconButton
 import be.streaming.realstream.core.designsystem.component.TvTab
 import be.streaming.realstream.core.designsystem.component.defaultFocus
 import be.streaming.realstream.core.designsystem.component.focusOnArrival
@@ -55,6 +56,7 @@ import be.streaming.realstream.core.designsystem.R as DesignR
 
 private val EpisodeSize = DpSize(240.dp, 135.dp)
 private const val FAVORITE_KEY = "favori"
+private const val OPTIONS_KEY = "options"
 
 /** Vidéos qui ne sont pas des épisodes : bonus, film découpé en plusieurs fichiers. */
 internal const val OTHER_VIDEOS = -1
@@ -82,9 +84,7 @@ internal fun ShowDetail(
     state: DetailUiState.Ready,
     metadata: MediaMetadata?,
     episodes: Map<Int, List<EpisodeMetadata>>,
-    requestSeason: (Int) -> Unit,
-    onPlay: (Video) -> Unit,
-    onToggleFavorite: () -> Unit
+    actions: ShowActions
 ) {
     val seasons = remember(state.videos) { state.videos.groupBy { it.season ?: OTHER_VIDEOS } }
     val next = state.next?.video ?: return
@@ -104,7 +104,13 @@ internal fun ShowDetail(
             memory.moveTo(target.link)
         }
     }
-    LaunchedEffect(season) { if (season != OTHER_VIDEOS) requestSeason(season) }
+    LaunchedEffect(season) { if (season != OTHER_VIDEOS) actions.requestSeason(season) }
+
+    // Marquer un épisode comme vu change celui qu'on regarderait ensuite : la télécommande, elle, ne bouge pas
+    fun showOptions(menu: DetailMenu) {
+        comesFromPlayer = false
+        actions.showOptions(menu)
+    }
 
     val videos = seasons[season] ?: seasons.values.first()
     val current = videos.find { it.link == episode } ?: videos.find { it.link == next.link } ?: videos.first()
@@ -127,7 +133,8 @@ internal fun ShowDetail(
                     comesFromPlayer = false
                 }
             },
-            onToggleFavorite = onToggleFavorite
+            onToggleFavorite = actions.toggleFavorite,
+            onOptions = { showOptions(state.pageMenu) }
         )
         BoxWithConstraints(Modifier.padding(top = 318.dp).fillMaxSize()) {
             val list = rememberLazyListState()
@@ -148,8 +155,9 @@ internal fun ShowDetail(
                                 episode = display(video),
                                 onPlay = {
                                     comesFromPlayer = true
-                                    onPlay(video)
+                                    actions.play(video)
                                 },
+                                onOptions = { showOptions(DetailMenu.Episode(video)) },
                                 modifier = Modifier
                                     .focusKey(video.link, memory)
                                     .onFocusChanged {
@@ -197,7 +205,10 @@ private fun Heading(state: DetailUiState.Ready, metadata: MediaMetadata?, episod
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 5.dp).size(400.dp, 69.dp)
         )
-        KeyHint(stringResource(R.string.key_ok), episode.action, Modifier.padding(top = 11.dp), main = true)
+        Row(Modifier.padding(top = 11.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            KeyHint(stringResource(R.string.key_ok), episode.action, main = true)
+            KeyHint(stringResource(R.string.key_hold_ok), stringResource(R.string.options))
+        }
     }
 }
 
@@ -208,7 +219,8 @@ private fun Seasons(
     memory: FocusMemory,
     isFavorite: Boolean,
     onSelect: (Int) -> Unit,
-    onToggleFavorite: () -> Unit
+    onToggleFavorite: () -> Unit,
+    onOptions: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -244,6 +256,7 @@ private fun Seasons(
             onClick = onToggleFavorite,
             modifier = Modifier.focusKey(FAVORITE_KEY, memory)
         )
+        TvIconButton(DesignR.drawable.ic_more, stringResource(R.string.options), onOptions, Modifier.focusKey(OPTIONS_KEY, memory))
     }
 }
 
@@ -265,7 +278,7 @@ internal fun episodeUi(video: Video, metadata: EpisodeMetadata?, history: WatchH
     val isStarted = history?.isInProgress == true
     val length = when {
         metadata?.runtimeMinutes != null -> durationText(metadata.runtimeMinutes!!)
-        history != null && history.durationMs > 0 -> durationText(history.durationMs)
+        history?.knownDurationMs != null -> durationText(history.knownDurationMs!!)
         else -> sizeText(video.bytes)
     }
     return EpisodeUi(

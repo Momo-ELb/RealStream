@@ -42,7 +42,7 @@ class WatchNextManager @Inject constructor(
 
     /** Crée la carte de [history], ou y met la position à jour. */
     suspend fun upsert(history: WatchHistory) = onTvHome {
-        val card = findCard(history.fileLink)
+        val card = cards()[history.fileLink]
         when {
             card?.visible == true -> resolver.update(card.uri, position(history), null, null)
             card != null || history.isInProgress -> {
@@ -53,9 +53,9 @@ class WatchNextManager @Inject constructor(
         }
     }
 
-    /** Retire la carte de [fileLink], s'il y en a une. */
-    suspend fun remove(fileLink: String) = onTvHome {
-        findCard(fileLink)?.let { resolver.delete(it.uri, null, null) }
+    /** Retire les cartes de [fileLinks] ; la plupart des vidéos n'en ont pas. */
+    suspend fun remove(fileLinks: Set<String>) = onTvHome {
+        cards().filterKeys { it in fileLinks }.values.forEach { resolver.delete(it.uri, null, null) }
     }
 
     /** Retire toutes les cartes de l'app ; le système ne laisse pas toucher à celles des autres. */
@@ -76,21 +76,21 @@ class WatchNextManager @Inject constructor(
     }
 
     /**
-     * Carte de [fileLink]. Le système refuse toute condition dans la requête d'une app (SecurityException), mais ne lui
-     * rend que ses propres cartes : on cherche donc parmi elles.
+     * Toutes les cartes de l'app, par lien. Le système refuse toute condition dans la requête d'une app (SecurityException), mais
+     * ne lui rend que ses propres cartes.
      */
-    private fun findCard(fileLink: String): Card? {
+    private fun cards(): Map<String, Card> {
         val columns = arrayOf(
             WatchNextPrograms._ID, WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID, WatchNextPrograms.COLUMN_BROWSABLE
         )
         return resolver.query(WatchNextPrograms.CONTENT_URI, columns, null, null, null)?.use { cursor ->
-            while (cursor.moveToNext()) {
-                if (cursor.getString(1) == fileLink) {
-                    return@use Card(TvContractCompat.buildWatchNextProgramUri(cursor.getLong(0)), visible = cursor.getInt(2) != 0)
+            buildMap {
+                while (cursor.moveToNext()) {
+                    val link = cursor.getString(1) ?: continue
+                    getOrPut(link) { Card(TvContractCompat.buildWatchNextProgramUri(cursor.getLong(0)), visible = cursor.getInt(2) != 0) }
                 }
             }
-            null
-        }
+        }.orEmpty()
     }
 
     private fun position(history: WatchHistory) = ContentValues().apply {

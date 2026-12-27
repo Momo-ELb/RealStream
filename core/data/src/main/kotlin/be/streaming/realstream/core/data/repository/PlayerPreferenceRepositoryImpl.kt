@@ -3,10 +3,13 @@ package be.streaming.realstream.core.data.repository
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import be.streaming.realstream.core.domain.model.PreferredPlayer
+import be.streaming.realstream.core.domain.model.SubtitleBackground
+import be.streaming.realstream.core.domain.model.SubtitleSize
+import be.streaming.realstream.core.domain.model.SubtitleStyle
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +20,9 @@ import javax.inject.Singleton
 private val KEY_PLAYER   = stringPreferencesKey("preferred_player")
 private val KEY_LANGUAGE = stringPreferencesKey("app_language")
 private val KEY_SUBTITLE = stringPreferencesKey("subtitle_language")
+private val KEY_SUBTITLE_SIZE = stringPreferencesKey("subtitle_size")
+private val KEY_SUBTITLE_BACKGROUND = stringPreferencesKey("subtitle_background")
+private val KEY_FRAME_RATE = booleanPreferencesKey("match_frame_rate")
 private val KEY_TERMS    = booleanPreferencesKey("terms_accepted")
 
 // Keep in sync with MainActivity.LOCALE_PREFS / LOCALE_KEY
@@ -60,6 +66,26 @@ class PlayerPreferenceRepositoryImpl @Inject constructor(
         dataStore.edit { prefs ->
             if (lang == null) prefs.remove(KEY_SUBTITLE) else prefs[KEY_SUBTITLE] = lang
         }
+    }
+
+    override fun getSubtitleStyle(): Flow<SubtitleStyle> = dataStore.data.map { prefs ->
+        SubtitleStyle(
+            size = SubtitleSize.entries.find { it.name == prefs[KEY_SUBTITLE_SIZE] } ?: SubtitleSize.NORMAL,
+            background = SubtitleBackground.entries.find { it.name == prefs[KEY_SUBTITLE_BACKGROUND] }
+        )
+    }
+
+    override suspend fun setSubtitleStyle(style: SubtitleStyle) {
+        dataStore.edit { prefs ->
+            prefs[KEY_SUBTITLE_SIZE] = style.size.name
+            style.background?.let { prefs[KEY_SUBTITLE_BACKGROUND] = it.name } ?: prefs.remove(KEY_SUBTITLE_BACKGROUND)
+        }
+    }
+
+    override fun matchesFrameRate(): Flow<Boolean> = dataStore.data.map { it[KEY_FRAME_RATE] ?: true }
+
+    override suspend fun setMatchesFrameRate(matches: Boolean) {
+        dataStore.edit { it[KEY_FRAME_RATE] = matches }
     }
 
     override fun hasAcceptedTerms(): Boolean =

@@ -14,10 +14,10 @@ import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.usecase.GetLibraryUseCase
 import be.streaming.realstream.core.domain.usecase.GetVideosUseCase
+import be.streaming.realstream.core.domain.usecase.SetWatchedUseCase
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import java.net.UnknownHostException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
@@ -32,6 +32,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.net.UnknownHostException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryViewModelTest {
@@ -46,7 +47,11 @@ class LibraryViewModelTest {
     private val preferences = mockk<PlayerPreferenceRepository> { every { getLanguage() } returns flowOf("fr") }
 
     private fun viewModel(torrents: FakeTorrents, history: FakeHistory = this.history, favorites: FakeFavorites = this.favorites) =
-        main.owns(LibraryViewModel(GetLibraryUseCase(torrents), GetVideosUseCase(torrents), torrents, history, favorites, metadata, preferences))
+        main.owns(
+            LibraryViewModel(
+                GetLibraryUseCase(torrents), GetVideosUseCase(torrents), torrents, history, SetWatchedUseCase(history), favorites, metadata, preferences
+            )
+        )
 
     /** Le rangement se fait hors du fil principal : on attend l'état, on ne le lit pas. */
     private suspend inline fun <reified T : LibraryUiState> LibraryViewModel.awaitState(crossinline accept: (T) -> Boolean = { true }): T =

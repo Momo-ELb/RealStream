@@ -11,4 +11,7 @@ class GetWatchProgressUseCase(private val repository: WatchHistoryRepository) {
      */
     suspend operator fun invoke(fileLink: String): WatchHistory? =
         repository.get(fileLink)?.takeIf { it.isInProgress }
+
+    /** Décalage choisi la dernière fois pour les sous-titres de [fileLink], même si on la regarde depuis le début. */
+    suspend fun subtitleDelayOf(fileLink: String): Long = repository.get(fileLink)?.subtitleDelayMs ?: 0L
 }

@@ -23,9 +23,11 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Icon
@@ -173,9 +175,9 @@ internal fun TouchWatching(
         if (playback.isBuffering && !controls.isVisible) Buffering()
         skips.side?.let { SkipFeedback(it, skips.count) }
         AnimatedVisibility(areControlsSeen(), enter = fadeIn(), exit = fadeOut()) {
-            TouchControls(playback, nowPlaying, smallWindow, onLeave, viewModel::playNext) { controls.showsLanguages = true }
+            TouchControls(playback, nowPlaying, smallWindow, onLeave, viewModel::playNext) { controls.panel = it }
         }
-        if (controls.showsLanguages) LanguagePanel(playback, viewModel::saveSubtitleLanguage, onDismiss = { controls.showsLanguages = false })
+        PlayerPanels(playback, controls, viewModel)
     }
 }
 
@@ -258,7 +260,7 @@ private fun TouchControls(
     smallWindow: SmallWindow?,
     onLeave: () -> Unit,
     onNext: () -> Unit,
-    onLanguages: () -> Unit
+    onShow: (PlayerPanel) -> Unit
 ) {
     // Sans ce voile, les boutons du milieu disparaîtraient sur une image claire
     Box(Modifier.fillMaxSize().background(Ink.copy(alpha = 0.45f))) {
@@ -271,7 +273,7 @@ private fun TouchControls(
                 .background(Brush.verticalGradient(listOf(Ink.copy(alpha = 0f), Ink.copy(alpha = 0.88f))))
         )
         Box(Modifier.fillMaxSize().padding(controlsMargins())) {
-            Header(playback, nowPlaying, smallWindow, onLeave, onLanguages)
+            Header(playback, nowPlaying, smallWindow, onLeave, onShow)
             LeftToRight {
                 CenterButtons(playback, Modifier.align(Alignment.Center))
                 Bottom(playback, nowPlaying, onNext, Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp))
@@ -290,7 +292,7 @@ internal fun controlsMargins(): PaddingValues {
 }
 
 @Composable
-private fun Header(playback: Playback, nowPlaying: NowPlaying, smallWindow: SmallWindow?, onLeave: () -> Unit, onLanguages: () -> Unit) {
+private fun Header(playback: Playback, nowPlaying: NowPlaying, smallWindow: SmallWindow?, onLeave: () -> Unit, onShow: (PlayerPanel) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         BackButton(onLeave)
         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
@@ -300,9 +302,30 @@ private fun Header(playback: Playback, nowPlaying: NowPlaying, smallWindow: Smal
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = Chalk, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        SpeedButton(playback.speed) { onShow(PlayerPanel.SPEED) }
         if (smallWindow != null) TouchIconButton(DesignR.drawable.ic_small_window, stringResource(R.string.player_small_window), smallWindow::open)
-        if (!playback.tracks.isEmpty) TouchIconButton(DesignR.drawable.ic_subtitles, stringResource(R.string.player_languages), onLanguages)
+        if (!playback.tracks.isEmpty) {
+            TouchIconButton(DesignR.drawable.ic_subtitles, stringResource(R.string.player_languages), { onShow(PlayerPanel.LANGUAGES) })
+        }
     }
+}
+
+/** Un compteur, ou la vitesse elle-même quand elle n'est pas normale. */
+@Composable
+private fun SpeedButton(speed: Float, onClick: () -> Unit) {
+    val description = stringResource(R.string.player_speed)
+    if (speed == NORMAL_SPEED) return TouchIconButton(DesignR.drawable.ic_speed, description, onClick)
+    val text = speedText(speed)
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "$description, $text" }
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, style = MaterialTheme.typography.titleSmall) }
 }
 
 @Composable

@@ -73,7 +73,7 @@ class WatchHistoryRepositoryImplTest {
         )
         repository.save(finished)
         coVerify { dao.upsert(match { it.fileLink == "link" && it.positionMs == 1_000L }) }
-        coVerify { watchNext.remove("link") }
+        coVerify { watchNext.remove(setOf("link")) }
         coVerify(exactly = 0) { watchNext.upsert(any()) }
     }
 
@@ -86,6 +86,20 @@ class WatchHistoryRepositoryImplTest {
     @Test
     fun `delete removes from Watch Next`() = runTest {
         repository.delete("link")
-        coVerify { watchNext.remove("link") }
+        coVerify { watchNext.remove(setOf("link")) }
+    }
+
+    @Test
+    fun `a whole season is saved at once, and leaves Watch Next`() = runTest {
+        val episodes = (1..3).map { WatchHistory("lien-$it", "t1", "e$it.mkv", positionMs = 1L, durationMs = 1L, watchedAt = 99L, subtitleDelayMs = 500L) }
+        repository.saveAll(episodes)
+        coVerify(exactly = 1) {
+            dao.upsertAll(match { saved -> saved.map { it.fileLink } == listOf("lien-1", "lien-2", "lien-3") && saved.all { it.subtitleDelayMs == 500L } })
+        }
+        coVerify(exactly = 1) { watchNext.remove(setOf("lien-1", "lien-2", "lien-3")) }
+
+        repository.deleteAll(listOf("lien-1", "lien-2"))
+        coVerify(exactly = 1) { dao.deleteByLinks(listOf("lien-1", "lien-2")) }
+        coVerify(exactly = 1) { watchNext.remove(setOf("lien-1", "lien-2")) }
     }
 }

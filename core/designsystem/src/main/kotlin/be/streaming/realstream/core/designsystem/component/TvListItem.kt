@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -63,10 +64,28 @@ fun TvChoiceItem(
         modifier = modifier,
         action = Modifier.selectable(selected, interactionSource = null, indication = null, role = Role.RadioButton, onClick = onClick)
     ) {
-        if (selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp))
-        else Spacer(Modifier.size(18.dp))
+        CheckMark(selected)
         Label(text, note)
     }
+}
+
+/** Réglage qu'on active ou non, marqué d'une coche. */
+@Composable
+fun TvToggleItem(text: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    ListRow(
+        modifier = modifier,
+        action = Modifier.toggleable(checked, interactionSource = null, indication = null, role = Role.Checkbox, onValueChange = onChange)
+    ) {
+        CheckMark(checked)
+        Label(text, note = null)
+    }
+}
+
+/** Les textes restent alignés, coche ou pas. */
+@Composable
+private fun CheckMark(isVisible: Boolean) {
+    if (isVisible) Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp))
+    else Spacer(Modifier.size(18.dp))
 }
 
 @Composable

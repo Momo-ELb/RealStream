@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -152,29 +154,49 @@ fun TouchListItem(
     note: String? = null,
     selected: Boolean? = null
 ) {
-    val shape = MaterialTheme.shapes.large
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .then(if (selected == true) Modifier.background(Slate) else Modifier)
-            .then(
-                if (selected == null) Modifier.clickable(role = Role.Button, onClick = onClick)
-                else Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick)
-            )
-            .heightIn(min = 54.dp)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    TouchRow(
+        modifier = modifier,
+        isLit = selected == true,
+        action = when (selected) {
+            null -> Modifier.clickable(role = Role.Button, onClick = onClick)
+            else -> Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick)
+        }
     ) {
         when {
             icon != null -> Icon(painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-            selected == true -> Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-            selected == false -> Box(Modifier.size(20.dp)) // les textes restent alignés
+            selected != null -> CheckMark(selected)
         }
         Column(Modifier.weight(1f)) {
             Text(text, style = MaterialTheme.typography.labelLarge, color = Color.White)
             if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Mist)
         }
     }
+}
+
+/** Réglage qu'on active ou non en le touchant, marqué d'une coche. */
+@Composable
+fun TouchToggleItem(text: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) =
+    TouchRow(modifier, isLit = false, Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange)) {
+        CheckMark(checked)
+        Text(text, Modifier.weight(1f), Color.White, style = MaterialTheme.typography.labelLarge)
+    }
+
+@Composable
+private fun TouchRow(modifier: Modifier, isLit: Boolean, action: Modifier, content: @Composable RowScope.() -> Unit) = Row(
+    modifier = modifier
+        .fillMaxWidth()
+        .clip(MaterialTheme.shapes.large)
+        .then(if (isLit) Modifier.background(Slate) else Modifier)
+        .then(action)
+        .heightIn(min = 54.dp)
+        .padding(horizontal = 14.dp, vertical = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(16.dp),
+    content = content
+)
+
+/** Les textes restent alignés, coche ou pas. */
+@Composable
+private fun CheckMark(isVisible: Boolean) = Box(Modifier.size(20.dp)) {
+    if (isVisible) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = Color.White)
 }

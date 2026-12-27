@@ -6,6 +6,7 @@ import be.streaming.realstream.core.domain.library.LibraryTitle
 import be.streaming.realstream.core.domain.library.Video
 import be.streaming.realstream.core.domain.model.EpisodeMetadata
 import be.streaming.realstream.core.domain.model.MediaMetadata
+import be.streaming.realstream.core.domain.model.SubtitleStyle
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.model.toUserMessage
 import be.streaming.realstream.core.domain.repository.MetadataRepository
@@ -19,6 +20,7 @@ import be.streaming.realstream.core.domain.usecase.SaveWatchProgressUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -87,6 +89,25 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch { preferences.setSubtitleLanguage(language) }
     }
 
+    val subtitleStyle: StateFlow<SubtitleStyle> = preferences.getSubtitleStyle()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, SubtitleStyle())
+
+    fun saveSubtitleStyle(style: SubtitleStyle) {
+        viewModelScope.launch { preferences.setSubtitleStyle(style) }
+    }
+
+    private val _subtitleDelayMs = MutableStateFlow(0L)
+
+    /** Décalage des sous-titres de cette vidéo ; il est retenu avec sa position. */
+    val subtitleDelayMs: StateFlow<Long> = _subtitleDelayMs.asStateFlow()
+
+    fun delaySubtitles(ms: Long) {
+        _subtitleDelayMs.value = ms
+    }
+
+    /** Vrai si le téléviseur doit suivre la cadence du film. */
+    val matchesFrameRate: Flow<Boolean> = preferences.matchesFrameRate()
+
     /** Ouvre la vidéo demandée ; sans effet si c'est déjà fait. */
     fun open(link: String, name: String, torrentId: String) {
         if (request.value != null) return
@@ -128,6 +149,7 @@ class PlayerViewModel @Inject constructor(
             getStreamUrl(video.link).fold(
                 onSuccess = { stream ->
                     val resumeAt = getWatchProgress(video.link)?.positionMs ?: 0L
+                    _subtitleDelayMs.value = getWatchProgress.subtitleDelayOf(video.link)
                     playing = Playing(video, stream.filename)
                     _uiState.value = PlayerUiState.Ready(stream.download, resumeAt)
                 },
@@ -165,7 +187,8 @@ class PlayerViewModel @Inject constructor(
                         filename = video.filename,
                         positionMs = positionMs,
                         durationMs = durationMs,
-                        watchedAt = System.currentTimeMillis()
+                        watchedAt = System.currentTimeMillis(),
+                        subtitleDelayMs = subtitleDelayMs.value
                     )
                 )
             }

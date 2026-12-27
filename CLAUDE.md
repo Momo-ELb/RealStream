@@ -421,16 +421,18 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
 
 ---
 
-## 📦 État technique du projet RealStream (26/12/2026)
+## 📦 État technique du projet RealStream (27/12/2026)
 
 - Toolchain : AGP 9.5.3, Gradle 9.9.4, Kotlin 2.3.21 (Hilt 2.61 ne sait pas lire Kotlin 2.5), KSP 2.3.16, Hilt 2.61,
-  Compose BOM 2026.12.00, JDK 21 en CI, minSdk 24, compileSdk 37.2, target 36.
+  Compose BOM 2026.12.00, Media3 1.11.2, JDK 21 en CI, minSdk 24, compileSdk 37.2, target 36.
 - Interface : ce que montre chaque écran et ce que fait chaque touche sont dans `docs/design/wireframes.md`. Composants dans
   `:core:designsystem` (Compose Foundation, sans `tv-material`) ; le focus d'une liste se garde avec `FocusMemory`.
   La bibliothèque est rangée par titre et gardée dans Room (ADR-007) : ne pas revenir à des listes paginées.
 - Appareils : un seul APK pour téléviseurs, téléphones et tablettes (ADR-008). `LocalIsTelevision` et `touchWindow()`
   (`:core:designsystem`, `device/`) choisissent l'écran. Ceux du téléviseur et ceux qu'on touche (`feature/torrents/touch`,
   `TouchPlayer.kt`, `CodePage` dans `AuthScreen.kt`) partagent ViewModels, textes et cartes : un changement se regarde des deux côtés.
+- Lecteur (ADR-010) : `buildEngine` ajoute à ExoPlayer le décalage des sous-titres, la vitesse avec un son non décodé et la mesure
+  de la cadence. Ces pièces suivent des classes instables de Media3 : à revérifier avec `PlayerE2ETest` à chaque nouvelle version.
 - Langues : fr, en, nl, es, it, tr, ru, ar (RTL). Toute chaîne vit dans `values/` + 7 `values-xx/` de son module
   (`app`, `core/designsystem`, `feature/auth|player|torrents`) ; `ResourcesConsistencyTest` (JVM) échoue sinon.
   Les endonymes du sélecteur de langue sont dans `AppLanguages.kt`, pas dans les ressources.

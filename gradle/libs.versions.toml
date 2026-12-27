@@ -28,18 +28,19 @@ datastore = "1.2.1"
 securityCrypto = "1.1.0"
 
 # Media
-media3 = "1.10.0"
-# Amenée par Media3 en 33.3.1 : CVE-2026-102554, corrigée en 33.7.2
-guava = "33.7.2-android"
+media3 = "1.11.2"
+# Amenée par Media3 en version vulnérable : CVE-2026-102554, corrigée en 33.7.2
+guava = "33.8.0-android"
 
 # Async
 coroutines = "1.11.0"
 
 # Images
-coil = "3.0.4"
+# 3.7 demande Kotlin 2.5, que Hilt 2.61 ne lit pas encore
+coil = "3.6.3"
 
 # QR Code
-zxing = "3.5.4"
+zxing = "3.6.0"
 
 # Analyse
 sonarqube = "7.6.0.18749"
@@ -51,7 +52,7 @@ uiautomator = "2.3.0"
 junitVersion = "1.3.0"
 espressoCore = "3.7.0"
 testCore = "1.7.0"
-mockk = "1.14.9"
+mockk = "1.14.13"
 turbine = "1.2.1"
 robolectric = "4.18.1"
 
