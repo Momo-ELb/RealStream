@@ -14,6 +14,9 @@ import be.streaming.realstream.core.domain.model.SubtitleStyle
 
 private const val HALF_BLACK = 0x80000000.toInt()
 
+/** Part de l'image qu'un panneau peut prendre : au-delà, une phrase n'aurait plus la place de s'écrire à côté. */
+private const val WIDEST_PANEL = 0.6f
+
 /**
  * Où se posent les sous-titres.
  *
@@ -25,7 +28,7 @@ internal data class SubtitlePlace(val bottom: Float, val panel: PlayerPanel?)
 /** @param panelWidth largeur du panneau ouvert, en pixels */
 internal fun SubtitleView.show(style: SubtitleStyle, bottom: Float, panelWidth: Int) {
     setBottomPaddingFraction(bottom)
-    setPaddingRelative(0, 0, panelWidth, 0)
+    setPaddingRelative(0, 0, panelWidth.takeIf { it < resources.displayMetrics.widthPixels * WIDEST_PANEL } ?: 0, 0)
     // Un fichier peut donner sa taille à chaque phrase ; une taille choisie passe avant
     setApplyEmbeddedFontSizes(style.size == SubtitleSize.NORMAL)
     setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * systemScale() * style.size.factor)

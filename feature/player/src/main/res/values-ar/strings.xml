@@ -63,5 +63,5 @@
     <string name="player_subtitles_later_by">أبطأ بـ %s ث</string>
     <string name="player_subtitles_delay_note">لهذا الفيديو فقط. اضغط مطوّلًا على الزر للتقدم أسرع.</string>
     <string name="player_subtitles_pictures">هذه الترجمة صور، ولا يمكن تغيير حجمها أو خلفيتها.</string>
-    <string name="player_subtitles_sample">هكذا تظهر الترجمة.</string>
+    <string name="player_subtitles_sample">هكذا تظهر الترجمة.&#8207;</string>
 </resources>

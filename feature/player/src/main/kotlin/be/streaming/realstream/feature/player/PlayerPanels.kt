@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -72,7 +73,8 @@ internal fun PlayerPanels(playback: Playback, controls: ControlsState, viewModel
         comesBack = panel == PlayerPanel.SUBTITLES
         controls.panel = if (comesBack) PlayerPanel.LANGUAGES else null
     }
-    PanelFrame(::close) {
+    // Sans voile, les sous-titres qu'on règle se voient tels qu'ils seront
+    PanelFrame(isImageVeiled = panel != PlayerPanel.SUBTITLES, ::close) {
         key(panel) {
             val focus = remember { FocusRequester() }
             val adjustFocus = remember { FocusRequester() }
@@ -94,26 +96,26 @@ internal fun PlayerPanels(playback: Playback, controls: ControlsState, viewModel
 }
 
 @Composable
-private fun PanelFrame(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+private fun PanelFrame(isImageVeiled: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     if (LocalIsTelevision.current) {
         SidePanel(onDismiss, dimmed = false) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp), content = content)
         }
     } else {
-        TouchPanel(onDismiss, content)
+        TouchPanel(isImageVeiled, onDismiss, content)
     }
 }
 
 /** Dans la fenêtre du lecteur : une fenêtre de plus ferait revenir l'heure et la barre du système par-dessus la vidéo. */
 @Composable
-private fun TouchPanel(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+private fun TouchPanel(isImageVeiled: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     BackHandler(onBack = onDismiss)
     val close = stringResource(DesignR.string.error_back)
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Ink.copy(alpha = 0.45f))
+                .background(if (isImageVeiled) Ink.copy(alpha = 0.45f) else Color.Transparent)
                 .clickable(interactionSource = null, indication = null, onClick = onDismiss)
                 .semantics { contentDescription = close }
         )
