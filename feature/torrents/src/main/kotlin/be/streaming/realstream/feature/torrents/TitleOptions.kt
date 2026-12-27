@@ -4,6 +4,8 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -52,6 +54,9 @@ internal sealed interface MenuItem {
 
     /** Ce que disent les coches qui suivent. */
     class Heading(val text: String) : MenuItem
+
+    /** Sépare ce qui n'a rien à voir. */
+    data object Gap : MenuItem
 }
 
 /**
@@ -73,6 +78,7 @@ internal fun OptionsMenu(
                     is MenuItem.Action -> TouchListItem(it.text, it.onClick, icon = it.icon)
                     is MenuItem.Toggle -> TouchToggleItem(it.text, it.checked, it.onChange)
                     is MenuItem.Heading -> MenuHeading(it.text, Modifier.padding(start = 14.dp, top = 4.dp, bottom = 4.dp))
+                    is MenuItem.Gap -> Spacer(Modifier.height(12.dp))
                 }
             }
         }
@@ -92,6 +98,7 @@ internal fun OptionsMenu(
                     is MenuItem.Action -> TvListItem(item.text, item.onClick, modifier, item.icon)
                     is MenuItem.Toggle -> TvToggleItem(item.text, item.checked, item.onChange, modifier)
                     is MenuItem.Heading -> MenuHeading(item.text, Modifier.padding(bottom = 5.dp))
+                    is MenuItem.Gap -> Spacer(Modifier.height(12.dp))
                 }
             }
         }
@@ -182,6 +189,10 @@ private fun titleOptions(
             }
         )
         if (started != null) add(MenuItem.Action(stringResource(R.string.continue_remove), DesignR.drawable.ic_remove) { forget(started) })
+        add(deleteOption {
+            onDismiss()
+            viewModel.deleter.ask(title)
+        })
     }
 }
 
@@ -192,6 +203,10 @@ internal fun watchedOption(isWatched: Boolean, mark: (watched: Boolean) -> Unit)
     icon = DesignR.drawable.ic_watched,
     onClick = { mark(!isWatched) }
 )
+
+/** Vient toujours en dernier ; une question suit. */
+@Composable
+internal fun deleteOption(onClick: () -> Unit) = MenuItem.Action(stringResource(R.string.delete), DesignR.drawable.ic_delete, onClick)
 
 @Composable
 internal fun TitleHeader(title: LibraryTitle, metadata: MediaMetadata?, modifier: Modifier = Modifier) {

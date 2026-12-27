@@ -17,6 +17,7 @@ import be.streaming.realstream.feature.torrents.UpdateScreen
 import be.streaming.realstream.feature.torrents.touch.LibraryPage
 import be.streaming.realstream.navigation.LoginScreen
 import io.mockk.coEvery
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -118,6 +119,44 @@ internal class TouchScreensTest(language: String, device: Device) : TouchScreenT
         tap(string(TorrentsR.string.options))
         button(string(TorrentsR.string.continue_remove)).assertIsDisplayed()
         assertUsable("Menu d'un film commencé", Sample.names)
+    }
+
+    @Test
+    fun `the filters of the movies, and what they leave`() {
+        val library = TouchLibrary(SampleApp())
+        waitFor(Sample.STRANGELOVE)
+        compose.runOnUiThread { library.page = LibraryPage.MOVIES }
+        tap(string(TorrentsR.string.filter_genre))
+        waitFor("Comédie")
+        assertUsable("Genres", Sample.names)
+        tap("Comédie")
+        assertUsable("Films, un genre", Sample.names)
+        tap(string(TorrentsR.string.filter_unseen_movies))
+        assertUsable("Films, deux filtres", Sample.names)
+
+        compose.runOnUiThread { library.page = LibraryPage.SHOWS }
+        tap(string(TorrentsR.string.filter_unseen_shows))
+        waitFor(string(TorrentsR.string.filter_no_show))
+        assertUsable("Séries, plus rien", Sample.names)
+    }
+
+    @Test
+    fun `deleting a title, from the question to the answer`() {
+        val app = SampleApp().apply { torrents.undeletable += Sample.strangelove.id }
+        showDetail(app, Sample.strangelove)
+        waitFor(Sample.STRANGELOVE)
+        tap(string(TorrentsR.string.options))
+        button(string(TorrentsR.string.delete)).performScrollTo()
+        tap(string(TorrentsR.string.delete))
+        waitFor(string(TorrentsR.string.delete_keep))
+        assertUsable("Supprimer un film", Sample.names)
+        tap(string(TorrentsR.string.delete_confirm))
+        waitFor(string(TorrentsR.string.delete_failed, Sample.STRANGELOVE))
+        assertUsable("Suppression impossible", Sample.names)
+        app.torrents.beforeDeleting = { awaitCancellation() }
+        tap(string(DesignR.string.error_retry))
+        waitFor(string(TorrentsR.string.deleting))
+        assertUsable("Suppression en cours", Sample.names)
     }
 
     @Test
@@ -264,6 +303,15 @@ internal class TouchScreensTest(language: String, device: Device) : TouchScreenT
         back()
         tap(string(PlayerR.string.player_speed))
         assertUsableToTheEnd("Lecteur, vitesse")
+    }
+
+    @Test
+    fun `the opening credits can be skipped`() {
+        val history = listOf(Sample.started("lien-dune", Sample.dune, positionMs = 10_000L, minutes = 1, at = 1))
+        val viewModel = SampleApp(history = history, video = Sample.videoWithIntro).player()
+        show { PlayerScreen("lien-dune", Sample.DUNE, Sample.dune.id, onBack = {}, viewModel = viewModel) }
+        waitFor(string(PlayerR.string.player_skip_intro))
+        assertUsable("Lecteur, pendant le générique")
     }
 
     @Test

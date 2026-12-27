@@ -26,7 +26,7 @@ import java.io.File
  * 4. Arabe : l'interface est en miroir (RTL) et traduite.
  * 5. Connexion complète : jeton chiffré sur le disque, effacé à la déconnexion. Jeton expiré : renouvelé sans rien
  *    montrer ; accès révoqué : retour à la connexion.
- * 6. Télécommande : de l'accueil à la fiche d'un film, puis Retour ; OK maintenu ajoute aux favoris, qui restent.
+ * 6. Télécommande : de l'accueil à la fiche d'un film, puis Retour ; OK maintenu ajoute aux favoris, qui restent, ou supprime.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -201,6 +201,33 @@ class RealStreamE2ETest : E2ETest(onTelevision = true) {
         waitFor("Sort by")
         assertTrue(isShown(MOVIE))
         assertEquals("Un autre titre est dans les favoris", false, isShown(SERIES))
+    }
+
+    /** Le film quitte le compte, la bibliothèque et l'appareil ; le relancer ne le fait pas revenir. */
+    @Test
+    fun deletingAMovie_removesItFromTheAccount() {
+        acceptedTerms(); loggedIn()
+        launch()
+        waitFor(MOVIE)
+        waitUntilFocused(SERIES)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        holdOk()
+        waitUntilFocused("Play")
+        pressUntilFocused(KeyEvent.KEYCODE_DPAD_DOWN, "Delete from Real-Debrid")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitUntilFocused("Keep")
+        assertEquals(emptySet<String>(), fake.deletedTorrents.toSet())
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        waitUntilFocused("Delete")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitUntilFocused(SERIES) // sa voisine
+        assertEquals(setOf(FakeRealDebrid.MOVIE_ID), fake.deletedTorrents.toSet())
+        assertEquals(false, isShown(MOVIE))
+
+        scenario?.close()
+        launch()
+        waitFor(SERIES)
+        assertEquals("Il est revenu", false, isShown(MOVIE))
     }
 
     private companion object {

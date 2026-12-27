@@ -21,6 +21,8 @@ import be.streaming.realstream.feature.torrents.SettingsScreen
 import be.streaming.realstream.feature.torrents.UpdateScreen
 import be.streaming.realstream.navigation.LoginScreen
 import io.mockk.coEvery
+import kotlinx.coroutines.awaitCancellation
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -156,6 +158,99 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
         holdOk() // un film commencé : toutes les actions
         assertFocused(string(TorrentsR.string.resume_at, positionText(1, 14, 20)))
         assertUsable("Menu d'un film commencé", Sample.names)
+    }
+
+    @Test
+    fun `the filters of the movies, and what they leave`() {
+        val seen = Sample.started("lien-strangelove", Sample.strangelove, positionMs = 5_700_000L, minutes = 95, at = 1)
+        showLibrary(SampleApp(history = listOf(seen)))
+        waitFor(Sample.DUNE)
+        openFilters(tabsAway = 1)
+        assertFocused(string(TorrentsR.string.filter_unseen_movies))
+        waitFor("Comédie")
+        assertUsable("Filtres des films", Sample.names)
+        press(Key.DirectionCenter)
+        press(Key.DirectionDown, times = 2)
+        assertFocused("Aventure")
+        press(Key.DirectionCenter)
+        assertFocused("${string(TorrentsR.string.filter)}, ${string(TorrentsR.string.filter_two)}")
+        assertUsable("Films, deux filtres", Sample.names)
+
+        press(Key.DirectionCenter)
+        pressUntilFocused(Key.DirectionDown, "Comédie")
+        press(Key.DirectionCenter)
+        waitFor(string(TorrentsR.string.filter_no_movie))
+        assertUsable("Films, plus rien", Sample.names)
+    }
+
+    @Test
+    fun `the filters of the series, and what they leave`() {
+        showLibrary(SampleApp())
+        waitFor(Sample.DUNE)
+        openFilters(tabsAway = 2)
+        assertUsable("Filtres des séries", Sample.names)
+        press(Key.DirectionCenter)
+        back()
+        waitFor(string(TorrentsR.string.filter_no_show))
+        assertFocused("${string(TorrentsR.string.filter)}, ${string(TorrentsR.string.filter_unseen_shows)}")
+        assertUsable("Séries, plus rien", Sample.names)
+    }
+
+    @Test
+    fun `without TMDB, there is no genre to choose`() {
+        showLibrary(SampleApp(knownByTmdb = false))
+        waitFor(Sample.UNKNOWN)
+        openFilters(tabsAway = 1)
+        waitFor(string(TorrentsR.string.filter_no_genre))
+        assertUsable("Filtres sans genre", Sample.names)
+    }
+
+    private fun openFilters(tabsAway: Int) {
+        pressUntilFocused(Key.DirectionUp, string(TorrentsR.string.tab_home))
+        press(forward, tabsAway)
+        press(Key.DirectionDown)
+        press(Key.DirectionUp)
+        pressUntilFocused(forward, string(TorrentsR.string.filter))
+        press(Key.DirectionCenter)
+    }
+
+    @Test
+    fun `deleting a title, from the question to the answer`() {
+        val app = SampleApp()
+        showLibrary(app)
+        waitFor(Sample.DUNE)
+        press(Key.DirectionDown)
+        holdOk()
+        pressUntilFocused(Key.DirectionDown, string(TorrentsR.string.delete))
+        press(Key.DirectionCenter)
+        assertFocused(string(TorrentsR.string.delete_keep))
+        assertUsable("Supprimer un film", Sample.names)
+
+        app.torrents.beforeDeleting = { awaitCancellation() }
+        press(forward)
+        press(Key.DirectionCenter)
+        waitFor(string(TorrentsR.string.deleting))
+        assertUsable("Suppression en cours", Sample.names)
+        back()
+        assertTrue("On ne peut plus l'arrêter", isShown(string(TorrentsR.string.deleting)))
+    }
+
+    @Test
+    fun `a title that cannot be deleted says why`() {
+        val app = SampleApp().apply { torrents.undeletable += Sample.seasonTwo.id }
+        showDetail(app, Sample.seasonOne)
+        waitFor(Sample.FOUNDATION)
+        press(Key.DirectionUp)
+        pressUntilFocused(forward, string(TorrentsR.string.options))
+        press(Key.DirectionCenter)
+        pressUntilFocused(Key.DirectionDown, string(TorrentsR.string.delete))
+        press(Key.DirectionCenter)
+        assertUsable("Supprimer une série", Sample.names)
+        press(forward)
+        press(Key.DirectionCenter)
+        waitFor(string(TorrentsR.string.delete_failed, Sample.FOUNDATION))
+        assertFocused(string(TorrentsR.string.dialog_close))
+        assertUsable("Suppression impossible", Sample.names)
     }
 
     @Test
@@ -342,6 +437,19 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
         press(Key.DirectionCenter)
         assertFocused(string(PlayerR.string.player_speed_normal))
         assertUsable("Lecteur, vitesse")
+    }
+
+    @Test
+    fun `the opening credits can be skipped`() {
+        val history = listOf(Sample.started("lien-dune", Sample.dune, positionMs = 10_000L, minutes = 1, at = 1))
+        val viewModel = SampleApp(history = history, video = Sample.videoWithIntro).player()
+        show { PlayerScreen("lien-dune", Sample.DUNE, Sample.dune.id, onBack = {}, viewModel = viewModel) }
+        waitFor(string(PlayerR.string.player_skip_intro))
+        assertUsable("Lecteur, pendant le générique")
+        back()
+        waitForState("Les commandes restent") { !isShown(string(PlayerR.string.player_restart)) }
+        assertFocused(string(PlayerR.string.player_skip_intro))
+        assertUsable("Passer le générique, sur l'image")
     }
 
     @Test

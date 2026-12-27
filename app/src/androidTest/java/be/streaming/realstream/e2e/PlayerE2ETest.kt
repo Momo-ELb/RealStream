@@ -31,7 +31,8 @@ import org.junit.runner.RunWith
  * 3. Télécommande : ← et → déplacent la lecture, OK met en pause, ↓ mène aux boutons, dont les langues ; Retour masque les
  *    commandes, puis quitte.
  * 4. Vidéo injoignable : on peut réessayer à la télécommande, et c'est bien l'épisode en cours qui repart.
- * 5. Ligne « Continuer à regarder » de l'accueil Android TV : la carte ouvre le film où il s'est arrêté.
+ * 5. Générique : le bouton prend le focus, OK mène à la suite.
+ * 6. Ligne « Continuer à regarder » de l'accueil Android TV : la carte ouvre le film où il s'est arrêté.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -151,6 +152,18 @@ class PlayerE2ETest : PlaybackE2ETest(onTelevision = true) {
         Thread.sleep(3_000)
         val advance = checkNotNull(onPlayer { it.currentPosition }) - before
         assertTrue("Le film n'a avancé que de $advance ms en 3 s", advance > 4_000)
+    }
+
+    /** Les chapitres d'un vrai fichier MKV : pendant le générique, OK mène à la suite. */
+    @Test
+    fun openingCredits_areSkippedWithOk() {
+        fake.videoAsset = "intro.mkv"
+        play(MOVIE)
+        waitUntilFocused("Skip intro", timeoutMs = 20_000) // une fois les commandes masquées
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitForPlayback(from = 40_000)
+        waitUntil("Le bouton reste après le générique") { !isShown("Skip intro") }
+        assertTrue("Les commandes sont revenues", !isShown("Start over"))
     }
 
     @Test

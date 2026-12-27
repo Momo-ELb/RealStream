@@ -52,11 +52,12 @@ Permettre aux abonnés Real-Debrid de streamer leurs torrents directement depuis
 | 1.3.0 | Téléphones et tablettes (ADR-008) |
 | 1.4.0 | Mises à jour dans l'app (ADR-009) |
 | 1.5.0 | Cadence du film, sous-titres réglables, « Marquer comme vu », vitesse de lecture (ADR-010) |
+| 1.6.0 | Filtres, suppression d'un titre, « Passer le générique » (ADR-011) |
 
 ## 4. Fonctionnalités hors-scope v1.0 (v1.1+)
 
 - Ajout de nouveaux torrents via magnet/fichier .torrent
-- Gestion des téléchargements (pause/reprise/suppression)
+- Gestion des téléchargements (pause/reprise)
 - Recherche Torrent intégrée (Jackett/Prowlarr)
 - Profils utilisateurs multiples
 
@@ -93,5 +94,6 @@ Base URL : `https://api.real-debrid.com/rest/1.0`
 | `GET /user` | Profil utilisateur + quota |
 | `GET /torrents` | Liste des torrents (paginée) |
 | `GET /torrents/{id}/info` | Détail + liste fichiers |
+| `DELETE /torrents/delete/{id}` | Supprimer un torrent |
 | `POST /unrestrict/link` | Obtenir le lien de streaming |
 | `GET /downloads` | Historique des téléchargements |

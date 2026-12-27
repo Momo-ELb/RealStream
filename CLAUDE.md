@@ -433,6 +433,8 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
   `TouchPlayer.kt`, `CodePage` dans `AuthScreen.kt`) partagent ViewModels, textes et cartes : un changement se regarde des deux côtés.
 - Lecteur (ADR-010) : `buildEngine` ajoute à ExoPlayer le décalage des sous-titres, la vitesse avec un son non décodé et la mesure
   de la cadence. Ces pièces suivent des classes instables de Media3 : à revérifier avec `PlayerE2ETest` à chaque nouvelle version.
+- Filtres, suppression, générique (ADR-011) : `TitleFilter`, `TitleDeleter`, `SkipIntro`. Rien n'est supprimé sans la question de
+  `DeletionDialogs`.
 - Langues : fr, en, nl, es, it, tr, ru, ar (RTL). Toute chaîne vit dans `values/` + 7 `values-xx/` de son module
   (`app`, `core/designsystem`, `feature/auth|player|torrents`) ; `ResourcesConsistencyTest` (JVM) échoue sinon.
   Les endonymes du sélecteur de langue sont dans `AppLanguages.kt`, pas dans les ressources.
@@ -454,7 +456,7 @@ Given l'utilisateur est authentifié / When il active la biométrie / Then...
   - Faux dépôts partagés entre modules : `core/domain/src/testFixtures` (`testImplementation(testFixtures(project(":core:domain")))`).
 - E2E : `app/src/androidTest` (Hilt test + `FakeRealDebrid` MockWebServer, émulateurs Android TV et téléphone API 34 dans
   `e2e.yml`) ; `E2ETest(onTelevision)` : un parcours est ignoré sur l'autre appareil. `PlayerE2ETest` et `PhoneE2ETest` lisent
-  une vraie vidéo : `assets/video.mp4`, mire de 60 s avec 2 pistes audio et 2 de sous-titres (fr, en).
+  une vraie vidéo : `assets/video.mp4`, mire de 60 s avec 2 pistes audio et 2 de sous-titres (fr, en) ; `intro.mkv` a des chapitres.
   Puis `self_update.py` : l'APK de release se remplace vraiment par une version suivante (Android TV 9, téléphone Android 14).
 - Bibliothèques en CI : tout job passe par `.github/actions/gradle` (JDK, Gradle, réserve de bibliothèques), que seul `libraries.yml`
   remplit, depuis `main` et `develop`. Une nouvelle tâche Gradle en CI s'ajoute aussi à `libraries.yml`, sinon elle retélécharge tout.

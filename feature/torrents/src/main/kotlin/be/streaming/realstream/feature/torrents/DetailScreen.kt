@@ -75,7 +75,10 @@ fun DetailScreen(
                 shown.title.isReady && shown.videos.isEmpty() -> MessageScreen(
                     title = stringResource(R.string.no_video),
                     advice = stringResource(R.string.no_video_advice),
-                    actions = listOf(MessageAction(stringResource(DesignR.string.error_back), onClick = onBack))
+                    actions = listOf(
+                        MessageAction(stringResource(DesignR.string.error_back), onClick = onBack),
+                        MessageAction(stringResource(R.string.delete), DesignR.drawable.ic_delete) { viewModel.deleter.ask(shown.title) }
+                    )
                 )
                 // Un film découpé en plusieurs fichiers se parcourt comme une saison
                 shown.title is LibraryTitle.Show && shown.title.isReady || shown.videos.size > 1 -> {
@@ -86,6 +89,7 @@ fun DetailScreen(
                 else -> MoviePage(shown, metadata, viewModel, ::play, onOptions = { menu = DetailMenu.Movie }, onBack)
             }
             menu?.let { DetailOptions(it, shown, metadata, episodes, viewModel, ::play, onDismiss = { menu = null }) }
+            DeletionDialogs(viewModel.deleter, metadata = { metadata }, onDeleted = onBack)
         }
     }
 }
@@ -169,7 +173,7 @@ private fun MovieDetail(
                     onClick = viewModel::toggleFavorite,
                     modifier = if (video == null) Modifier.focusRequester(mainAction) else Modifier
                 )
-                if (video != null) TvRoundButton(DesignR.drawable.ic_more, stringResource(R.string.options), onOptions)
+                TvRoundButton(DesignR.drawable.ic_more, stringResource(R.string.options), onOptions)
             }
             Row(Modifier.padding(top = 23.dp), horizontalArrangement = Arrangement.spacedBy(17.dp)) {
                 fileInfos(title, video).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = Mist) }

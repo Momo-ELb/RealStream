@@ -38,16 +38,19 @@ sur un téléviseur, 20 dp sur un téléphone, 40 ou 56 dp sur une tablette debo
 | Première ouverture | Ce que fait l'app, puis les textes légaux ; « Accepter » n'apparaît qu'une fois tout lu | le texte |
 | Connexion | L'adresse, le code par groupes de quatre, un QR code, le temps qui reste | — |
 | Accueil | Le titre sur lequel on est, en grand ; en dessous « Reprendre », « Derniers ajouts », « Séries » | la première carte |
-| Films, Séries, Favoris | Toutes les affiches, six par rangée, et le tri | l'onglet, puis ↓ |
+| Films, Séries, Favoris | Toutes les affiches, six par rangée, le tri, et « Filtrer » (sauf pour les favoris) | l'onglet, puis ↓ |
+| Filtres | Sur le côté : pas encore vus, genre, et combien de titres il resterait ; choisir un genre referme le panneau | « Pas encore vus » |
 | Recherche | Toute la bibliothèque, filtrée à chaque lettre par titre ou nom de fichier | le champ, clavier ouvert |
 | Fiche d'un film | Résumé, note, avancement, qualité et poids du fichier ; « … » pour le marquer comme vu | « Lire » ou « Reprendre à 1:14:20 » |
 | Fiche d'une série | L'épisode sur lequel on est, les saisons, la rangée d'épisodes ; « … » pour marquer des saisons | l'épisode à regarder |
-| Menu d'un titre | Lire, recommencer, fiche, marquer comme vu, favoris, retirer de « Reprendre » | la première action |
+| Menu d'un titre | Lire, recommencer, fiche, marquer comme vu, favoris, retirer de « Reprendre », supprimer | la première action |
 | Menu d'un épisode | Lire, recommencer, marquer comme vu, seul ou avec ceux d'avant | la première action |
-| Menu d'une série | Une coche par saison, une autre pour toute la série ; il reste ouvert pour en cocher plusieurs | « Toute la série » |
+| Menu d'une série | Une coche par saison, une autre pour toute la série ; il reste ouvert pour en cocher plusieurs ; supprimer | « Toute la série » |
+| Supprimer | Ce qui est effacé, son poids, et que c'est définitif ; puis l'attente, ou pourquoi c'est impossible | « Garder » |
 | Paramètres | Compte, lecteur (et cadence de l'image), langue, à propos | la rubrique, puis → vers le choix en cours |
 | Mise à jour | À gauche ce qui se passe, à droite les nouveautés, ou la marche à suivre pour autoriser RealStream | « Mettre à jour », puis le bouton de chaque étape |
 | Lecteur | Titre, heure de fin, avancement ; boutons épisodes, audio et sous-titres, vitesse | la lecture |
+| Pendant le générique | « Passer le générique » sur l'image, 8 s ; ensuite, premier bouton des commandes | ce bouton : OK passe, Retour le retire |
 | Panneaux du lecteur | Sur le côté, l'image reste visible : langues ; taille, fond et décalage des sous-titres ; vitesse | le choix en cours |
 
 Un fichier que Real-Debrid télécharge encore est dans la bibliothèque, avec son avancement. Sans fiche TMDB, l'affiche est
@@ -63,7 +66,7 @@ connexion. Elle ne prend jamais le focus d'elle-même (ADR-009).
 | OK | ouvre la fiche ; reprend la lecture dans « Reprendre » | pause ou lecture ; confirme un déplacement |
 | OK maintenu | menu du titre ou de l'épisode | — ; sur « Plus tôt » et « Plus tard », le décalage défile |
 | ← → | la carte voisine ; ne sort jamais de la rangée | recule ou avance de 10 s, de 30 s si la touche reste enfoncée |
-| ↑ | la rangée du dessus, le tri, puis l'onglet où l'on est | montre le titre et l'avancement |
+| ↑ | la rangée du dessus, le tri et les filtres, puis l'onglet où l'on est | montre le titre et l'avancement |
 | ↓ | du menu, va droit aux cartes | va aux boutons |
 | Retour | le menu, puis l'accueil, puis quitte après un avertissement | masque les commandes, puis quitte |
 
@@ -79,7 +82,7 @@ Un téléphone reste debout, sauf devant une vidéo ; une tablette se tient comm
 |---|---|---|
 | Pages | une barre en bas : Accueil, Films, Séries, Favoris, Recherche. Elle reste sous les fiches | les mêmes dans un menu en haut ; recherche et paramètres sont des icônes |
 | Accueil | le titre commencé en grand, sinon le dernier ajout, avec son bouton ; en dessous les rangées | couchée, la composition du téléviseur, avec de vrais boutons ; debout, l'image au-dessus des textes |
-| Films, Séries, Favoris | trois affiches par rangée, le tri au-dessus | autant de colonnes que la largeur en permet |
+| Films, Séries, Favoris | trois affiches par rangée, le tri et deux filtres au-dessus (pas pour les favoris) | autant de colonnes que la largeur en permet |
 | Fiche d'un film | l'image en haut, « Reprendre », « Recommencer », puis le résumé | l'image à droite des textes quand elle est couchée |
 | Fiche d'une série | l'épisode à regarder, les saisons, puis la liste, où il est marqué des trois traits ; chaque épisode a son « … » | la liste à côté du résumé quand elle est couchée |
 | Plus bas dans une fiche | une barre garde Retour et le favori, et rappelle le titre | pareil |

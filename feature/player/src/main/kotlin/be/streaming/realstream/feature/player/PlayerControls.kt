@@ -25,8 +25,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -66,19 +68,26 @@ import be.streaming.realstream.core.designsystem.R as DesignR
 
 /** Posé sur l'image, il ne la teinte pas, et ne se voit pas sur les bandes noires qui l'entourent. */
 internal val Ink = Color.Black
-private val ScreenEdge = 58.dp
+internal val ScreenEdge = 58.dp
 
 /** Tête de lecture quand la télécommande est sur les boutons. */
 private val RestingHead = Color(0xFFAEB9C9)
 
 /** Ce que font les boutons du lecteur. */
-internal class PlayerActions(val restart: () -> Unit, val previous: () -> Unit, val next: () -> Unit, val show: (PlayerPanel) -> Unit)
+internal class PlayerActions(
+    val restart: () -> Unit,
+    val previous: () -> Unit,
+    val next: () -> Unit,
+    val skipIntro: () -> Unit,
+    val show: (PlayerPanel) -> Unit
+)
 
 /**
  * Titre, heure de fin, avancement et boutons.
  *
  * @param isOnTimeline la télécommande agit sur la lecture, pas sur les boutons
  * @param takesFocus vrai quand on vient de demander les boutons (↓)
+ * @param canSkipIntro vrai pendant le générique : c'est alors le premier bouton
  */
 @Composable
 internal fun PlayerControls(
@@ -88,7 +97,8 @@ internal fun PlayerControls(
     takesFocus: Boolean,
     onFocusTaken: () -> Unit,
     onButtonsFocus: (Boolean) -> Unit,
-    actions: PlayerActions
+    actions: PlayerActions,
+    canSkipIntro: Boolean
 ) {
     val firstButton = remember { FocusRequester() }
     LaunchedEffect(takesFocus) {
@@ -124,7 +134,19 @@ internal fun PlayerControls(
                     .padding(horizontal = ScreenEdge, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                PlayerButton(DesignR.drawable.ic_restart, stringResource(R.string.player_restart), actions.restart, Modifier.focusRequester(firstButton))
+                // S'il a le focus quand le générique finit, il reste : le focus ne saurait plus où aller
+                var isOnSkip by remember { mutableStateOf(false) }
+                val showsSkip = canSkipIntro || isOnSkip
+                if (showsSkip) {
+                    PlayerButton(
+                        icon = DesignR.drawable.ic_next,
+                        text = stringResource(R.string.player_skip_intro),
+                        onClick = actions.skipIntro,
+                        modifier = Modifier.focusRequester(firstButton).onFocusChanged { isOnSkip = it.isFocused }
+                    )
+                }
+                val restart = if (showsSkip) Modifier else Modifier.focusRequester(firstButton)
+                PlayerButton(DesignR.drawable.ic_restart, stringResource(R.string.player_restart), actions.restart, restart)
                 nowPlaying.previous?.let { TvRoundButton(DesignR.drawable.ic_previous, neighbourText(it, R.string.player_previous), actions.previous) }
                 nowPlaying.next?.let { PlayerButton(DesignR.drawable.ic_next, neighbourText(it, R.string.player_next), actions.next) }
                 Languages(playback) { actions.show(PlayerPanel.LANGUAGES) }

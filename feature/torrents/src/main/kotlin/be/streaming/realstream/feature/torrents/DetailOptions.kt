@@ -50,12 +50,18 @@ internal fun DetailOptions(
         viewModel.forget(video) { if (thenPlay) onPlay(video) }
         close()
     }
+
+    fun delete() {
+        close()
+        viewModel.deleter.ask(state.title)
+    }
     when (menu) {
         is DetailMenu.Movie -> buildList {
-            add(watchedOption(state.areWatched(state.videos)) { mark(state.videos, it) })
+            if (state.videos.isNotEmpty()) add(watchedOption(state.areWatched(state.videos)) { mark(state.videos, it) })
             state.videos.find { state.history[it.link]?.isInProgress == true }?.let { video ->
                 add(MenuItem.Action(stringResource(R.string.continue_remove), DesignR.drawable.ic_remove) { forget(video, thenPlay = false) })
             }
+            add(deleteOption(::delete))
         }
         is DetailMenu.Show -> buildList {
             // Des coches : pour arriver à « … », la télécommande passe par toutes les saisons, et finirait toujours sur la dernière
@@ -64,6 +70,8 @@ internal fun DetailOptions(
             add(MenuItem.Heading(stringResource(R.string.mark_watched)))
             add(toggle(stringResource(R.string.whole_show), state.videos))
             if (seasons.size > 1) seasons.forEach { (season, videos) -> add(toggle(seasonText(season), videos)) }
+            add(MenuItem.Gap)
+            add(deleteOption(::delete))
         }
         is DetailMenu.Episode -> buildList {
             val video = menu.video

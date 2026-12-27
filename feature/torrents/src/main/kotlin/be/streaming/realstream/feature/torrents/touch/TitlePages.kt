@@ -158,7 +158,7 @@ internal fun MoviePage(
             isFavorite = state.isFavorite.takeIf { !isWide },
             onBack = onBack,
             onToggleFavorite = viewModel::toggleFavorite,
-            onOptions = onOptions.takeIf { video != null }
+            onOptions = onOptions
         )
     }
 }
@@ -285,7 +285,6 @@ private fun FavoriteButton(isFavorite: Boolean, onToggle: () -> Unit) = TouchBut
  * @param titleTop où le titre est écrit, depuis le haut de la page
  * @param scrolled de combien de pixels la page a défilé
  * @param isFavorite null quand la page a déjà un bouton pour les favoris
- * @param onOptions null s'il n'y a encore rien à lire
  */
 @Composable
 private fun PageBar(
@@ -295,7 +294,7 @@ private fun PageBar(
     isFavorite: Boolean?,
     onBack: () -> Unit,
     onToggleFavorite: () -> Unit,
-    onOptions: (() -> Unit)?
+    onOptions: () -> Unit
 ) {
     val limit = with(LocalDensity.current) { (titleTop - statusBarHeight() - PageBarHeight).roundToPx() }
     val isOverText by remember(limit) { derivedStateOf { scrolled() > limit } }
@@ -328,7 +327,7 @@ private fun PageBar(
                 background = veil
             )
         }
-        if (onOptions != null) TouchIconButton(DesignR.drawable.ic_more, stringResource(R.string.options), onOptions, background = veil)
+        TouchIconButton(DesignR.drawable.ic_more, stringResource(R.string.options), onOptions, background = veil)
     }
 }
 

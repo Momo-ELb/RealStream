@@ -63,7 +63,8 @@ internal class TitleActions(
     val open: (LibraryTitle) -> Unit,
     val resume: (StartedTitle) -> Unit,
     val showOptions: (LibraryTitle) -> Unit,
-    val requestMetadata: (LibraryTitle) -> Unit
+    val requestMetadata: (LibraryTitle) -> Unit,
+    val requestAllMetadata: suspend (List<LibraryTitle>) -> Unit
 )
 
 /**
@@ -111,7 +112,8 @@ fun LibraryScreen(
                         open = { onOpenTitle(it.torrents.first().id) },
                         resume = { onPlay(it.history.fileLink, it.title.name, it.history.torrentId) },
                         showOptions = { options = it },
-                        requestMetadata = viewModel::requestMetadata
+                        requestMetadata = viewModel::requestMetadata,
+                        requestAllMetadata = viewModel::requestAllMetadata
                     )
                 }
                 val titles = when (tab) {
@@ -123,13 +125,21 @@ fun LibraryScreen(
                 when {
                     titles.isEmpty() -> EmptyTab(tab, content)
                     tab == LibraryTab.HOME -> HomeTab(library, metadata, content, actions)
-                    else -> GridTab(titles, library.sort, metadata, content, actions, viewModel::setSort)
+                    else -> GridTab(titles, tab.filtered, library, metadata, content, actions, viewModel::setSort)
                 }
             }
             options?.let { TitleOptions(it, library, metadata[it.filename], viewModel, onOpenTitle, onPlay, onDismiss = { options = null }) }
+            DeletionDialogs(viewModel.deleter, metadata = { metadata[it.filename] })
         }
     }
 }
+
+private val LibraryTab.filtered: FilteredTab?
+    get() = when (this) {
+        LibraryTab.MOVIES -> FilteredTab.MOVIES
+        LibraryTab.SHOWS -> FilteredTab.SHOWS
+        LibraryTab.HOME, LibraryTab.FAVORITES -> null
+    }
 
 @Composable
 private fun EmptyTab(tab: LibraryTab, content: TabContent) {

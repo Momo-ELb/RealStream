@@ -26,6 +26,17 @@
     <string name="sort_recent">Недавние</string>
     <string name="sort_name">От А до Я</string>
     <string name="sort_size">Самые большие</string>
+    <string name="filter">Фильтр</string>
+    <string name="filter_two">2 фильтра</string>
+    <string name="filter_unseen_movies">Не просмотрено</string>
+    <string name="filter_unseen_shows">Не начато</string>
+    <string name="filter_genre">Жанр</string>
+    <string name="filter_all_genres">Все жанры</string>
+    <string name="filter_searching">Поиск жанров…</string>
+    <string name="filter_no_genre">Жанры на TMDB не найдены.</string>
+    <string name="filter_no_movie">Нет фильмов, подходящих под эти фильтры.</string>
+    <string name="filter_no_show">Нет сериалов, подходящих под эти фильтры.</string>
+    <string name="filter_clear">Сбросить фильтры</string>
     <!-- Recherche -->
     <string name="search_hint">Название или имя файла</string>
     <string name="search_clear">Очистить</string>
@@ -75,6 +86,14 @@
     <string name="favorite_remove">Убрать из избранного</string>
     <string name="favorite_on">В избранном</string>
     <string name="continue_remove">Убрать из «Продолжить просмотр»</string>
+    <string name="delete">Удалить из Real-Debrid</string>
+    <string name="delete_ask">Удалить «%s»?</string>
+    <string name="delete_movie">Файлы (%s) будут удалены из вашего аккаунта Real-Debrid для всех ваших устройств. Отменить это нельзя.</string>
+    <string name="delete_show">Весь сериал (%s) будет удалён из вашего аккаунта Real-Debrid для всех ваших устройств. Отменить это нельзя.</string>
+    <string name="delete_keep">Оставить</string>
+    <string name="delete_confirm">Удалить</string>
+    <string name="deleting">Удаление…</string>
+    <string name="delete_failed">Не удалось удалить «%s»</string>
     <string name="mark_watched">Отметить как просмотренное</string>
     <string name="mark_unwatched">Снять отметку о просмотре</string>
     <string name="mark_episodes_watched">Отметить серии %1$d–%2$d как просмотренные</string>

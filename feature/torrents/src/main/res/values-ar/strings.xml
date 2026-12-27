@@ -26,6 +26,17 @@
     <string name="sort_recent">الأحدث</string>
     <string name="sort_name">من أ إلى ي</string>
     <string name="sort_size">الأكبر حجمًا</string>
+    <string name="filter">تصفية</string>
+    <string name="filter_two">عاملا تصفية</string>
+    <string name="filter_unseen_movies">لم تُشاهَد بعد</string>
+    <string name="filter_unseen_shows">لم تبدأ بعد</string>
+    <string name="filter_genre">النوع</string>
+    <string name="filter_all_genres">كل الأنواع</string>
+    <string name="filter_searching">جارٍ البحث عن الأنواع…</string>
+    <string name="filter_no_genre">لم يُعثر على أنواع في TMDB.</string>
+    <string name="filter_no_movie">لا يوجد فيلم يطابق عوامل التصفية هذه.</string>
+    <string name="filter_no_show">لا يوجد مسلسل يطابق عوامل التصفية هذه.</string>
+    <string name="filter_clear">إزالة عوامل التصفية</string>
     <!-- Recherche -->
     <string name="search_hint">العنوان أو اسم الملف</string>
     <string name="search_clear">مسح</string>
@@ -79,6 +90,14 @@
     <string name="favorite_remove">إزالة من المفضلة</string>
     <string name="favorite_on">ضمن مفضلتك</string>
     <string name="continue_remove">إزالة من «متابعة المشاهدة»</string>
+    <string name="delete">حذف من Real-Debrid</string>
+    <string name="delete_ask">حذف «%s»؟</string>
+    <string name="delete_movie">ستُمحى ملفاته (%s) من حسابك على Real-Debrid، لجميع أجهزتك. لا يمكن التراجع عن ذلك.</string>
+    <string name="delete_show">سيُمحى المسلسل كله (%s) من حسابك على Real-Debrid، لجميع أجهزتك. لا يمكن التراجع عن ذلك.</string>
+    <string name="delete_keep">إبقاء</string>
+    <string name="delete_confirm">حذف</string>
+    <string name="deleting">جارٍ الحذف…</string>
+    <string name="delete_failed">تعذّر حذف «%s»</string>
     <string name="mark_watched">وضع علامة «تمت المشاهدة»</string>
     <string name="mark_unwatched">إزالة علامة «تمت المشاهدة»</string>
     <string name="mark_episodes_watched">وضع علامة «تمت المشاهدة» على الحلقات من %1$d إلى %2$d</string>

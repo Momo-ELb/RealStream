@@ -26,6 +26,17 @@
     <string name="sort_recent">Récents</string>
     <string name="sort_name">De A à Z</string>
     <string name="sort_size">Les plus lourds</string>
+    <string name="filter">Filtrer</string>
+    <string name="filter_two">2 filtres</string>
+    <string name="filter_unseen_movies">Pas encore vus</string>
+    <string name="filter_unseen_shows">Pas encore commencées</string>
+    <string name="filter_genre">Genre</string>
+    <string name="filter_all_genres">Tous les genres</string>
+    <string name="filter_searching">Recherche des genres…</string>
+    <string name="filter_no_genre">Aucun genre trouvé sur TMDB.</string>
+    <string name="filter_no_movie">Aucun film ne correspond à ces filtres.</string>
+    <string name="filter_no_show">Aucune série ne correspond à ces filtres.</string>
+    <string name="filter_clear">Retirer les filtres</string>
     <!-- Recherche -->
     <string name="search_hint">Titre ou nom de fichier</string>
     <string name="search_clear">Effacer</string>
@@ -73,6 +84,14 @@
     <string name="favorite_remove">Retirer des favoris</string>
     <string name="favorite_on">Dans vos favoris</string>
     <string name="continue_remove">Retirer de «&#160;Reprendre&#160;»</string>
+    <string name="delete">Supprimer de Real-Debrid</string>
+    <string name="delete_ask">Supprimer «&#160;%s&#160;»&#160;?</string>
+    <string name="delete_movie">Ses %s sont effacés de votre compte Real-Debrid, pour tous vos appareils. Vous ne pourrez pas revenir en arrière.</string>
+    <string name="delete_show">Toute la série, soit %s, est effacée de votre compte Real-Debrid, pour tous vos appareils. Vous ne pourrez pas revenir en arrière.</string>
+    <string name="delete_keep">Garder</string>
+    <string name="delete_confirm">Supprimer</string>
+    <string name="deleting">Suppression…</string>
+    <string name="delete_failed">«&#160;%s&#160;» n’a pas pu être supprimé</string>
     <string name="mark_watched">Marquer comme vu</string>
     <string name="mark_unwatched">Marquer comme non vu</string>
     <string name="mark_episodes_watched">Marquer les épisodes %1$d à %2$d comme vus</string>

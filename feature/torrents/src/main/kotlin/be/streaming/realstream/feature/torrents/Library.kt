@@ -36,6 +36,8 @@ data class Library(
     val favoriteRows: Map<String, List<String>>,
     /** Clés des films vus. */
     val watched: Set<String>,
+    /** Clés des séries dont on a ouvert au moins un épisode. */
+    val begun: Set<String>,
     val sort: LibrarySort,
     val isSomethingArriving: Boolean
 ) {
@@ -44,6 +46,9 @@ data class Library(
     fun started(title: LibraryTitle): StartedTitle? = startedByTitle[title.key]
     fun isFavorite(title: LibraryTitle): Boolean = title.key in favoriteRows
     fun isWatched(title: LibraryTitle): Boolean = title.key in watched
+
+    /** Vrai pour un film qu'on n'a pas fini, ou une série qu'on n'a pas commencée. */
+    fun isUnseen(title: LibraryTitle): Boolean = title.key !in watched && title.key !in begun
 }
 
 /** @param titles les titres du compte, le dernier ajouté d'abord */
@@ -79,6 +84,7 @@ internal fun libraryOf(
         favoriteRows = favoriteRows,
         // Un torrent de film peut contenir autre chose que le film : une bande-annonce, des sous-titres
         watched = movies.filter { movie -> movie.torrent.links.any { it in finished } }.map { it.key }.toSet(),
+        begun = history.filter { it.isInProgress || it.isFinished }.mapNotNull { byLink[it.fileLink] as? LibraryTitle.Show }.map { it.key }.toSet(),
         sort = sort,
         isSomethingArriving = titles.any { title -> title.torrents.any { !it.status.isPlayable } }
     )

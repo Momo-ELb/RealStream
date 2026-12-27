@@ -12,6 +12,7 @@ import be.streaming.realstream.core.domain.model.TorrentStatus
 import be.streaming.realstream.core.domain.model.UserMessage
 import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
+import be.streaming.realstream.core.domain.usecase.DeleteTitleUseCase
 import be.streaming.realstream.core.domain.usecase.GetLibraryUseCase
 import be.streaming.realstream.core.domain.usecase.GetVideosUseCase
 import be.streaming.realstream.core.domain.usecase.SetWatchedUseCase
@@ -49,7 +50,8 @@ class LibraryViewModelTest {
     private fun viewModel(torrents: FakeTorrents, history: FakeHistory = this.history, favorites: FakeFavorites = this.favorites) =
         main.owns(
             LibraryViewModel(
-                GetLibraryUseCase(torrents), GetVideosUseCase(torrents), torrents, history, SetWatchedUseCase(history), favorites, metadata, preferences
+                GetLibraryUseCase(torrents), GetVideosUseCase(torrents), torrents, history, SetWatchedUseCase(history), favorites,
+                DeleteTitleUseCase(torrents, history, favorites), metadata, preferences
             )
         )
 
@@ -105,6 +107,31 @@ class LibraryViewModelTest {
         val ready = viewModel.awaitState<LibraryUiState.Ready> { it.outdated != null }
         assertEquals(UserMessage.OFFLINE, ready.outdated)
         assertEquals(1, ready.library.movies.size)
+    }
+
+    // ── Suppression ───────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `nothing is deleted without a yes, and a refusal can be retried`() = runTest {
+        val torrents = FakeTorrents(dune, torrent("2", "Alien.1979.mkv")).apply { undeletable += "1" }
+        val viewModel = viewModel(torrents)
+        val title = viewModel.library().movies.first { it.name == "Dune 2021" }
+
+        viewModel.deleter.ask(title)
+        assertEquals(Deletion.Asked(title), viewModel.deleter.deletion.value)
+        viewModel.deleter.close()
+        viewModel.deleter.confirm()
+        assertNull("Une réponse sans question", viewModel.deleter.deletion.value)
+
+        viewModel.deleter.ask(title)
+        viewModel.deleter.confirm()
+        assertEquals(Deletion.Failed(title, UserMessage.SERVICE_UNAVAILABLE), viewModel.deleter.deletion.value)
+        assertEquals(2, viewModel.library().movies.size)
+
+        torrents.undeletable.clear()
+        viewModel.deleter.confirm()
+        assertEquals(Deletion.Done(title), viewModel.deleter.deletion.value)
+        viewModel.awaitState<LibraryUiState.Ready> { it.library.movies.size == 1 }
     }
 
     // ── Mises à jour ──────────────────────────────────────────────────────────────────────────────

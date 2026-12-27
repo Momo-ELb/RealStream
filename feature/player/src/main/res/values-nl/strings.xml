@@ -13,6 +13,7 @@
     <string name="player_restart">Opnieuw beginnen</string>
     <string name="player_previous">Vorige</string>
     <string name="player_next">Volgende</string>
+    <string name="player_skip_intro">Intro overslaan</string>
     <string name="player_pause">Pauzeren</string>
     <string name="player_resume">Verder afspelen</string>
     <string name="player_position">%1$s van %2$s</string>

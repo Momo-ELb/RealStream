@@ -26,6 +26,17 @@
     <string name="sort_recent">Recenti</string>
     <string name="sort_name">Dalla A alla Z</string>
     <string name="sort_size">Più pesanti</string>
+    <string name="filter">Filtra</string>
+    <string name="filter_two">2 filtri</string>
+    <string name="filter_unseen_movies">Non ancora visti</string>
+    <string name="filter_unseen_shows">Non ancora iniziate</string>
+    <string name="filter_genre">Genere</string>
+    <string name="filter_all_genres">Tutti i generi</string>
+    <string name="filter_searching">Ricerca dei generi…</string>
+    <string name="filter_no_genre">Nessun genere trovato su TMDB.</string>
+    <string name="filter_no_movie">Nessun film corrisponde a questi filtri.</string>
+    <string name="filter_no_show">Nessuna serie corrisponde a questi filtri.</string>
+    <string name="filter_clear">Rimuovi i filtri</string>
     <!-- Recherche -->
     <string name="search_hint">Titolo o nome del file</string>
     <string name="search_clear">Cancella</string>
@@ -73,6 +84,14 @@
     <string name="favorite_remove">Rimuovi dai preferiti</string>
     <string name="favorite_on">Nei tuoi preferiti</string>
     <string name="continue_remove">Rimuovi da Continua a guardare</string>
+    <string name="delete">Elimina da Real-Debrid</string>
+    <string name="delete_ask">Eliminare «%s»?</string>
+    <string name="delete_movie">I suoi %s verranno cancellati dal tuo account Real-Debrid, per tutti i tuoi dispositivi. Non potrai tornare indietro.</string>
+    <string name="delete_show">Tutta la serie, %s, verrà cancellata dal tuo account Real-Debrid, per tutti i tuoi dispositivi. Non potrai tornare indietro.</string>
+    <string name="delete_keep">Conserva</string>
+    <string name="delete_confirm">Elimina</string>
+    <string name="deleting">Eliminazione…</string>
+    <string name="delete_failed">Impossibile eliminare «%s»</string>
     <string name="mark_watched">Segna come visto</string>
     <string name="mark_unwatched">Segna come non visto</string>
     <string name="mark_episodes_watched">Segna gli episodi da %1$d a %2$d come visti</string>

@@ -72,7 +72,7 @@ private const val SITE = "github.com/Momo-ELb/RealStream"
 @Composable
 fun UpdatePill(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val text = stringResource(R.string.update_label)
-    if (LocalIsTelevision.current) TvPill(text, DesignR.drawable.ic_update, onOpen, modifier)
+    if (LocalIsTelevision.current) TvPill(text, DesignR.drawable.ic_update, onOpen, modifier, isNews = true)
     else TouchPill(text, DesignR.drawable.ic_update, onOpen, modifier)
 }
 

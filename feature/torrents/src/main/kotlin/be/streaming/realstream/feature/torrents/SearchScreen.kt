@@ -113,6 +113,7 @@ fun SearchScreen(
     options?.let { title ->
         if (library != null) TitleOptions(title, library, metadata[title.filename], viewModel, onOpenTitle, onPlay, onDismiss = { options = null })
     }
+    DeletionDialogs(viewModel.deleter, metadata = { metadata[it.filename] })
 }
 
 /** Ce qu'on voit sous le champ : tout, rien, ou [count] titres. */

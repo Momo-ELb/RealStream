@@ -313,4 +313,48 @@ class RealDebridStackTest {
         assertEquals("https://d/f.mkv", streams.unrestrictLink(link).getOrThrow().download)
         assertEquals(link, java.net.URLDecoder.decode(received!!.substringAfter("link=").substringBefore("&"), "UTF-8"))
     }
+
+    // ── Suppression ───────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `a deleted torrent leaves the account and the device`() = runTest {
+        serveTorrents(listOf(torrentJson(1), torrentJson(2)))
+        refreshedLibrary()
+        val methods = CopyOnWriteArrayList<String?>()
+        routes["/rest/1.0/torrents/delete/T1"] = { request ->
+            methods += request.method
+            MockResponse().setResponseCode(204)
+        }
+        assertTrue(torrents.delete("T1").isSuccess)
+        assertEquals(listOf("DELETE"), methods)
+        assertEquals(listOf("T2"), library())
+    }
+
+    /** Supprimé entre-temps depuis le site : Real-Debrid ne le connaît plus. */
+    @Test
+    fun `a torrent already gone counts as deleted`() = runTest {
+        serveTorrents(listOf(torrentJson(1)))
+        refreshedLibrary()
+        assertTrue(torrents.delete("T1").isSuccess)
+        assertEquals(emptyList<String>(), library())
+    }
+
+    @Test
+    fun `a torrent Real-Debrid does not delete stays in the library`() = runTest {
+        serveTorrents(listOf(torrentJson(1)))
+        refreshedLibrary()
+        routes["/rest/1.0/torrents/delete/T1"] = { json("""{"error":"service_unavailable"}""", 503) }
+        assertEquals(UserMessage.SERVICE_UNAVAILABLE, torrents.delete("T1").exceptionOrNull()?.toUserMessage())
+        assertEquals(listOf("T1"), refreshedLibrary())
+    }
+
+    /** La liste partie avant la suppression arrive après : elle contient encore le torrent. */
+    @Test
+    fun `an update that started before does not bring a deleted torrent back`() = runTest {
+        serveTorrents(listOf(torrentJson(1), torrentJson(2)))
+        refreshedLibrary()
+        routes["/rest/1.0/torrents/delete/T1"] = { MockResponse().setResponseCode(204) }
+        torrents.delete("T1").getOrThrow()
+        assertEquals(listOf("T2"), refreshedLibrary())
+    }
 }
