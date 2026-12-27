@@ -169,17 +169,16 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
         assertFocused(string(TorrentsR.string.filter_unseen_movies))
         waitFor("Comédie")
         assertUsable("Filtres des films", Sample.names)
-        press(Key.DirectionCenter)
-        press(Key.DirectionDown, times = 2)
-        assertFocused("Aventure")
-        press(Key.DirectionCenter)
-        assertFocused("${string(TorrentsR.string.filter)}, ${string(TorrentsR.string.filter_two)}")
-        assertUsable("Films, deux filtres", Sample.names)
-
-        press(Key.DirectionCenter)
         pressUntilFocused(Key.DirectionDown, "Comédie")
         press(Key.DirectionCenter)
+        assertFocused("${string(TorrentsR.string.filter)}, Comédie")
+        assertUsable("Films, un genre", Sample.names)
+
+        press(Key.DirectionCenter)
+        press(Key.DirectionCenter) // la seule comédie est déjà vue
         waitFor(string(TorrentsR.string.filter_no_movie))
+        back()
+        assertFocused("${string(TorrentsR.string.filter)}, ${string(TorrentsR.string.filter_two)}")
         assertUsable("Films, plus rien", Sample.names)
     }
 
@@ -202,7 +201,7 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
         waitFor(Sample.UNKNOWN)
         openFilters(tabsAway = 1)
         waitFor(string(TorrentsR.string.filter_no_genre))
-        assertUsable("Filtres sans genre", Sample.names)
+        assertUsable("Filtres sans genre", Sample.names + "Dune Part Two 2024")
     }
 
     private fun openFilters(tabsAway: Int) {

@@ -22,7 +22,6 @@
     <string name="favorites_empty_advice">Buraya eklemek için bir film veya dizide OK tuşunu basılı tutun.</string>
     <string name="favorites_empty_advice_touch">Buraya eklemek için bir film veya dizi açın, ardından yıldıza dokunun.</string>
     <!-- Tri -->
-    <string name="sort_label">Sırala</string>
     <string name="sort_recent">En yeni</string>
     <string name="sort_name">A’dan Z’ye</string>
     <string name="sort_size">En büyük</string>

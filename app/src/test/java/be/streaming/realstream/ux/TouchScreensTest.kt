@@ -311,7 +311,7 @@ internal class TouchScreensTest(language: String, device: Device) : TouchScreenT
         val viewModel = SampleApp(history = history, video = Sample.videoWithIntro).player()
         show { PlayerScreen("lien-dune", Sample.DUNE, Sample.dune.id, onBack = {}, viewModel = viewModel) }
         waitFor(string(PlayerR.string.player_skip_intro))
-        assertUsable("Lecteur, pendant le générique")
+        assertUsable("Lecteur, pendant le générique", Sample.names + "Science-Fiction")
     }
 
     @Test

@@ -198,7 +198,7 @@ class RealStreamE2ETest : E2ETest(onTelevision = true) {
         launch()
         waitFor(MOVIE)
         choose("Favorites")
-        waitFor("Sort by")
+        waitFor("Recent")
         assertTrue(isShown(MOVIE))
         assertEquals("Un autre titre est dans les favoris", false, isShown(SERIES))
     }

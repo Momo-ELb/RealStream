@@ -47,7 +47,7 @@ internal fun FilterButton(filter: TitleFilter, tab: FilteredTab, onClick: () -> 
         text = text,
         icon = if (filter.isActive) DesignR.drawable.ic_check else DesignR.drawable.ic_filter,
         onClick = onClick,
-        modifier = modifier.widthIn(max = 210.dp).semantics { contentDescription = if (filter.isActive) "$name, $text" else name }
+        modifier = modifier.widthIn(max = 270.dp).semantics { contentDescription = if (filter.isActive) "$name, $text" else name }
     )
 }
 

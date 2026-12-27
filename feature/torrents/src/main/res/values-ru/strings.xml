@@ -22,7 +22,6 @@
     <string name="favorites_empty_advice">Удерживайте OK на фильме или сериале, чтобы добавить его сюда.</string>
     <string name="favorites_empty_advice_touch">Откройте фильм или сериал и нажмите на звезду, чтобы добавить его сюда.</string>
     <!-- Tri -->
-    <string name="sort_label">Сортировка</string>
     <string name="sort_recent">Недавние</string>
     <string name="sort_name">От А до Я</string>
     <string name="sort_size">Самые большие</string>

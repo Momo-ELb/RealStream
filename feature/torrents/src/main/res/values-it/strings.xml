@@ -22,7 +22,6 @@
     <string name="favorites_empty_advice">Tieni premuto OK su un film o una serie per aggiungerli qui.</string>
     <string name="favorites_empty_advice_touch">Apri un film o una serie, poi tocca la stella per aggiungerli qui.</string>
     <!-- Tri -->
-    <string name="sort_label">Ordina</string>
     <string name="sort_recent">Recenti</string>
     <string name="sort_name">Dalla A alla Z</string>
     <string name="sort_size">Più pesanti</string>

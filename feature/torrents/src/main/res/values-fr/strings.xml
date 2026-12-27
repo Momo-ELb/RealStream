@@ -22,7 +22,6 @@
     <string name="favorites_empty_advice">Maintenez OK sur un film ou une série pour l’ajouter ici.</string>
     <string name="favorites_empty_advice_touch">Ouvrez un film ou une série, puis touchez l’étoile pour l’ajouter ici.</string>
     <!-- Tri -->
-    <string name="sort_label">Trier</string>
     <string name="sort_recent">Récents</string>
     <string name="sort_name">De A à Z</string>
     <string name="sort_size">Les plus lourds</string>

@@ -138,7 +138,7 @@ internal fun PlayerControls(
                 var isOnSkip by remember { mutableStateOf(false) }
                 val showsSkip = canSkipIntro || isOnSkip
                 if (showsSkip) {
-                    PlayerButton(
+                    TvButton(
                         icon = DesignR.drawable.ic_next,
                         text = stringResource(R.string.player_skip_intro),
                         onClick = actions.skipIntro,

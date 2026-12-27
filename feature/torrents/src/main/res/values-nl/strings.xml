@@ -22,7 +22,6 @@
     <string name="favorites_empty_advice">Houd OK ingedrukt op een film of serie om die hier toe te voegen.</string>
     <string name="favorites_empty_advice_touch">Open een film of serie en tik op de ster om die hier toe te voegen.</string>
     <!-- Tri -->
-    <string name="sort_label">Sorteren</string>
     <string name="sort_recent">Recent</string>
     <string name="sort_name">A tot Z</string>
     <string name="sort_size">Grootste</string>

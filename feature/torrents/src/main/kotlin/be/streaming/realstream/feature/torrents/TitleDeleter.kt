@@ -84,7 +84,7 @@ internal fun DeletionDialogs(deleter: TitleDeleter, metadata: (LibraryTitle) -> 
             safe = DialogAction(stringResource(R.string.dialog_close), deleter::close),
             other = DialogAction(stringResource(DesignR.string.error_retry), deleter::confirm),
             onDismiss = deleter::close,
-            text = listOfNotNull(step.message.text(), step.message.advice()).joinToString("\n")
+            text = step.message.advice() ?: step.message.text()
         )
         is Deletion.Done -> LaunchedEffect(Unit) {
             deleter.close()

@@ -22,7 +22,6 @@
     <string name="favorites_empty_advice">Hold OK on a movie or show to add it here.</string>
     <string name="favorites_empty_advice_touch">Open a movie or show, then tap the star to add it here.</string>
     <!-- Tri -->
-    <string name="sort_label">Sort by</string>
     <string name="sort_recent">Recent</string>
     <string name="sort_name">A to Z</string>
     <string name="sort_size">Largest</string>

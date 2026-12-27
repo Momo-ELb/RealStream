@@ -22,7 +22,6 @@
     <string name="favorites_empty_advice">اضغط مطولًا على OK فوق فيلم أو مسلسل لإضافته هنا.</string>
     <string name="favorites_empty_advice_touch">افتح فيلمًا أو مسلسلًا، ثم المس النجمة لإضافته هنا.</string>
     <!-- Tri -->
-    <string name="sort_label">ترتيب</string>
     <string name="sort_recent">الأحدث</string>
     <string name="sort_name">من أ إلى ي</string>
     <string name="sort_size">الأكبر حجمًا</string>

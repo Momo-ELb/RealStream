@@ -175,10 +175,10 @@ internal fun GridTab(
     if (filtering.isChoosing && tab != null) FilterPanel(filtered, tab, ::filterBy, onDismiss = { filtering.isChoosing = false })
 }
 
+/** Sans le mot « Trier » : les trois choix le disent, et il prendrait la place du titre. */
 @Composable
 private fun SortChoice(sort: LibrarySort, onSort: (LibrarySort) -> Unit, selectedFocus: FocusRequester) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.sort_label), Modifier.padding(end = 8.dp), color = Mist, style = MaterialTheme.typography.bodySmall)
         LibrarySort.entries.forEach { choice ->
             TvTab(
                 text = stringResource(choice.label),
