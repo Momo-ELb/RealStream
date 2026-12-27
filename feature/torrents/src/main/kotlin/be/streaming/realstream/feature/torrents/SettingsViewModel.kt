@@ -51,6 +51,10 @@ class SettingsViewModel @Inject constructor(
     val preferredPlayer: StateFlow<PreferredPlayer> = preferences.getPreferredPlayer()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PreferredPlayer.EXOPLAYER)
 
+    /** Le téléviseur suit-il la cadence du film ? */
+    val matchesFrameRate: StateFlow<Boolean> = preferences.matchesFrameRate()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
     val language: StateFlow<String> = preferences.getLanguage()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppLanguages.SYSTEM)
 
@@ -65,6 +69,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setPreferredPlayer(player: PreferredPlayer) {
         viewModelScope.launch { preferences.setPreferredPlayer(player) }
+    }
+
+    fun setMatchesFrameRate(matches: Boolean) {
+        viewModelScope.launch { preferences.setMatchesFrameRate(matches) }
     }
 
     fun setLanguage(code: String) {

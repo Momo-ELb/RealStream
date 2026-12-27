@@ -71,6 +71,10 @@
     <string name="favorite_remove">Verwijderen uit favorieten</string>
     <string name="favorite_on">In je favorieten</string>
     <string name="continue_remove">Verwijderen uit Verder kijken</string>
+    <string name="mark_watched">Markeren als bekeken</string>
+    <string name="mark_unwatched">Markeren als niet bekeken</string>
+    <string name="mark_episodes_watched">Aflevering %1$d t/m %2$d markeren als bekeken</string>
+    <string name="whole_show">De hele serie</string>
     <!-- Paramètres -->
     <string name="settings_title">Instellingen</string>
     <string name="settings_section_account">Account</string>
@@ -93,6 +97,9 @@
     <string name="settings_open_with">Video’s openen met</string>
     <string name="settings_player_built_in">Hervatten en volgende aflevering</string>
     <string name="settings_player_external">Aparte app, zonder hervatten</string>
+    <string name="settings_picture">Beeld</string>
+    <string name="settings_match_rate">Beeldsnelheid van de film volgen</string>
+    <string name="settings_match_rate_note">Bewegingen zijn vloeiender. Het scherm kan aan het begin en aan het einde één of twee seconden zwart worden.</string>
     <string name="settings_app_language">Taal van de app</string>
     <string name="settings_language_system">Taal van het apparaat</string>
     <string name="settings_changelog">Wat is nieuw</string>

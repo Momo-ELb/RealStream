@@ -13,6 +13,7 @@ import be.streaming.realstream.core.domain.usecase.GetWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.LogoutUseCase
 import be.streaming.realstream.core.domain.usecase.PollAuthTokenUseCase
 import be.streaming.realstream.core.domain.usecase.SaveWatchProgressUseCase
+import be.streaming.realstream.core.domain.usecase.SetWatchedUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -53,6 +54,10 @@ object UseCaseModule {
     @Provides
     fun provideGetWatchProgressUseCase(repository: WatchHistoryRepository) =
         GetWatchProgressUseCase(repository)
+
+    @Provides
+    fun provideSetWatchedUseCase(repository: WatchHistoryRepository) =
+        SetWatchedUseCase(repository)
 
     @Provides
     fun provideDeleteWatchProgressUseCase(repository: WatchHistoryRepository) =

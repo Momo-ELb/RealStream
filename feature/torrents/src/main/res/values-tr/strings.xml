@@ -71,6 +71,10 @@
     <string name="favorite_remove">Favorilerden çıkar</string>
     <string name="favorite_on">Favorilerinizde</string>
     <string name="continue_remove">“İzlemeye devam et”ten kaldır</string>
+    <string name="mark_watched">İzlendi olarak işaretle</string>
+    <string name="mark_unwatched">İzlenmedi olarak işaretle</string>
+    <string name="mark_episodes_watched">%1$d–%2$d. bölümleri izlendi olarak işaretle</string>
+    <string name="whole_show">Tüm dizi</string>
     <!-- Paramètres -->
     <string name="settings_title">Ayarlar</string>
     <string name="settings_section_account">Hesap</string>
@@ -93,6 +97,9 @@
     <string name="settings_open_with">Videoları şununla aç</string>
     <string name="settings_player_built_in">Devam etme ve sonraki bölüm</string>
     <string name="settings_player_external">Ayrı uygulama, devam etme yok</string>
+    <string name="settings_picture">Görüntü</string>
+    <string name="settings_match_rate">Filmin kare hızına uy</string>
+    <string name="settings_match_rate_note">Hareketler daha akıcı olur. Ekran başta ve sonda bir iki saniye kararabilir.</string>
     <string name="settings_app_language">Uygulama dili</string>
     <string name="settings_language_system">Cihazın dili</string>
     <string name="settings_changelog">Yenilikler</string>

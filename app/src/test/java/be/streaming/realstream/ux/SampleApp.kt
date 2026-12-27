@@ -30,6 +30,7 @@ import be.streaming.realstream.core.domain.usecase.GetWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.LogoutUseCase
 import be.streaming.realstream.core.domain.usecase.PollAuthTokenUseCase
 import be.streaming.realstream.core.domain.usecase.SaveWatchProgressUseCase
+import be.streaming.realstream.core.domain.usecase.SetWatchedUseCase
 import be.streaming.realstream.feature.auth.AuthViewModel
 import be.streaming.realstream.feature.player.PlayerViewModel
 import be.streaming.realstream.feature.torrents.DetailViewModel
@@ -38,6 +39,7 @@ import be.streaming.realstream.feature.torrents.SettingsViewModel
 import be.streaming.realstream.feature.torrents.UpdateViewModel
 import io.mockk.coEvery
 import io.mockk.mockk
+import java.io.File
 
 private const val GB = 1_000_000_000L
 private const val MINUTE_MS = 60_000L
@@ -61,6 +63,9 @@ internal object Sample {
     val seasonOne = season("fondation-1", FOUNDATION, number = 1, episodes = 10, added = "2026-11-02", bytes = 32 * GB)
     val seasonTwo = season("fondation-2", FOUNDATION, number = 2, episodes = 10, added = "2026-11-03", bytes = 35 * GB)
     val torrents = listOf(dune, strangelove, unknown, arriving, seasonTwo, seasonOne)
+
+    /** La vidéo des tests sur émulateur : une minute, deux pistes de sous-titres. Ici, rien ne décode son image, mais ses textes se lisent. */
+    val video: String = File("src/androidTest/assets/video.mp4").absoluteFile.toURI().toString()
 
     /** Un film arrêté à 1:14:20, et l'épisode 4 à 30 min. */
     val history = listOf(
@@ -87,13 +92,18 @@ internal object Sample {
     val names = metadata.values.map { it.title } + UNKNOWN + OVERVIEW + seasons.values.flatten().mapNotNull { it.title }
 }
 
-/** L'app d'un test : de faux dépôts, et les ViewModels de ses écrans. */
+/**
+ * L'app d'un test : de faux dépôts, et les ViewModels de ses écrans.
+ *
+ * @param video adresse de toutes les vidéos ; par défaut personne n'y répond, et le lecteur les attend
+ */
 internal class SampleApp(
     torrents: List<Torrent> = Sample.torrents,
     history: List<WatchHistory> = Sample.history,
     favorites: List<Torrent> = emptyList(),
     knownByTmdb: Boolean = true,
-    update: AppUpdate? = null
+    update: AppUpdate? = null,
+    video: String = "http://127.0.0.1:9/video.mkv"
 ) {
     val torrents = FakeTorrents(*torrents.toTypedArray())
     val history = FakeHistory(*history.toTypedArray())
@@ -103,23 +113,23 @@ internal class SampleApp(
     private val preferences = FakePreferences()
     private val getLibrary = GetLibraryUseCase(this.torrents)
     private val getVideos = GetVideosUseCase(this.torrents)
+    private val setWatched = SetWatchedUseCase(this.history)
 
     val auth = mockk<AuthRepository>(relaxed = true) {
         coEvery { getDeviceCode() } returns Result.success(DeviceCode("device", "ABCD1234", "https://real-debrid.com/device", expiresIn = 600, interval = 5))
         coEvery { pollToken(any()) } returns Result.failure(IllegalStateException("authorization_pending"))
     }
 
-    /** Les vidéos sont à une adresse où personne ne répond : le lecteur les attend. */
     val streams = mockk<StreamRepository> {
         coEvery { getUser() } returns Result.success(User(1, "mohamed", "m@example.com", "premium", 1, "2030-01-01T00:00:00.000Z", null))
         coEvery { unrestrictLink(any()) } answers {
-            Result.success(StreamLink("id", "video.mkv", "video/x-matroska", GB, firstArg(), "host", "http://127.0.0.1:9/video.mkv"))
+            Result.success(StreamLink("id", "video.mkv", "video/x-matroska", GB, firstArg(), "host", video))
         }
     }
 
     fun login() = AuthViewModel(GetDeviceCodeUseCase(auth), PollAuthTokenUseCase(auth))
-    fun library() = LibraryViewModel(getLibrary, getVideos, torrents, history, favorites, metadata, preferences)
-    fun detail() = DetailViewModel(getLibrary, getVideos, metadata, history, favorites)
+    fun library() = LibraryViewModel(getLibrary, getVideos, torrents, history, setWatched, favorites, metadata, preferences)
+    fun detail() = DetailViewModel(getLibrary, getVideos, metadata, history, setWatched, favorites)
     fun settings() = SettingsViewModel(LogoutUseCase(auth, torrents, history), streams, preferences, updates)
     fun update() = UpdateViewModel(updates, SavedStateHandle())
     fun player() = PlayerViewModel(

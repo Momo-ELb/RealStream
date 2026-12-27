@@ -3,6 +3,7 @@ package be.streaming.realstream.core.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import be.streaming.realstream.core.data.local.dao.FavoriteDao
 import be.streaming.realstream.core.data.local.dao.MetadataCacheDao
 import be.streaming.realstream.core.data.local.dao.TorrentDao
@@ -19,7 +20,7 @@ import be.streaming.realstream.core.data.local.entity.WatchHistoryEntity
         MetadataCacheEntity::class,
         FavoriteEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class RealStreamDatabase : RoomDatabase() {
@@ -32,7 +33,13 @@ abstract class RealStreamDatabase : RoomDatabase() {
          * Migrations depuis les schémas publiés. Monter `version` exige d'en ajouter une ici, sinon
          * `DatabaseMigrationTest` échoue : sans elle, les favoris et la reprise de lecture seraient perdus.
          */
-        val MIGRATIONS: Array<Migration> = emptyArray()
+        val MIGRATIONS: Array<Migration> = arrayOf(
+            // 1.5.0 : le décalage des sous-titres d'une vidéo est retenu avec sa position
+            object : Migration(3, 4) {
+                override fun migrate(db: SupportSQLiteDatabase) =
+                    db.execSQL("ALTER TABLE watch_history ADD COLUMN subtitleDelayMs INTEGER NOT NULL DEFAULT 0")
+            }
+        )
 
         /** Réglages communs à l'app et aux tests de migration. */
         fun Builder<RealStreamDatabase>.withMigrationPolicy(): Builder<RealStreamDatabase> =

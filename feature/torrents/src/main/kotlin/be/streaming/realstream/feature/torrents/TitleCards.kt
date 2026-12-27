@@ -132,9 +132,11 @@ internal fun StartedCard(
 
 /** Épisode : son image, puis son nom et où on en est. */
 @Composable
-internal fun EpisodeCard(episode: EpisodeUi, onPlay: () -> Unit, modifier: Modifier = Modifier) {
+internal fun EpisodeCard(episode: EpisodeUi, onPlay: () -> Unit, onOptions: () -> Unit, modifier: Modifier = Modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ImageCard(onClick = onPlay, modifier = modifier, description = episode.heading) { EpisodeImage(episode, Modifier.fillMaxSize()) }
+        ImageCard(onPlay, modifier, episode.heading, longClickLabel = stringResource(R.string.options), onLongClick = onOptions) {
+            EpisodeImage(episode, Modifier.fillMaxSize())
+        }
         Column {
             Text(episode.shortName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             EpisodeNote(episode)
@@ -162,12 +164,22 @@ internal fun EpisodeImage(episode: EpisodeUi, modifier: Modifier) = TitleImage(
 @Composable
 internal fun EpisodeNote(episode: EpisodeUi) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (episode.isWatched) {
-            Icon(painterResource(DesignR.drawable.ic_check), contentDescription = null, tint = Mist, modifier = Modifier.size(16.dp))
-        }
+        if (episode.isWatched) WatchedIcon()
         Text(episode.note, style = MaterialTheme.typography.bodySmall, color = Mist, maxLines = 1)
     }
 }
+
+/** « ✓ Vu », sur la fiche d'un film. */
+@Composable
+internal fun WatchedMark(modifier: Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        WatchedIcon()
+        Text(stringResource(R.string.watched), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun WatchedIcon() = Icon(painterResource(DesignR.drawable.ic_check), contentDescription = null, tint = Mist, modifier = Modifier.size(16.dp))
 
 @Composable
 private fun BoxScope.NoImage() = Icon(

@@ -248,6 +248,34 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
         assertUsable("Fiche d'une série inconnue de TMDB", Sample.names)
     }
 
+    @Test
+    fun `the menu of a movie, from its page`() {
+        showDetail(SampleApp(), Sample.strangelove)
+        waitFor(Sample.STRANGELOVE)
+        pressUntilFocused(forward, string(TorrentsR.string.options))
+        press(Key.DirectionCenter)
+        assertFocused(string(TorrentsR.string.mark_watched))
+        assertUsable("Fiche d'un film, menu", Sample.names)
+        press(Key.DirectionCenter)
+        waitFor(string(TorrentsR.string.watched))
+        assertUsable("Fiche d'un film vu", Sample.names)
+    }
+
+    @Test
+    fun `the menus of an episode and of a series`() {
+        showDetail(SampleApp(), Sample.seasonOne)
+        waitFor(string(TorrentsR.string.episode_named, 4, Sample.seasons.getValue(1)[3].title!!))
+        holdOk()
+        assertFocused(string(TorrentsR.string.resume_at, positionText(minutes = 30, seconds = 0)))
+        assertUsable("Menu d'un épisode", Sample.names)
+        back()
+        press(Key.DirectionUp)
+        pressUntilFocused(forward, string(TorrentsR.string.options))
+        press(Key.DirectionCenter)
+        assertFocused(string(TorrentsR.string.whole_show))
+        assertUsable("Menu d'une série", Sample.names)
+    }
+
     // ── Paramètres ────────────────────────────────────────────────────────────────────────────────
 
     @Test
@@ -293,6 +321,27 @@ class ScreensUxTest(language: String) : TvScreenTest(language) {
         compose.runOnUiThread { viewModel.onPlaybackEnded(durationMs = 3_120_000L) }
         assertFocused(string(PlayerR.string.player_play_now))
         assertUsable("Épisode suivant", Sample.names)
+    }
+
+    @Test
+    fun `what can be set while watching`() {
+        val viewModel = SampleApp(video = Sample.video).player()
+        show { PlayerScreen("lien-dune", Sample.DUNE, Sample.dune.id, onBack = {}, viewModel = viewModel) }
+        waitFor(string(PlayerR.string.player_panel_subtitles))
+        press(Key.Captions)
+        assertFocused(string(PlayerR.string.player_subtitles_off))
+        assertUsable("Lecteur, langues")
+        pressUntilFocused(Key.DirectionDown, string(PlayerR.string.player_subtitles_adjust))
+        press(Key.DirectionCenter)
+        assertFocused(string(PlayerR.string.player_subtitles_size_normal))
+        assertUsable("Lecteur, réglage des sous-titres")
+        back()
+        back()
+        press(Key.DirectionDown)
+        pressUntilFocused(Key.DirectionRight, speedButton(1.0))
+        press(Key.DirectionCenter)
+        assertFocused(string(PlayerR.string.player_speed_normal))
+        assertUsable("Lecteur, vitesse")
     }
 
     @Test

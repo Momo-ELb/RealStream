@@ -15,8 +15,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -34,6 +36,7 @@ import be.streaming.realstream.core.designsystem.component.LoadingScreen
 import be.streaming.realstream.core.designsystem.component.MessageAction
 import be.streaming.realstream.core.designsystem.component.MessageScreen
 import be.streaming.realstream.core.designsystem.component.TvButton
+import be.streaming.realstream.core.designsystem.component.TvRoundButton
 import be.streaming.realstream.core.designsystem.component.WatchProgressBar
 import be.streaming.realstream.core.designsystem.device.LocalIsTelevision
 import be.streaming.realstream.core.designsystem.text.remainingText
@@ -65,6 +68,8 @@ fun DetailScreen(
         is DetailUiState.Failed -> ErrorScreen(shown.message, onRetry = viewModel::retry, onBack = onBack)
         is DetailUiState.Ready -> {
             val isTelevision = LocalIsTelevision.current
+            val episodes by viewModel.episodes.collectAsStateWithLifecycle()
+            var menu by remember { mutableStateOf<DetailMenu?>(null) }
             fun play(video: Video) = onPlay(video.link, shown.title.name, video.torrentId)
             when {
                 shown.title.isReady && shown.videos.isEmpty() -> MessageScreen(
@@ -74,19 +79,33 @@ fun DetailScreen(
                 )
                 // Un film découpé en plusieurs fichiers se parcourt comme une saison
                 shown.title is LibraryTitle.Show && shown.title.isReady || shown.videos.size > 1 -> {
-                    val episodes by viewModel.episodes.collectAsStateWithLifecycle()
-                    if (isTelevision) ShowDetail(shown, metadata, episodes, viewModel::requestSeason, ::play, viewModel::toggleFavorite)
-                    else ShowPage(shown, metadata, episodes, viewModel::requestSeason, ::play, viewModel::toggleFavorite, onBack)
+                    val actions = ShowActions(viewModel::requestSeason, ::play, viewModel::toggleFavorite, showOptions = { menu = it })
+                    if (isTelevision) ShowDetail(shown, metadata, episodes, actions) else ShowPage(shown, metadata, episodes, actions, onBack)
                 }
-                isTelevision -> MovieDetail(shown, metadata, viewModel, ::play)
-                else -> MoviePage(shown, metadata, viewModel, ::play, onBack)
+                isTelevision -> MovieDetail(shown, metadata, viewModel, ::play, onOptions = { menu = DetailMenu.Movie })
+                else -> MoviePage(shown, metadata, viewModel, ::play, onOptions = { menu = DetailMenu.Movie }, onBack)
             }
+            menu?.let { DetailOptions(it, shown, metadata, episodes, viewModel, ::play, onDismiss = { menu = null }) }
         }
     }
 }
 
+/** Ce qu'on peut faire depuis la fiche d'une série. */
+internal class ShowActions(
+    val requestSeason: (Int) -> Unit,
+    val play: (Video) -> Unit,
+    val toggleFavorite: () -> Unit,
+    val showOptions: (DetailMenu) -> Unit
+)
+
 @Composable
-private fun MovieDetail(state: DetailUiState.Ready, metadata: MediaMetadata?, viewModel: DetailViewModel, onPlay: (Video) -> Unit) {
+private fun MovieDetail(
+    state: DetailUiState.Ready,
+    metadata: MediaMetadata?,
+    viewModel: DetailViewModel,
+    onPlay: (Video) -> Unit,
+    onOptions: () -> Unit
+) {
     val title = state.title
     val video = state.videos.firstOrNull()
     val history = video?.let { state.history[it.link] }
@@ -125,6 +144,7 @@ private fun MovieDetail(state: DetailUiState.Ready, metadata: MediaMetadata?, vi
                 Text(remainingText(history.remainingMs), Modifier.padding(top = 22.dp), style = MaterialTheme.typography.bodySmall)
                 WatchProgressBar(history.progressPercent / 100f, Modifier.padding(top = 8.dp).width(280.dp), height = 5.dp)
             }
+            if (history?.isFinished == true) WatchedMark(Modifier.padding(top = 22.dp))
             if (!title.isReady) Arriving(title)
 
             Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -149,6 +169,7 @@ private fun MovieDetail(state: DetailUiState.Ready, metadata: MediaMetadata?, vi
                     onClick = viewModel::toggleFavorite,
                     modifier = if (video == null) Modifier.focusRequester(mainAction) else Modifier
                 )
+                if (video != null) TvRoundButton(DesignR.drawable.ic_more, stringResource(R.string.options), onOptions)
             }
             Row(Modifier.padding(top = 23.dp), horizontalArrangement = Arrangement.spacedBy(17.dp)) {
                 fileInfos(title, video).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = Mist) }

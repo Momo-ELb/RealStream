@@ -73,6 +73,10 @@
     <string name="favorite_remove">Quitar de favoritos</string>
     <string name="favorite_on">En tus favoritos</string>
     <string name="continue_remove">Quitar de Seguir viendo</string>
+    <string name="mark_watched">Marcar como visto</string>
+    <string name="mark_unwatched">Marcar como no visto</string>
+    <string name="mark_episodes_watched">Marcar los episodios %1$d a %2$d como vistos</string>
+    <string name="whole_show">Toda la serie</string>
     <!-- Paramètres -->
     <string name="settings_title">Ajustes</string>
     <string name="settings_section_account">Cuenta</string>
@@ -96,6 +100,9 @@
     <string name="settings_open_with">Abrir los vídeos con</string>
     <string name="settings_player_built_in">Reanudación y siguiente episodio</string>
     <string name="settings_player_external">App aparte, sin reanudación</string>
+    <string name="settings_picture">Imagen</string>
+    <string name="settings_match_rate">Seguir la cadencia de la película</string>
+    <string name="settings_match_rate_note">Los movimientos son más fluidos. La pantalla puede quedarse en negro uno o dos segundos al principio y al final.</string>
     <string name="settings_app_language">Idioma de la app</string>
     <string name="settings_language_system">Idioma del dispositivo</string>
     <string name="settings_changelog">Novedades</string>

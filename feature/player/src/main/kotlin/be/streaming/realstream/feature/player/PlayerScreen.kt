@@ -35,6 +35,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.text.Cue
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import be.streaming.realstream.core.designsystem.component.ErrorScreen
@@ -54,6 +56,7 @@ import be.streaming.realstream.core.designsystem.device.LocalIsTelevision
 import be.streaming.realstream.core.designsystem.text.positionText
 import be.streaming.realstream.core.designsystem.text.text
 import be.streaming.realstream.core.designsystem.theme.Night
+import be.streaming.realstream.core.domain.model.SubtitleStyle
 import kotlinx.coroutines.delay
 
 internal const val HIDE_CONTROLS_AFTER_MS = 5_000L
@@ -105,7 +108,8 @@ fun PlayerScreen(link: String, name: String, torrentId: String, onBack: () -> Un
                 isTelevision -> SUBTITLES_ABOVE_CONTROLS
                 else -> (TouchControlsHeight / LocalConfiguration.current.screenHeightDp.dp).coerceAtMost(0.5f)
             }
-            VideoView(playback, subtitlesBottom)
+            val style by viewModel.subtitleStyle.collectAsStateWithLifecycle()
+            VideoView(playback, SubtitlePlace(subtitlesBottom, controls.panel), style)
         }
         when (val shown = state) {
             is PlayerUiState.Loading -> when {
@@ -141,13 +145,13 @@ fun PlayerScreen(link: String, name: String, torrentId: String, onBack: () -> Un
 internal class ControlsState {
     /** Titre, avancement et boutons : là au début, le temps de les découvrir. */
     var isShown by mutableStateOf(true)
-    var showsLanguages by mutableStateOf(false)
+    var panel by mutableStateOf<PlayerPanel?>(null)
 
     /** Vrai jusqu'à ce que les boutons, qui viennent d'apparaître, aient pris le focus. */
     var focusesButtons by mutableStateOf(false)
     var isOnButtons by mutableStateOf(false)
 
-    val isVisible: Boolean get() = isShown && !showsLanguages
+    val isVisible: Boolean get() = isShown && panel == null
 }
 
 /** Les commandes, et ce que fait la télécommande (voir [remoteAction]). */
@@ -165,7 +169,7 @@ private fun Watching(playback: Playback, controls: ControlsState, nowPlaying: No
     // Quand les boutons disparaissent, le focus part avec eux : l'écran le reprend, sinon la touche suivante serait perdue
     LaunchedEffect(controls.isVisible) {
         if (!controls.isVisible) controls.isOnButtons = false
-        if (!controls.showsLanguages && !controls.focusesButtons) screen.requestFocus()
+        if (controls.panel == null && !controls.focusesButtons) screen.requestFocus()
     }
     FollowPosition(playback, controls)
     BackHandler { if (controls.isShown) controls.isShown = false else onLeave() }
@@ -175,13 +179,13 @@ private fun Watching(playback: Playback, controls: ControlsState, nowPlaying: No
         controls.isShown = true
         when (action) {
             RemoteAction.PLAY_PAUSE -> if (isFirstPress && !playback.confirmSeek()) playback.togglePlayPause()
-            RemoteAction.PLAY -> playback.player.play()
-            RemoteAction.PAUSE -> playback.player.pause()
+            RemoteAction.PLAY -> playback.play()
+            RemoteAction.PAUSE -> playback.pause()
             RemoteAction.BACKWARD -> playback.seekBy(-seekStepMs(repeatCount))
             RemoteAction.FORWARD -> playback.seekBy(seekStepMs(repeatCount))
             RemoteAction.SHOW_TITLE -> screen.requestFocus()
             RemoteAction.SHOW_BUTTONS -> controls.focusesButtons = true
-            RemoteAction.SHOW_LANGUAGES -> controls.showsLanguages = true
+            RemoteAction.SHOW_LANGUAGES -> controls.panel = PlayerPanel.LANGUAGES
             RemoteAction.PREVIOUS -> if (isFirstPress) viewModel.playPrevious()
             RemoteAction.NEXT -> if (isFirstPress) viewModel.playNext()
             RemoteAction.LEAVE -> onLeave()
@@ -230,14 +234,12 @@ private fun Watching(playback: Playback, controls: ControlsState, nowPlaying: No
                     },
                     previous = viewModel::playPrevious,
                     next = viewModel::playNext,
-                    showLanguages = { controls.showsLanguages = true }
+                    show = { controls.panel = it }
                 )
             )
         }
     }
-    if (controls.showsLanguages) {
-        LanguagePanel(playback, viewModel::saveSubtitleLanguage, onDismiss = { controls.showsLanguages = false })
-    }
+    PlayerPanels(playback, controls, viewModel)
 }
 
 /** Tient l'avancement à jour tant qu'il est affiché. */
@@ -251,13 +253,12 @@ internal fun FollowPosition(playback: Playback, controls: ControlsState) {
     }
 }
 
-/**
- * L'image et ses sous-titres. L'écran reste allumé pendant la lecture.
- *
- * @param subtitlesBottom place sous les sous-titres, en part de la hauteur
- */
+/** L'image et ses sous-titres. L'écran reste allumé pendant la lecture. */
 @Composable
-private fun VideoView(playback: Playback, subtitlesBottom: Float) {
+private fun VideoView(playback: Playback, place: SubtitlePlace, style: SubtitleStyle) {
+    // Pour régler les sous-titres, il faut en voir : une phrase d'exemple attend la prochaine du film
+    val sample = stringResource(R.string.player_subtitles_sample).takeIf { place.panel == PlayerPanel.SUBTITLES && !playback.showsSubtitle }
+    val panelWidth = with(LocalDensity.current) { if (place.panel == null) 0 else panelWidth().roundToPx() }
     AndroidView(
         factory = { context ->
             PlayerView(context).apply {
@@ -271,7 +272,10 @@ private fun VideoView(playback: Playback, subtitlesBottom: Float) {
         update = { view ->
             // Sans cela, l'écran s'éteint ou l'économiseur démarre au milieu du film
             view.keepScreenOn = playback.isPlaying
-            view.subtitleView?.setBottomPaddingFraction(subtitlesBottom)
+            view.subtitleView?.let {
+                it.show(style, place.bottom, panelWidth)
+                it.setCues(if (sample == null) playback.player.currentCues.cues else listOf(Cue.Builder().setText(sample).build()))
+            }
         },
         onRelease = { it.player = null },
         modifier = Modifier.fillMaxSize()

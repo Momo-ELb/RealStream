@@ -52,6 +52,7 @@ class SettingsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         every { playerPreferenceRepository.getPreferredPlayer() } returns flowOf(PreferredPlayer.EXOPLAYER)
+        every { playerPreferenceRepository.matchesFrameRate() } returns flowOf(true)
     }
 
     @After

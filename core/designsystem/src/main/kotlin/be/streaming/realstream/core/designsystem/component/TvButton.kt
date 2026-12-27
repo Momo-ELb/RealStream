@@ -62,6 +62,22 @@ fun TvButton(
     }
 }
 
+/** Comme [TvButton], quand l'icône suffit ; [description] est lue par TalkBack. */
+@Composable
+fun TvRoundButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier
+            .onFocusChanged { focused = it.isFocused }
+            .background(if (focused) Color.White else Slate, CircleShape)
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
+            .size(42.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(painterResource(icon), contentDescription = description, tint = if (focused) Night else Color.White, modifier = Modifier.size(18.dp))
+    }
+}
+
 /** Annonce posée dans le menu : quelque chose de nouveau attend. Son icône est bleue. */
 @Composable
 fun TvPill(text: String, @DrawableRes icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {

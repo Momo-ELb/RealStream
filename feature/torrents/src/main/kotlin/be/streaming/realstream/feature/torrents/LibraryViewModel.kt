@@ -16,6 +16,7 @@ import be.streaming.realstream.core.domain.repository.TorrentRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 import be.streaming.realstream.core.domain.usecase.GetLibraryUseCase
 import be.streaming.realstream.core.domain.usecase.GetVideosUseCase
+import be.streaming.realstream.core.domain.usecase.SetWatchedUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -57,6 +58,7 @@ class LibraryViewModel @Inject constructor(
     private val getVideos: GetVideosUseCase,
     private val torrents: TorrentRepository,
     private val history: WatchHistoryRepository,
+    private val setWatchedUseCase: SetWatchedUseCase,
     private val favorites: FavoriteRepository,
     metadataRepository: MetadataRepository,
     preferences: PlayerPreferenceRepository
@@ -132,6 +134,9 @@ class LibraryViewModel @Inject constructor(
 
     /** Oublie où en est la vidéo : elle quitte « Reprendre » et repart du début. */
     suspend fun forgetPosition(started: StartedTitle) = history.delete(started.history.fileLink)
+
+    /** Marque toutes les vidéos de [title] comme vues, ou comme jamais ouvertes. */
+    suspend fun setWatched(title: LibraryTitle, watched: Boolean): Result<Unit> = getVideos(title).map { setWatchedUseCase(it, watched) }
 
     /** Ce que « Lire » lance pour un titre qui n'est pas en cours ; null si le titre ne contient aucune vidéo. */
     suspend fun nextVideo(title: LibraryTitle): Result<NextVideo?> =
