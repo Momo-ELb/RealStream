@@ -40,12 +40,15 @@ sur un téléviseur, 20 dp sur un téléphone, 40 ou 56 dp sur une tablette debo
 | Accueil | Le titre sur lequel on est, en grand ; en dessous « Reprendre », « Derniers ajouts », « Séries » | la première carte |
 | Films, Séries, Favoris | Toutes les affiches, six par rangée, et le tri | l'onglet, puis ↓ |
 | Recherche | Toute la bibliothèque, filtrée à chaque lettre par titre ou nom de fichier | le champ, clavier ouvert |
-| Fiche d'un film | Résumé, note, avancement, qualité et poids du fichier | « Lire » ou « Reprendre à 1:14:20 » |
-| Fiche d'une série | L'épisode sur lequel on est, les saisons, la rangée d'épisodes | l'épisode à regarder |
-| Menu d'un titre | Lire, recommencer, fiche, favoris, retirer de « Reprendre » | la première action |
-| Paramètres | Compte, lecteur, langue, à propos | la rubrique, puis → vers le choix en cours |
+| Fiche d'un film | Résumé, note, avancement, qualité et poids du fichier ; « … » pour le marquer comme vu | « Lire » ou « Reprendre à 1:14:20 » |
+| Fiche d'une série | L'épisode sur lequel on est, les saisons, la rangée d'épisodes ; « … » pour marquer des saisons | l'épisode à regarder |
+| Menu d'un titre | Lire, recommencer, fiche, marquer comme vu, favoris, retirer de « Reprendre » | la première action |
+| Menu d'un épisode | Lire, recommencer, marquer comme vu, seul ou avec ceux d'avant | la première action |
+| Menu d'une série | Une coche par saison, une autre pour toute la série ; il reste ouvert pour en cocher plusieurs | « Toute la série » |
+| Paramètres | Compte, lecteur (et cadence de l'image), langue, à propos | la rubrique, puis → vers le choix en cours |
 | Mise à jour | À gauche ce qui se passe, à droite les nouveautés, ou la marche à suivre pour autoriser RealStream | « Mettre à jour », puis le bouton de chaque étape |
-| Lecteur | Titre, heure de fin, avancement ; boutons épisodes, audio, sous-titres | la lecture |
+| Lecteur | Titre, heure de fin, avancement ; boutons épisodes, audio et sous-titres, vitesse | la lecture |
+| Panneaux du lecteur | Sur le côté, l'image reste visible : langues ; taille, fond et décalage des sous-titres ; vitesse | le choix en cours |
 
 Un fichier que Real-Debrid télécharge encore est dans la bibliothèque, avec son avancement. Sans fiche TMDB, l'affiche est
 remplacée par le nom tiré du fichier et son poids.
@@ -58,13 +61,14 @@ connexion. Elle ne prend jamais le focus d'elle-même (ADR-009).
 | Touche | Listes | Lecteur, sans bouton sélectionné |
 |---|---|---|
 | OK | ouvre la fiche ; reprend la lecture dans « Reprendre » | pause ou lecture ; confirme un déplacement |
-| OK maintenu | menu du titre | — |
+| OK maintenu | menu du titre ou de l'épisode | — ; sur « Plus tôt » et « Plus tard », le décalage défile |
 | ← → | la carte voisine ; ne sort jamais de la rangée | recule ou avance de 10 s, de 30 s si la touche reste enfoncée |
 | ↑ | la rangée du dessus, le tri, puis l'onglet où l'on est | montre le titre et l'avancement |
 | ↓ | du menu, va droit aux cartes | va aux boutons |
 | Retour | le menu, puis l'accueil, puis quitte après un avertissement | masque les commandes, puis quitte |
 
-Les commandes du lecteur s'effacent après 5 s de lecture sans appui. En arabe, tout est en miroir, sauf la barre de
+Les commandes du lecteur s'effacent après 5 s de lecture sans appui. Dans un panneau, chaque choix s'applique tout de suite ;
+Retour revient au panneau d'avant, puis à l'image. Les sous-titres se centrent sur la partie de l'image qui reste visible. En arabe, tout est en miroir, sauf la barre de
 progression : le temps d'un film s'écoule de gauche à droite.
 
 ## Écrans du téléphone et de la tablette
@@ -77,7 +81,7 @@ Un téléphone reste debout, sauf devant une vidéo ; une tablette se tient comm
 | Accueil | le titre commencé en grand, sinon le dernier ajout, avec son bouton ; en dessous les rangées | couchée, la composition du téléviseur, avec de vrais boutons ; debout, l'image au-dessus des textes |
 | Films, Séries, Favoris | trois affiches par rangée, le tri au-dessus | autant de colonnes que la largeur en permet |
 | Fiche d'un film | l'image en haut, « Reprendre », « Recommencer », puis le résumé | l'image à droite des textes quand elle est couchée |
-| Fiche d'une série | l'épisode à regarder, les saisons, puis la liste, où il est marqué des trois traits | la liste à côté du résumé quand elle est couchée |
+| Fiche d'une série | l'épisode à regarder, les saisons, puis la liste, où il est marqué des trois traits ; chaque épisode a son « … » | la liste à côté du résumé quand elle est couchée |
 | Plus bas dans une fiche | une barre garde Retour et le favori, et rappelle le titre | pareil |
 | Connexion | un bouton copie le code et ouvre le site ; rien à recopier | pareil |
 | Paramètres | une seule page | pareil |
@@ -87,7 +91,7 @@ Un téléphone reste debout, sauf devant une vidéo ; une tablette se tient comm
 |---|---|---|
 | Toucher | ouvre la fiche ; reprend la lecture dans « Reprendre » | montre ou cache les commandes |
 | Toucher deux fois | — | à gauche recule de 10 s, à droite avance ; chaque toucher de plus ajoute 10 s |
-| Appui long, ou « … » | menu du titre, qui monte du bas de l'écran | — |
+| Appui long, ou « … » | menu du titre ou de l'épisode, qui monte du bas de l'écran | — ; sur « Plus tôt » et « Plus tard », le décalage défile |
 | Tirer vers le bas | redemande la bibliothèque à Real-Debrid | — |
 | Tirer la tête de lecture | — | va où on la lâche |
 | Retour | l'accueil, puis quitte | quitte |

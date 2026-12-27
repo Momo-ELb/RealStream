@@ -44,6 +44,15 @@ Permettre aux abonnés Real-Debrid de streamer leurs torrents directement depuis
 - [ ] Déconnexion du compte Real-Debrid
 - [ ] Version de l'app + informations
 
+### 3.5 Ajouts depuis la v1.0
+
+| Version | Ce qu'elle apporte |
+|---|---|
+| 1.2.0 | Bibliothèque rangée par titre, fiches TMDB, nouvelle interface |
+| 1.3.0 | Téléphones et tablettes (ADR-008) |
+| 1.4.0 | Mises à jour dans l'app (ADR-009) |
+| 1.5.0 | Cadence du film, sous-titres réglables, « Marquer comme vu », vitesse de lecture (ADR-010) |
+
 ## 4. Fonctionnalités hors-scope v1.0 (v1.1+)
 
 - Ajout de nouveaux torrents via magnet/fichier .torrent
