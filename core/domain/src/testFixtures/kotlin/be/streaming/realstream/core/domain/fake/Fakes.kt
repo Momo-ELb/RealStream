@@ -5,6 +5,7 @@ import be.streaming.realstream.core.domain.model.EpisodeMetadata
 import be.streaming.realstream.core.domain.model.Favorite
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.PreferredPlayer
+import be.streaming.realstream.core.domain.model.SubtitleStyle
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.TorrentStatus
@@ -79,6 +80,8 @@ class FakeHistory(vararg entries: WatchHistory) : WatchHistoryRepository {
     override suspend fun get(fileLink: String) = entries.value[fileLink]
     override suspend fun save(entry: WatchHistory) = entries.update { it + (entry.fileLink to entry) }
     override suspend fun delete(fileLink: String) = entries.update { it - fileLink }
+    override suspend fun saveAll(entries: List<WatchHistory>) = this.entries.update { it + entries.associateBy { entry -> entry.fileLink } }
+    override suspend fun deleteAll(fileLinks: List<String>) = entries.update { it - fileLinks.toSet() }
     override fun observeAll(): Flow<List<WatchHistory>> = entries.map { all -> all.values.sortedByDescending { it.watchedAt } }
 
     override suspend fun leaveTvHome() {
@@ -149,6 +152,8 @@ class FakePreferences : PlayerPreferenceRepository {
     private val player = MutableStateFlow(PreferredPlayer.EXOPLAYER)
     private val language = MutableStateFlow("system")
     private val subtitles = MutableStateFlow<String?>(null)
+    private val subtitleStyle = MutableStateFlow(SubtitleStyle())
+    private val matchesFrameRate = MutableStateFlow(true)
     private var accepted = false
 
     override fun getPreferredPlayer(): Flow<PreferredPlayer> = player
@@ -157,6 +162,10 @@ class FakePreferences : PlayerPreferenceRepository {
     override suspend fun setLanguage(code: String) = language.update { code }
     override fun getSubtitleLanguage(): Flow<String?> = subtitles
     override suspend fun setSubtitleLanguage(lang: String?) = subtitles.update { lang }
+    override fun getSubtitleStyle(): Flow<SubtitleStyle> = subtitleStyle
+    override suspend fun setSubtitleStyle(style: SubtitleStyle) = subtitleStyle.update { style }
+    override fun matchesFrameRate(): Flow<Boolean> = matchesFrameRate
+    override suspend fun setMatchesFrameRate(matches: Boolean) = matchesFrameRate.update { matches }
     override fun hasAcceptedTerms(): Boolean = accepted
 
     override suspend fun setTermsAccepted() {

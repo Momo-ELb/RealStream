@@ -17,6 +17,7 @@ import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
 import be.streaming.realstream.core.domain.usecase.GetLibraryUseCase
 import be.streaming.realstream.core.domain.usecase.GetVideosUseCase
+import be.streaming.realstream.core.domain.usecase.SetWatchedUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -61,6 +62,7 @@ class DetailViewModel @Inject constructor(
     private val getVideos: GetVideosUseCase,
     private val metadataRepository: MetadataRepository,
     private val history: WatchHistoryRepository,
+    private val setWatchedUseCase: SetWatchedUseCase,
     private val favorites: FavoriteRepository
 ) : ViewModel() {
 
@@ -143,4 +145,16 @@ class DetailViewModel @Inject constructor(
 
     /** « Recommencer » : la lecture ne reprendra pas où on s'était arrêté. */
     suspend fun forgetPosition(video: Video) = history.delete(video.link)
+
+    /** Comme [forgetPosition], depuis un menu qui se referme entre-temps. */
+    fun forget(video: Video, then: () -> Unit) {
+        viewModelScope.launch {
+            forgetPosition(video)
+            then()
+        }
+    }
+
+    fun setWatched(videos: List<Video>, watched: Boolean) {
+        viewModelScope.launch { setWatchedUseCase(videos, watched) }
+    }
 }

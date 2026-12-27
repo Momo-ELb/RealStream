@@ -37,7 +37,9 @@ import org.junit.rules.ExternalResource
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
+import java.text.NumberFormat
 import java.util.Locale
+import be.streaming.realstream.feature.player.R as PlayerR
 
 /**
  * Appareil sur lequel un écran est rendu.
@@ -90,6 +92,11 @@ abstract class ScreenTest(protected val language: String, protected val device: 
 
     /** « 30:00 », avec les chiffres de la langue. */
     protected fun positionText(minutes: Int, seconds: Int): String = "%d:%02d".format(Locale.forLanguageTag(language), minutes, seconds)
+
+    /** Ce qui ouvre le choix de la vitesse : « Vitesse, 1,25× ». */
+    protected fun speedButton(speed: Double): String = "${string(PlayerR.string.player_speed)}, ${speedText(speed)}"
+
+    protected fun speedText(speed: Double): String = NumberFormat.getInstance(Locale.forLanguageTag(language)).format(speed) + "×"
 
     /** Élément écrit [name] ou, si c'est une image, lu ainsi par TalkBack. */
     protected fun named(name: String): SemanticsMatcher = hasText(name) or hasContentDescription(name)

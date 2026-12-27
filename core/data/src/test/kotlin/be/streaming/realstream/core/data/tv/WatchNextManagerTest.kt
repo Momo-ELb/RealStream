@@ -126,8 +126,8 @@ class WatchNextManagerTest {
     fun `removing a video leaves the other cards`() = runTest {
         manager.upsert(watched("a"))
         manager.upsert(watched("b"))
-        manager.remove("a")
-        manager.remove("inconnue")
+        manager.upsert(watched("c"))
+        manager.remove(setOf("a", "c", "inconnue"))
         assertEquals(listOf("b"), cards.map { it.getAsString(WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID) })
     }
 
@@ -143,7 +143,7 @@ class WatchNextManagerTest {
     fun `a television that refuses never breaks saving the position`() = runTest {
         tv.refuses = true
         manager.upsert(watched())
-        manager.remove("link")
+        manager.remove(setOf("link"))
         manager.clear()
     }
 }

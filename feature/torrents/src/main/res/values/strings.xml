@@ -72,6 +72,13 @@
     <string name="favorite_remove">Remove from favorites</string>
     <string name="favorite_on">In your favorites</string>
     <string name="continue_remove">Remove from Continue watching</string>
+    <string name="mark_watched">Mark as watched</string>
+    <string name="mark_unwatched">Mark as unwatched</string>
+    <string name="mark_episodes_watched">Mark episodes %1$d to %2$d as watched</string>
+    <string name="mark_season_watched">Mark season as watched</string>
+    <string name="mark_season_unwatched">Mark season as unwatched</string>
+    <string name="mark_show_watched">Mark show as watched</string>
+    <string name="mark_show_unwatched">Mark show as unwatched</string>
     <!-- Paramètres -->
     <string name="settings_title">Settings</string>
     <string name="settings_section_account">Account</string>
@@ -94,6 +101,9 @@
     <string name="settings_open_with">Open videos with</string>
     <string name="settings_player_built_in">Resume and next episode</string>
     <string name="settings_player_external">Separate app, no resume</string>
+    <string name="settings_picture">Picture</string>
+    <string name="settings_match_rate">Match the film’s frame rate</string>
+    <string name="settings_match_rate_note">Motion looks smoother. The screen may go black for a second or two at the start and at the end.</string>
     <string name="settings_app_language">App language</string>
     <string name="settings_language_system">Device language</string>
     <string name="settings_version" translatable="false">RealStream %1$s</string>

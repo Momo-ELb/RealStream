@@ -3,6 +3,7 @@ package be.streaming.realstream.ux
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import be.streaming.realstream.core.domain.fake.appUpdate
 import be.streaming.realstream.core.domain.model.ApiException
@@ -198,6 +199,21 @@ internal class TouchScreensTest(language: String, device: Device) : TouchScreenT
         assertUsableToTheEnd("Fiche d'une série inconnue de TMDB", Sample.names)
     }
 
+    @Test
+    fun `the menus of the pages`() {
+        val episode = "1. ${Sample.seasons.getValue(1)[0].title}"
+        showDetail(SampleApp(), Sample.seasonOne)
+        waitFor(Sample.FOUNDATION)
+        tap(string(TorrentsR.string.options))
+        button(string(TorrentsR.string.mark_season_watched)).assertIsDisplayed()
+        assertUsable("Menu d'une saison", Sample.names)
+        back()
+        button("${string(TorrentsR.string.options)}, $episode").performScrollTo()
+        tap("${string(TorrentsR.string.options)}, $episode")
+        button(string(TorrentsR.string.mark_watched)).assertIsDisplayed()
+        assertUsable("Menu d'un épisode", Sample.names)
+    }
+
     // ── Paramètres ────────────────────────────────────────────────────────────────────────────────
 
     @Test
@@ -229,6 +245,23 @@ internal class TouchScreensTest(language: String, device: Device) : TouchScreenT
         compose.runOnUiThread { viewModel.onPlaybackEnded(durationMs = 3_120_000L) }
         waitFor(string(PlayerR.string.player_play_now))
         assertUsable("Épisode suivant", Sample.names)
+    }
+
+    @Test
+    fun `what can be set while watching`() {
+        val viewModel = SampleApp(video = Sample.video).player()
+        show { PlayerScreen("lien-dune", Sample.DUNE, Sample.dune.id, onBack = {}, viewModel = viewModel) }
+        waitFor(string(PlayerR.string.player_languages))
+        tap(string(PlayerR.string.player_pause)) // les commandes restent
+        tap(string(PlayerR.string.player_languages))
+        assertUsableToTheEnd("Lecteur, langues")
+        button(string(PlayerR.string.player_subtitles_adjust)).performScrollTo()
+        tap(string(PlayerR.string.player_subtitles_adjust))
+        assertUsableToTheEnd("Lecteur, réglage des sous-titres")
+        back()
+        back()
+        tap(string(PlayerR.string.player_speed))
+        assertUsableToTheEnd("Lecteur, vitesse")
     }
 
     @Test

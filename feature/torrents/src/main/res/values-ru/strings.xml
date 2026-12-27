@@ -75,6 +75,13 @@
     <string name="favorite_remove">Убрать из избранного</string>
     <string name="favorite_on">В избранном</string>
     <string name="continue_remove">Убрать из «Продолжить просмотр»</string>
+    <string name="mark_watched">Отметить как просмотренное</string>
+    <string name="mark_unwatched">Снять отметку о просмотре</string>
+    <string name="mark_episodes_watched">Отметить серии %1$d–%2$d как просмотренные</string>
+    <string name="mark_season_watched">Отметить сезон как просмотренный</string>
+    <string name="mark_season_unwatched">Снять отметку с сезона</string>
+    <string name="mark_show_watched">Отметить сериал как просмотренный</string>
+    <string name="mark_show_unwatched">Снять отметку с сериала</string>
     <!-- Paramètres -->
     <string name="settings_title">Настройки</string>
     <string name="settings_section_account">Аккаунт</string>
@@ -99,6 +106,9 @@
     <string name="settings_open_with">Открывать видео в</string>
     <string name="settings_player_built_in">Продолжение и следующая серия</string>
     <string name="settings_player_external">Отдельное приложение, без продолжения</string>
+    <string name="settings_picture">Изображение</string>
+    <string name="settings_match_rate">Частота кадров как в фильме</string>
+    <string name="settings_match_rate_note">Движение выглядит плавнее. В начале и в конце экран может погаснуть на одну-две секунды.</string>
     <string name="settings_app_language">Язык приложения</string>
     <string name="settings_language_system">Язык устройства</string>
     <string name="settings_changelog">Что нового</string>

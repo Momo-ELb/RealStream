@@ -72,7 +72,9 @@ class DatabaseMigrationTest {
 
             val updated = openAsApp()
             assertEquals("favori perdu depuis le schéma $version", listOf("T1"), updated.favoriteDao().observeAll().first().map { it.torrentId })
-            assertEquals(1000L, updated.watchHistoryDao().getByLink("https://rd/1")?.positionMs)
+            val film = updated.watchHistoryDao().getByLink("https://rd/1")
+            assertEquals(1000L, film?.positionMs)
+            assertEquals("Ses sous-titres n'étaient pas décalés", 0L, film?.subtitleDelayMs)
             updated.close()
             context.deleteDatabase(NAME)
         }

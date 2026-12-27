@@ -4,6 +4,7 @@ package be.streaming.realstream.feature.player
 
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
@@ -19,8 +20,12 @@ internal data class TrackInfo(
     val isSelected: Boolean,
     val language: String?,
     /** Nombre de canaux d'une piste audio ; 0 s'il n'est pas connu. */
-    val channels: Int
+    val channels: Int,
+    /** Sous-titres dessinés, comme ceux d'un Blu-ray : ce sont des images, dont on ne change ni la taille ni le fond. */
+    val isPicture: Boolean = false
 )
+
+private val PICTURE_SUBTITLES = setOf(MimeTypes.APPLICATION_PGS, MimeTypes.APPLICATION_VOBSUB, MimeTypes.APPLICATION_DVBSUBS)
 
 internal fun Tracks.audioTracks(locale: Locale): List<TrackInfo> = tracksOfType(C.TRACK_TYPE_AUDIO, locale)
 
@@ -36,7 +41,9 @@ private fun Tracks.tracksOfType(type: Int, locale: Locale): List<TrackInfo> =
                 name = trackName(format.language, format.label, locale),
                 isSelected = group.isTrackSelected(i),
                 language = format.language,
-                channels = format.channelCount.coerceAtLeast(0)
+                channels = format.channelCount.coerceAtLeast(0),
+                // Déjà déchiffrés en chargeant, les sous-titres gardent leur format d'origine dans « codecs »
+                isPicture = format.sampleMimeType in PICTURE_SUBTITLES || format.codecs in PICTURE_SUBTITLES
             )
         }
     }

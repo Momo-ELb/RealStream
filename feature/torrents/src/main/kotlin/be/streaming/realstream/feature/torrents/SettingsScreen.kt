@@ -56,6 +56,7 @@ import be.streaming.realstream.core.designsystem.component.DialogAction
 import be.streaming.realstream.core.designsystem.component.TvButton
 import be.streaming.realstream.core.designsystem.component.TvChoiceItem
 import be.streaming.realstream.core.designsystem.component.TvListItem
+import be.streaming.realstream.core.designsystem.component.TvToggleItem
 import be.streaming.realstream.core.designsystem.component.defaultFocus
 import be.streaming.realstream.core.designsystem.component.edgeFocus
 import be.streaming.realstream.core.designsystem.component.focusOnArrival
@@ -146,7 +147,7 @@ private fun TelevisionSettings(account: SettingsViewModel.Account, viewModel: Se
             Box(Modifier.weight(1f).focusOnArrival(toContent) { memory.focus(entrance) }) {
                 when (section) {
                     SettingsSection.ACCOUNT -> AccountSection(account, viewModel::logout, memory)
-                    SettingsSection.PLAYER -> PlayerSection(preferredPlayer, viewModel::setPreferredPlayer, memory)
+                    SettingsSection.PLAYER -> PlayerSection(preferredPlayer, viewModel, memory)
                     SettingsSection.LANGUAGE -> LanguageSection(language, viewModel::setLanguage, memory)
                     SettingsSection.ABOUT -> AboutSection(viewModel, onOpenUpdate, onRead = { reading = it }, memory)
                 }
@@ -181,6 +182,7 @@ private fun SectionItem(section: SettingsSection, selected: Boolean, onFocus: ()
 }
 
 private const val LOGOUT_KEY = "deconnexion"
+private const val FRAME_RATE_KEY = "cadence"
 
 /** « Se déconnecter ? » */
 @Composable
@@ -247,7 +249,7 @@ private fun expirationOf(user: User): Date? {
 }
 
 @Composable
-private fun PlayerSection(preferred: PreferredPlayer, onChoose: (PreferredPlayer) -> Unit, memory: FocusMemory) {
+private fun PlayerSection(preferred: PreferredPlayer, viewModel: SettingsViewModel, memory: FocusMemory) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         SectionTitle(stringResource(R.string.settings_open_with))
         PreferredPlayer.entries.forEach { player ->
@@ -255,10 +257,24 @@ private fun PlayerSection(preferred: PreferredPlayer, onChoose: (PreferredPlayer
                 text = player.displayName,
                 note = stringResource(player.note),
                 selected = player == preferred,
-                onClick = { onChoose(player) },
+                onClick = { viewModel.setPreferredPlayer(player) },
                 modifier = Modifier.focusKey(player.name, memory)
             )
         }
+        val matchesFrameRate by viewModel.matchesFrameRate.collectAsStateWithLifecycle()
+        SectionTitle(stringResource(R.string.settings_picture), Modifier.padding(top = 16.dp))
+        TvToggleItem(
+            text = stringResource(R.string.settings_match_rate),
+            checked = matchesFrameRate,
+            onChange = viewModel::setMatchesFrameRate,
+            modifier = Modifier.focusKey(FRAME_RATE_KEY, memory)
+        )
+        Text(
+            text = stringResource(R.string.settings_match_rate_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = Mist,
+            modifier = Modifier.padding(start = 52.dp, top = 4.dp).widthIn(max = 430.dp)
+        )
     }
 }
 
@@ -328,8 +344,8 @@ internal fun TmdbNotice(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SectionTitle(text: String) =
-    Text(text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 6.dp, bottom = 13.dp).semantics { heading() })
+private fun SectionTitle(text: String, modifier: Modifier = Modifier) =
+    Text(text, style = MaterialTheme.typography.headlineSmall, modifier = modifier.padding(top = 6.dp, bottom = 13.dp).semantics { heading() })
 
 /** Un texte en grand ; Retour le referme. */
 @Composable

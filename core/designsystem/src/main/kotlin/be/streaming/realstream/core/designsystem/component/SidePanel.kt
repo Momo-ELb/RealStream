@@ -28,6 +28,9 @@ import androidx.compose.ui.window.DialogWindowProvider
 import be.streaming.realstream.core.designsystem.theme.Night
 import be.streaming.realstream.core.designsystem.theme.Panel
 
+/** Largeur d'un [SidePanel]. */
+val SidePanelWidth = 390.dp
+
 /**
  * Panneau posé sur le bord de l'écran. Il a sa propre fenêtre : la télécommande y reste jusqu'à la fermeture, puis
  * retrouve l'élément qui l'a ouvert.
@@ -49,7 +52,7 @@ fun SidePanel(onDismiss: () -> Unit, dimmed: Boolean = true, content: @Composabl
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .width(390.dp)
+                    .width(SidePanelWidth)
                     .background(Panel)
                     .padding(start = 32.dp, end = 58.dp, top = 30.dp, bottom = 28.dp),
                 content = content

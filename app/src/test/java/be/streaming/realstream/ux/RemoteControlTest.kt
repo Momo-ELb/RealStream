@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTextInput
 import be.streaming.realstream.core.domain.fake.appUpdate
 import be.streaming.realstream.core.domain.fake.torrent
 import be.streaming.realstream.core.domain.model.ApiException
+import be.streaming.realstream.core.domain.model.SubtitleSize
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.UpdateStep
 import be.streaming.realstream.feature.auth.AuthScreen
@@ -367,6 +368,36 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
         assertFocused(string(TorrentsR.string.episode, 1), "Avant le premier épisode, il n'y a rien :")
     }
 
+    @Test
+    fun `episodes are marked as watched without moving the focus`() {
+        val app = SampleApp(knownByTmdb = false)
+        showDetail(app, Sample.seasonOne)
+        waitFor(string(TorrentsR.string.episode, 4))
+        holdOk()
+        pressUntilFocused(Key.DirectionDown, string(TorrentsR.string.mark_episodes_watched, 1, 4))
+        press(Key.DirectionCenter)
+        waitForState("Les quatre premiers ne sont pas vus") { app.watchedEpisodes() == (1..4).toList() }
+        assertFocused(string(TorrentsR.string.episode, 4), "Le menu refermé :")
+
+        holdOk()
+        pressUntilFocused(Key.DirectionDown, string(TorrentsR.string.mark_unwatched))
+        press(Key.DirectionCenter)
+        waitForState("Le quatrième reste vu") { app.watchedEpisodes() == (1..3).toList() }
+        assertFocused(string(TorrentsR.string.episode, 4), "Le menu refermé :")
+
+        press(Key.DirectionUp)
+        pressUntilFocused(forward, string(TorrentsR.string.options))
+        press(Key.DirectionCenter)
+        assertFocused(string(TorrentsR.string.mark_season_watched))
+        press(Key.DirectionCenter)
+        waitForState("La saison n'est pas vue") { app.watchedEpisodes() == (1..10).toList() }
+        assertFocused(string(TorrentsR.string.options), "Le menu refermé :")
+        assertNull("Une autre saison est marquée", runBlocking { app.history.get("lien-fondation-2-1") })
+    }
+
+    private fun SampleApp.watchedEpisodes(): List<Int> =
+        runBlocking { (1..10).filter { history.get("lien-fondation-1-$it")?.isFinished == true } }
+
     // ── Paramètres ────────────────────────────────────────────────────────────────────────────────
 
     @Test
@@ -383,6 +414,19 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
         assertFocused(string(TorrentsR.string.settings_section_player), "En revenant aux rubriques :")
         press(forward)
         assertFocused("VLC", "Le lecteur qu'on vient de choisir :")
+    }
+
+    @Test
+    fun `the television stops following the film when asked`() {
+        val viewModel = SampleApp().settings()
+        show { SettingsScreen(onLogout = {}, onOpenUpdate = {}, onBack = {}, viewModel = viewModel) }
+        waitFor("mohamed")
+        press(Key.DirectionDown)
+        press(forward)
+        pressUntilFocused(Key.DirectionDown, string(TorrentsR.string.settings_match_rate))
+        assertTrue(viewModel.matchesFrameRate.value)
+        press(Key.DirectionCenter)
+        waitForState("Le réglage ne change pas") { !viewModel.matchesFrameRate.value }
     }
 
     @Test
@@ -420,6 +464,43 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
         assertFocused(string(DesignR.string.error_back))
         press(Key.DirectionCenter)
         assertEquals(1, left)
+    }
+
+    @Test
+    fun `subtitles and speed are set while watching, and back goes one step at a time`() {
+        val viewModel = SampleApp(video = Sample.video).player()
+        show { PlayerScreen("lien-dune", Sample.DUNE, Sample.dune.id, onBack = {}, viewModel = viewModel) }
+        waitFor(string(PlayerR.string.player_panel_subtitles))
+        val adjust = string(PlayerR.string.player_subtitles_adjust)
+        press(Key.Captions)
+        pressUntilFocused(Key.DirectionDown, adjust)
+        press(Key.DirectionCenter)
+
+        assertFocused(string(PlayerR.string.player_subtitles_size_normal), "Sur la taille en cours :")
+        press(forward)
+        press(Key.DirectionCenter)
+        waitForState("La taille ne change pas") { viewModel.subtitleStyle.value.size == SubtitleSize.LARGE }
+        press(Key.DirectionDown, times = 2)
+        pressUntilFocused(forward, string(PlayerR.string.player_subtitles_later))
+        press(Key.DirectionCenter)
+        assertEquals(250L, viewModel.subtitleDelayMs.value)
+        holdOk()
+        assertTrue("La touche maintenue ne se répète pas", viewModel.subtitleDelayMs.value > 1_000L)
+
+        back()
+        assertFocused(adjust, "Retour aux langues :")
+        back()
+        assertFalse("Le panneau reste ouvert", isShown(adjust))
+        press(Key.DirectionDown)
+        pressUntilFocused(Key.DirectionRight, speedButton(1.0))
+        press(Key.DirectionCenter)
+        assertFocused(string(PlayerR.string.player_speed_normal))
+        press(Key.DirectionDown)
+        assertFocused(speedText(1.25))
+        press(Key.DirectionCenter)
+        back()
+        press(Key.DirectionDown)
+        waitFor(speedButton(1.25))
     }
 
     @Test

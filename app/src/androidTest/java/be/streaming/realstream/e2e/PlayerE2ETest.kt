@@ -103,6 +103,19 @@ class PlayerE2ETest : PlaybackE2ETest(onTelevision = true) {
         waitUntil("Pas de sous-titres anglais") { selectedLanguages(C.TRACK_TYPE_TEXT) == listOf("en") }
         press(KeyEvent.KEYCODE_DPAD_LEFT)
         waitUntilFocused("English") // on ne sort pas du panneau
+
+        // Leur taille et leur décalage : Retour ramène à la ligne qui y menait
+        pressUntilFocused(KeyEvent.KEYCODE_DPAD_DOWN, "Size, background and timing")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitUntilFocused("Normal")
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        repeat(2) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        pressUntilFocused(KeyEvent.KEYCODE_DPAD_LEFT, "Earlier")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitFor("0.25 s earlier")
+        press(KeyEvent.KEYCODE_BACK)
+        waitUntilFocused("Size, background and timing")
         pressUntilFocused(KeyEvent.KEYCODE_DPAD_UP, "None")
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         waitUntil("Les sous-titres restent affichés") { selectedLanguages(C.TRACK_TYPE_TEXT) == emptyList<String>() }
@@ -117,6 +130,27 @@ class PlayerE2ETest : PlaybackE2ETest(onTelevision = true) {
         assertTrue("Retour quitte alors que les commandes étaient affichées", isInPlayer())
         press(KeyEvent.KEYCODE_BACK)
         waitUntil("Retour ne quitte pas") { !isInPlayer() }
+    }
+
+    @Test
+    fun speed_changesWhilePlaying_andSoundFollows() {
+        play(MOVIE)
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        waitUntilFocused("Start over")
+        pressUntilFocused(KeyEvent.KEYCODE_DPAD_RIGHT, "Speed, 1×")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitUntilFocused("Normal")
+        pressUntilFocused(KeyEvent.KEYCODE_DPAD_DOWN, "2×")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitUntil("La vitesse ne change pas") { onPlayer { it.playbackParameters.speed } == 2f }
+        waitUntil("La lecture s'arrête") { onPlayer { it.isPlaying } == true }
+        assertEquals("Plus de son à cette vitesse", 1, selectedLanguages(C.TRACK_TYPE_AUDIO)?.size)
+
+        // En trois secondes, le film avance d'au moins quatre
+        val before = checkNotNull(onPlayer { it.currentPosition })
+        Thread.sleep(3_000)
+        val advance = checkNotNull(onPlayer { it.currentPosition }) - before
+        assertTrue("Le film n'a avancé que de $advance ms en 3 s", advance > 4_000)
     }
 
     @Test

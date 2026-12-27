@@ -2,6 +2,7 @@
 
 package be.streaming.realstream.feature.player
 
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,7 +25,10 @@ import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import be.streaming.realstream.core.designsystem.device.LocalIsTelevision
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 
 private const val PROGRESS_TICK_MS = 10_000L
 
@@ -39,11 +43,15 @@ private const val WIDESCREEN = 16 / 9f
 
 /** Le lecteur vidéo, observable par l'écran. */
 @Stable
-internal class Playback(val player: Player) {
+internal class Playback(private val engine: Engine) {
+    val player: Player = engine.player
 
     /** Vrai quand la lecture est demandée, même si la vidéo charge encore. */
     var isPlaying by mutableStateOf(player.playWhenReady)
         private set
+
+    /** La vidéo est ouverte, mais attend que l'écran soit prêt ; null le reste du temps, sinon vrai si elle doit ensuite partir. */
+    private var startsPlaying: Boolean? = null
     var isBuffering by mutableStateOf(false)
         private set
     var positionMs by mutableLongStateOf(0L)
@@ -55,6 +63,12 @@ internal class Playback(val player: Player) {
     var durationMs by mutableLongStateOf(0L)
         private set
     var tracks by mutableStateOf(Tracks.EMPTY)
+        private set
+
+    /** Vrai quand une phrase est à l'écran. */
+    var showsSubtitle by mutableStateOf(false)
+        private set
+    var speed by mutableFloatStateOf(NORMAL_SPEED)
         private set
 
     /** Largeur de l'image divisée par sa hauteur. */
@@ -74,12 +88,14 @@ internal class Playback(val player: Player) {
 
     fun refresh() {
         val isLoaded = player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING
-        isPlaying = player.playWhenReady && isLoaded
-        isBuffering = player.playbackState == Player.STATE_BUFFERING
+        isPlaying = startsPlaying ?: (player.playWhenReady && isLoaded)
+        isBuffering = player.playbackState == Player.STATE_BUFFERING || startsPlaying == true
         positionMs = player.currentPosition.coerceAtLeast(0L)
         bufferedMs = player.bufferedPosition.coerceAtLeast(0L)
         durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
         tracks = player.currentTracks
+        showsSubtitle = player.currentCues.cues.isNotEmpty()
+        speed = player.playbackParameters.speed
         val image = player.videoSize
         if (image.width > 0 && image.height > 0) aspectRatio = image.width * image.pixelWidthHeightRatio / image.height
     }
@@ -115,19 +131,55 @@ internal class Playback(val player: Player) {
     fun restart() {
         seekTargetMs = null
         player.seekTo(0L)
-        player.play()
+        play()
         refresh()
     }
 
-    fun togglePlayPause() = if (isPlaying) player.pause() else player.play()
+    /**
+     * Commence une vidéo qu'on vient d'ouvrir.
+     *
+     * @param prepareScreen ce que la lecture attend ; on peut entre-temps la mettre en pause
+     */
+    suspend fun start(prepareScreen: suspend () -> Unit) {
+        startsPlaying = true
+        refresh()
+        try {
+            prepareScreen()
+        } finally {
+            val plays = startsPlaying == true
+            startsPlaying = null
+            if (plays && currentCoroutineContext().isActive) player.play()
+            refresh()
+        }
+    }
+
+    fun play() = if (startsPlaying == null) player.play() else startWith(playing = true)
+
+    fun pause() = if (startsPlaying == null) player.pause() else startWith(playing = false)
+
+    private fun startWith(playing: Boolean) {
+        startsPlaying = playing
+        refresh()
+    }
+
+    fun togglePlayPause() = if (isPlaying) pause() else play()
+
+    /** Faux si l'appareil ne sait lire le son de cette vidéo qu'à la vitesse normale. */
+    fun canChangeSpeed(): Boolean = engine.sound.canChangeSpeed(engine.player)
+
+    fun changeSpeed(speed: Float) = engine.sound.setSpeed(engine.player, speed)
 }
 
 /** ExoPlayer de l'écran : il joue ce que demande [viewModel], lui rend compte, et est libéré quand on quitte l'écran. */
 @Composable
 internal fun rememberPlayback(viewModel: PlayerViewModel): Playback {
     val context = LocalContext.current
-    val playback = remember { Playback(buildExoPlayer(context)) }
+    val engine = remember { buildEngine(context) }
+    val playback = remember { Playback(engine) }
     val player = playback.player
+    val isTelevision = LocalIsTelevision.current
+    val activity = LocalActivity.current
+    val screenRate = remember { if (isTelevision && activity != null) ScreenRate(activity) else null }
 
     DisposableEffect(player) {
         player.addListener(object : Player.Listener {
@@ -139,7 +191,10 @@ internal fun rememberPlayback(viewModel: PlayerViewModel): Playback {
 
             override fun onPlayerError(error: PlaybackException) = viewModel.onPlaybackError(error.errorCode)
         })
-        onDispose { player.release() }
+        onDispose {
+            player.release()
+            screenRate?.release()
+        }
     }
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -153,17 +208,18 @@ internal fun rememberPlayback(viewModel: PlayerViewModel): Playback {
             }
             return@LaunchedEffect
         }
+        engine.frameRate.reset()
         val title = MediaMetadata.Builder().setTitle(viewModel.nowPlaying.value.name).build()
         player.setMediaItem(MediaItem.Builder().setUri(stream.streamUrl).setMediaMetadata(title).build(), stream.resumeAtMs)
         player.prepare()
-        player.play()
+        playback.start { if (screenRate != null && viewModel.matchesFrameRate.first()) screenRate.follow(engine.frameRate) }
         while (true) {
             delay(PROGRESS_TICK_MS)
             // En pause ou en arrière-plan, rien n'est regardé : la date de lecture ne bouge pas
             if (player.isPlaying) viewModel.onProgress(player.currentPosition, player.duration)
         }
     }
-    val seekDelay = if (LocalIsTelevision.current) SEEK_DELAY_MS else TOUCH_SEEK_DELAY_MS
+    val seekDelay = if (isTelevision) SEEK_DELAY_MS else TOUCH_SEEK_DELAY_MS
     LaunchedEffect(playback.seekTargetMs, playback.isHeld) {
         if (playback.seekTargetMs == null || playback.isHeld) return@LaunchedEffect
         delay(seekDelay)
@@ -177,6 +233,9 @@ internal fun rememberPlayback(viewModel: PlayerViewModel): Playback {
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setPreferredTextLanguage(language).build()
     }
 
+    val subtitleDelay by viewModel.subtitleDelayMs.collectAsStateWithLifecycle()
+    LaunchedEffect(subtitleDelay) { engine.subtitleDelay.ms = subtitleDelay }
+
     // Touche Accueil, autre app, veille : la lecture s'arrête, enregistre sa position et rend le décodeur. Au retour, elle
     // attend en pause au même endroit. Une vidéo en erreur n'est pas relancée : c'est le rôle de « Réessayer ».
     LifecycleStartEffect(player) {
@@ -184,7 +243,7 @@ internal fun rememberPlayback(viewModel: PlayerViewModel): Playback {
         if (wasStopped && player.playerError == null) player.prepare()
         onStopOrDispose {
             viewModel.onProgress(player.currentPosition, player.duration)
-            player.pause()
+            playback.pause()
             player.stop()
         }
     }

@@ -44,6 +44,8 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,6 +53,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import be.streaming.realstream.core.designsystem.component.TvButton
+import be.streaming.realstream.core.designsystem.component.TvRoundButton
 import be.streaming.realstream.core.designsystem.text.appLocale
 import be.streaming.realstream.core.designsystem.text.commaSeparated
 import be.streaming.realstream.core.designsystem.text.positionText
@@ -69,7 +72,7 @@ private val ScreenEdge = 58.dp
 private val RestingHead = Color(0xFFAEB9C9)
 
 /** Ce que font les boutons du lecteur. */
-internal class PlayerActions(val restart: () -> Unit, val previous: () -> Unit, val next: () -> Unit, val showLanguages: () -> Unit)
+internal class PlayerActions(val restart: () -> Unit, val previous: () -> Unit, val next: () -> Unit, val show: (PlayerPanel) -> Unit)
 
 /**
  * Titre, heure de fin, avancement et boutons.
@@ -122,9 +125,12 @@ internal fun PlayerControls(
                 horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
                 PlayerButton(DesignR.drawable.ic_restart, stringResource(R.string.player_restart), actions.restart, Modifier.focusRequester(firstButton))
-                nowPlaying.previous?.let { PlayerButton(DesignR.drawable.ic_previous, neighbourText(it, R.string.player_previous), actions.previous) }
+                nowPlaying.previous?.let { TvRoundButton(DesignR.drawable.ic_previous, neighbourText(it, R.string.player_previous), actions.previous) }
                 nowPlaying.next?.let { PlayerButton(DesignR.drawable.ic_next, neighbourText(it, R.string.player_next), actions.next) }
-                Languages(playback, actions.showLanguages)
+                Languages(playback) { actions.show(PlayerPanel.LANGUAGES) }
+                val speed = stringResource(R.string.player_speed)
+                val text = speedText(playback.speed)
+                PlayerButton(DesignR.drawable.ic_speed, text, { actions.show(PlayerPanel.SPEED) }, Modifier.semantics { contentDescription = "$speed, $text" })
             }
         }
     }
@@ -179,7 +185,7 @@ private fun EndTime(playback: Playback) {
             value = System.currentTimeMillis()
         }
     }
-    val left = playback.durationMs - playback.shownPositionMs
+    val left = ((playback.durationMs - playback.shownPositionMs) / playback.speed).toLong()
     Column(horizontalAlignment = Alignment.End) {
         Text(format.format(Date(now)), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Medium))
         if (playback.durationMs > 0) {

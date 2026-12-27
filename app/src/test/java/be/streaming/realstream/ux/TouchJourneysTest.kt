@@ -22,6 +22,9 @@ import androidx.compose.ui.test.swipeDown
 import be.streaming.realstream.core.domain.fake.appUpdate
 import be.streaming.realstream.core.domain.fake.torrent
 import be.streaming.realstream.core.domain.model.ApiException
+import be.streaming.realstream.core.domain.model.SubtitleBackground
+import be.streaming.realstream.core.domain.model.SubtitleSize
+import be.streaming.realstream.core.domain.model.SubtitleStyle
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.feature.auth.AuthScreen
 import be.streaming.realstream.feature.player.PlayerScreen
@@ -269,6 +272,35 @@ internal class TouchJourneysTest(language: String, device: Device) : TouchScreen
     }
 
     @Test
+    fun `a movie is marked as watched, then as never opened`() {
+        val app = SampleApp()
+        showDetail(app, Sample.strangelove)
+        waitFor(Sample.STRANGELOVE)
+        tap(string(TorrentsR.string.options))
+        tap(string(TorrentsR.string.mark_watched))
+        waitFor(string(TorrentsR.string.play_again))
+        compose.onNodeWithText(string(TorrentsR.string.watched)).assertIsDisplayed()
+
+        tap(string(TorrentsR.string.options))
+        tap(string(TorrentsR.string.mark_unwatched))
+        waitFor(string(TorrentsR.string.play))
+        assertNull(runBlocking { app.history.get("lien-strangelove") })
+    }
+
+    @Test
+    fun `an episode is marked as watched from its row`() {
+        val app = SampleApp()
+        showDetail(app, Sample.seasonOne)
+        waitFor(Sample.FOUNDATION)
+        val options = "${string(TorrentsR.string.options)}, 1. ${Sample.seasons.getValue(1)[0].title}"
+        waitFor(options)
+        button(options).performScrollTo()
+        tap(options)
+        tap(string(TorrentsR.string.mark_watched))
+        waitForState("L'épisode n'est pas vu") { runBlocking { app.history.get("lien-fondation-1-1") }?.isFinished == true }
+    }
+
+    @Test
     fun `a series offers the episode to watch, and any other one`() {
         val played = showDetail(SampleApp(), Sample.seasonOne)
         waitFor(Sample.FOUNDATION)
@@ -346,6 +378,34 @@ internal class TouchJourneysTest(language: String, device: Device) : TouchScreen
         assertEquals("Bandes autour de l'image, sans les commandes", setOf("#FF000000"), colorsAroundTheVideo())
         image.performTouchInput { click(Offset(width * 0.1f, height * 0.4f)) }
         waitFor(forward)
+    }
+
+    @Test
+    fun `subtitles and speed are set by touch`() {
+        val viewModel = SampleApp(video = Sample.video).player()
+        show { PlayerScreen("lien-dune", Sample.DUNE, Sample.dune.id, onBack = {}, viewModel = viewModel) }
+        waitFor(string(PlayerR.string.player_languages))
+        tap(string(PlayerR.string.player_pause)) // les commandes restent
+        tap(string(PlayerR.string.player_languages))
+        button(string(PlayerR.string.player_subtitles_adjust)).performScrollTo()
+        tap(string(PlayerR.string.player_subtitles_adjust))
+        tap(string(PlayerR.string.player_subtitles_size_large))
+        tap(string(PlayerR.string.player_subtitles_background_light))
+        waitForState("Le style ne change pas") {
+            viewModel.subtitleStyle.value == SubtitleStyle(SubtitleSize.LARGE, SubtitleBackground.LIGHT)
+        }
+        button(string(PlayerR.string.player_subtitles_earlier)).performScrollTo()
+        tap(string(PlayerR.string.player_subtitles_earlier))
+        assertEquals(-250L, viewModel.subtitleDelayMs.value)
+        holdDown(string(PlayerR.string.player_subtitles_earlier))
+        assertTrue("Le bouton gardé enfoncé ne se répète pas", viewModel.subtitleDelayMs.value < -250L)
+
+        back() // les langues
+        back()
+        tap(string(PlayerR.string.player_speed))
+        tap(speedText(1.5))
+        back()
+        waitFor(speedButton(1.5))
     }
 
     @Test

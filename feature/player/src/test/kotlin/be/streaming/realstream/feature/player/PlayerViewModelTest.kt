@@ -5,6 +5,7 @@ import be.streaming.realstream.core.domain.model.ApiException
 import be.streaming.realstream.core.domain.model.EpisodeMetadata
 import be.streaming.realstream.core.domain.model.MediaMetadata
 import be.streaming.realstream.core.domain.model.StreamLink
+import be.streaming.realstream.core.domain.model.SubtitleStyle
 import be.streaming.realstream.core.domain.model.Torrent
 import be.streaming.realstream.core.domain.model.TorrentFile
 import be.streaming.realstream.core.domain.model.TorrentStatus
@@ -57,7 +58,11 @@ class PlayerViewModelTest {
         coEvery { resolveMetadata(any()) } returns Result.success(null)
         coEvery { resolveSeason(any(), any()) } returns Result.success(emptyList())
     }
-    private val preferences = mockk<PlayerPreferenceRepository>(relaxed = true) { every { getSubtitleLanguage() } returns flowOf(null) }
+    private val preferences = mockk<PlayerPreferenceRepository>(relaxed = true) {
+        every { getSubtitleLanguage() } returns flowOf(null)
+        every { getSubtitleStyle() } returns flowOf(SubtitleStyle())
+        every { matchesFrameRate() } returns flowOf(true)
+    }
 
     @Before
     fun setUp() {
@@ -98,6 +103,23 @@ class PlayerViewModelTest {
         coEvery { history.get("film") } returns WatchHistory("film", "t1", "f.mkv", positionMs = 1_800_000, durationMs = 7_200_000, watchedAt = 0)
         val resumed = viewModel().apply { open("film", "Matrix", "t1") }
         assertEquals(PlayerUiState.Ready("https://cdn/film", resumeAtMs = 1_800_000), resumed.uiState.value)
+    }
+
+    @Test
+    fun `the subtitle delay belongs to a video, and comes back with it`() = runTest {
+        season(episodes = 2)
+        coEvery { history.get("e1") } returns
+            WatchHistory("e1", "t1", "f.mkv", positionMs = 60_000, durationMs = 60_000, watchedAt = 0, subtitleDelayMs = -500)
+        val viewModel = viewModel()
+        viewModel.open("e1", "Foundation", "t1")
+        assertEquals("Même pour une vidéo déjà vue", -500L, viewModel.subtitleDelayMs.value)
+
+        viewModel.delaySubtitles(750)
+        viewModel.onProgress(10_000, 60_000)
+        coVerify { history.save(match { it.fileLink == "e1" && it.subtitleDelayMs == 750L }) }
+
+        viewModel.playNext()
+        assertEquals("L'épisode suivant a ses propres sous-titres", 0L, viewModel.subtitleDelayMs.value)
     }
 
     @Test
