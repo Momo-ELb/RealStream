@@ -3,6 +3,7 @@ package be.streaming.realstream.feature.torrents.touch
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -116,7 +117,12 @@ internal fun GridPage(
 /** Deux filtres qui se combinent. */
 @Composable
 private fun Filters(filter: TitleFilter, tab: FilteredTab, onFilter: (TitleFilter) -> Unit, onChooseGenre: () -> Unit) {
-    Row(Modifier.padding(top = 6.dp, bottom = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Un genre au nom long passe à la ligne : on doit pouvoir lire ce qui filtre la page
+    FlowRow(
+        modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         TouchChip(stringResource(tab.unseen), filter.onlyUnseen, { onFilter(filter.copy(onlyUnseen = !filter.onlyUnseen)) })
         val name = stringResource(R.string.filter_genre)
         TouchChip(
