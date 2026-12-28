@@ -138,6 +138,7 @@ internal fun TouchWatching(
     HideWhenIdle(playback, controls, touches)
     FollowPosition(playback, controls)
     LaunchedEffect(Unit) { controls.isShown = true }
+    val introSkip = rememberIntroSkip(playback)
     LaunchedEffect(skips.side, skips.count) {
         delay(SKIP_SHOWN_MS)
         skips.end()
@@ -174,8 +175,13 @@ internal fun TouchWatching(
         )
         if (playback.isBuffering && !controls.isVisible) Buffering()
         skips.side?.let { SkipFeedback(it, skips.count) }
+        val isSkipOffered = introSkip.isOffered && !controls.isShown && controls.panel == null && skips.side == null
+        WithdrawOffer(introSkip, isSkipOffered)
+        if (isSkipOffered) {
+            SkipIntroButton(introSkip, Modifier.align(Alignment.BottomEnd).padding(controlsMargins()).padding(end = 12.dp, bottom = 60.dp))
+        }
         AnimatedVisibility(areControlsSeen(), enter = fadeIn(), exit = fadeOut()) {
-            TouchControls(playback, nowPlaying, smallWindow, onLeave, viewModel::playNext) { controls.panel = it }
+            TouchControls(playback, nowPlaying, introSkip, smallWindow, onLeave, viewModel::playNext) { controls.panel = it }
         }
         PlayerPanels(playback, controls, viewModel)
     }
@@ -257,6 +263,7 @@ private fun BoxScope.SkipFeedback(side: Side, count: Int) = LeftToRight {
 private fun TouchControls(
     playback: Playback,
     nowPlaying: NowPlaying,
+    introSkip: IntroSkip,
     smallWindow: SmallWindow?,
     onLeave: () -> Unit,
     onNext: () -> Unit,
@@ -276,7 +283,10 @@ private fun TouchControls(
             Header(playback, nowPlaying, smallWindow, onLeave, onShow)
             LeftToRight {
                 CenterButtons(playback, Modifier.align(Alignment.Center))
-                Bottom(playback, nowPlaying, onNext, Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp))
+                Column(Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp)) {
+                    if (introSkip.isPossible) SkipIntroButton(introSkip, Modifier.align(Alignment.End).padding(bottom = 10.dp))
+                    Bottom(playback, nowPlaying, onNext)
+                }
             }
         }
     }
@@ -372,11 +382,15 @@ private fun SkipButton(@DrawableRes icon: Int, description: String, onClick: () 
     }
 }
 
+@Composable
+private fun SkipIntroButton(introSkip: IntroSkip, modifier: Modifier) =
+    TouchButton(stringResource(R.string.player_skip_intro), introSkip::skip, modifier, DesignR.drawable.ic_next, main = true)
+
 /** Où on en est, l'épisode suivant, la ligne de temps et ce qu'il reste. */
 @Composable
-private fun Bottom(playback: Playback, nowPlaying: NowPlaying, onNext: () -> Unit, modifier: Modifier) {
+private fun Bottom(playback: Playback, nowPlaying: NowPlaying, onNext: () -> Unit) {
     if (playback.durationMs <= 0L) return
-    Column(modifier) {
+    Column {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(positionText(playback.shownPositionMs), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             nowPlaying.next?.let { TouchButton(neighbourText(it, R.string.player_next), onNext, icon = DesignR.drawable.ic_next) }

@@ -52,53 +52,90 @@ private val RowGap = 22.dp
 private val GridTopPadding = 14.dp
 private val GridBottomPadding = 18.dp
 
-/** Films, séries ou favoris : toutes les affiches, et le tri. */
+/**
+ * Films, séries ou favoris : toutes les affiches, le tri et les filtres.
+ *
+ * @param tab null pour les favoris : on les a déjà choisis un par un
+ */
 @Composable
 internal fun GridTab(
-    titles: List<LibraryTitle>,
-    sort: LibrarySort,
+    all: List<LibraryTitle>,
+    tab: FilteredTab?,
+    library: Library,
     metadata: Map<String, MediaMetadata>,
     content: TabContent,
     actions: TitleActions,
     onSort: (LibrarySort) -> Unit
 ) {
     val memory = content.memory
+    val filtering = rememberFiltering()
+    val filtered = rememberFiltered(all, filtering, library, metadata, actions.requestAllMetadata)
+    val titles = filtered.titles
     val keys = remember(titles) { titles.map { it.key } }
     val rows = remember(titles) { titles.chunked(COLUMNS) }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    var isSorting by remember { mutableStateOf(false) }
+    var isInHeader by remember { mutableStateOf(false) }
     val sortFocus = remember { FocusRequester() }
-    val toCards = { memory.restore(fallback = keys.first()) }
-    TakeFocus(content, keys, isFocusElsewhere = content.isFocusElsewhere || isSorting)
+    val clearFocus = remember { FocusRequester() }
+    val toCards: () -> Unit = { if (keys.isEmpty()) clearFocus.requestFocus() else memory.restore(fallback = keys.first()) }
+    TakeFocus(content, keys, isFocusElsewhere = content.isFocusElsewhere || isInHeader)
+    LaunchedEffect(keys.isEmpty(), content.takesFocus) {
+        if (keys.isNotEmpty() || (!content.takesFocus && (content.isFocusElsewhere || isInHeader))) return@LaunchedEffect
+        clearFocus.requestFocus()
+        content.onFocusTaken()
+    }
     LaunchedEffect(memory.awaited) { list.show(rows.indexOfFirst { row -> row.any { it.key == memory.awaited } }) }
 
-    val current = titles.find { it.key == memory.last } ?: titles.first()
+    fun backToTop() {
+        memory.forget()
+        scope.launch { list.scrollToItem(0) }
+    }
+
+    fun filterBy(filter: TitleFilter) {
+        filtering.asked = filter
+        backToTop()
+    }
+
+    val current = titles.find { it.key == memory.last } ?: titles.firstOrNull()
     // Du menu, ↓ mène droit aux affiches ; de la première rangée, ↑ passe par le tri, où qu'on soit dans la rangée
     Column(Modifier.padding(top = 66.dp).fillMaxSize().focusOnArrival(FocusDirection.Down, toCards)) {
         Row(Modifier.padding(start = ScreenEdge, end = ScreenEdge - 14.dp).height(60.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 24.dp)) {
-                val fiche = metadata[current.filename]
+                val fiche = current?.let { metadata[it.filename] }
                 Text(
-                    text = current.displayName(fiche),
+                    text = current?.displayName(fiche) ?: tab?.let { stringResource(it.label) }.orEmpty(),
                     style = MaterialTheme.typography.headlineSmall.copy(fontSize = 25.sp, lineHeight = 30.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(shortInfos(current, fiche, withSize = true), style = MaterialTheme.typography.bodySmall, color = Mist, maxLines = 1)
+                if (current != null) Text(shortInfos(current, fiche, withSize = true), style = MaterialTheme.typography.bodySmall, color = Mist, maxLines = 1)
             }
-            SortChoice(
-                sort = sort,
-                onSort = { choice ->
-                    if (choice != sort) {
-                        memory.forget()
-                        scope.launch { list.scrollToItem(0) }
-                        onSort(choice)
-                    }
+            Row(Modifier.onFocusChanged { isInHeader = it.hasFocus }, verticalAlignment = Alignment.CenterVertically) {
+                SortChoice(
+                    sort = library.sort,
+                    onSort = { choice ->
+                        if (choice != library.sort) {
+                            backToTop()
+                            onSort(choice)
+                        }
+                    },
+                    selectedFocus = sortFocus
+                )
+                if (tab != null) FilterButton(filtered.filter, tab, { filtering.isChoosing = true }, Modifier.padding(start = 10.dp, end = 14.dp))
+            }
+        }
+        if (titles.isEmpty() && tab != null) {
+            NothingLeft(
+                filtered = filtered,
+                tab = tab,
+                onClear = {
+                    filterBy(TitleFilter())
+                    all.firstOrNull()?.let { memory.moveTo(it.key) }
                 },
-                selectedFocus = sortFocus,
-                modifier = Modifier.onFocusChanged { isSorting = it.hasFocus }
+                focus = clearFocus
             )
+            return@Column
         }
         BoxWithConstraints {
             val gap = (maxWidth - ScreenEdge * 2 - PosterSize.width * COLUMNS) / (COLUMNS - 1)
@@ -135,12 +172,13 @@ internal fun GridTab(
             }
         }
     }
+    if (filtering.isChoosing && tab != null) FilterPanel(filtered, tab, ::filterBy, onDismiss = { filtering.isChoosing = false })
 }
 
+/** Sans le mot « Trier » : les trois choix le disent, et il prendrait la place du titre. */
 @Composable
-private fun SortChoice(sort: LibrarySort, onSort: (LibrarySort) -> Unit, selectedFocus: FocusRequester, modifier: Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.sort_label), Modifier.padding(end = 8.dp), color = Mist, style = MaterialTheme.typography.bodySmall)
+private fun SortChoice(sort: LibrarySort, onSort: (LibrarySort) -> Unit, selectedFocus: FocusRequester) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         LibrarySort.entries.forEach { choice ->
             TvTab(
                 text = stringResource(choice.label),

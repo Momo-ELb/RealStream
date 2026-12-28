@@ -9,6 +9,7 @@ import be.streaming.realstream.core.network.dto.UnrestrictedLinkDto
 import be.streaming.realstream.core.network.dto.UserDto
 import retrofit2.Call
 import retrofit2.Response
+import retrofit2.http.DELETE
 import retrofit2.http.Field
 import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
@@ -71,6 +72,10 @@ interface RealDebridApiService {
     suspend fun getTorrentInfo(
         @Path("id") id: String
     ): Response<TorrentInfoDto>
+
+    /** Répond 204, sans corps. */
+    @DELETE("rest/1.0/torrents/delete/{id}")
+    suspend fun deleteTorrent(@Path("id") id: String): Response<Unit>
 
     @FormUrlEncoded
     @POST("rest/1.0/unrestrict/link")

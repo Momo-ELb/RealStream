@@ -13,6 +13,7 @@
     <string name="player_restart">Start over</string>
     <string name="player_previous">Previous</string>
     <string name="player_next">Next</string>
+    <string name="player_skip_intro">Skip intro</string>
     <string name="player_pause">Pause</string>
     <string name="player_resume">Resume playback</string>
     <string name="player_position">%1$s of %2$s</string>

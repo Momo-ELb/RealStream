@@ -22,10 +22,20 @@
     <string name="favorites_empty_advice">Hold OK on a movie or show to add it here.</string>
     <string name="favorites_empty_advice_touch">Open a movie or show, then tap the star to add it here.</string>
     <!-- Tri -->
-    <string name="sort_label">Sort by</string>
     <string name="sort_recent">Recent</string>
     <string name="sort_name">A to Z</string>
     <string name="sort_size">Largest</string>
+    <string name="filter">Filter</string>
+    <string name="filter_two">2 filters</string>
+    <string name="filter_unseen_movies">Not watched yet</string>
+    <string name="filter_unseen_shows">Not started yet</string>
+    <string name="filter_genre">Genre</string>
+    <string name="filter_all_genres">All genres</string>
+    <string name="filter_searching">Looking up genres…</string>
+    <string name="filter_no_genre">No genres found on TMDB.</string>
+    <string name="filter_no_movie">No movie matches these filters.</string>
+    <string name="filter_no_show">No show matches these filters.</string>
+    <string name="filter_clear">Clear filters</string>
     <!-- Recherche -->
     <string name="search_hint">Title or file name</string>
     <string name="search_clear">Clear</string>
@@ -72,6 +82,14 @@
     <string name="favorite_remove">Remove from favorites</string>
     <string name="favorite_on">In your favorites</string>
     <string name="continue_remove">Remove from Continue watching</string>
+    <string name="delete">Delete from Real-Debrid</string>
+    <string name="delete_ask">Delete “%s”?</string>
+    <string name="delete_movie">Its %s will be erased from your Real-Debrid account, for all your devices. This can’t be undone.</string>
+    <string name="delete_show">The whole show, %s, will be erased from your Real-Debrid account, for all your devices. This can’t be undone.</string>
+    <string name="delete_keep">Keep</string>
+    <string name="delete_confirm">Delete</string>
+    <string name="deleting">Deleting…</string>
+    <string name="delete_failed">“%s” couldn’t be deleted</string>
     <string name="mark_watched">Mark as watched</string>
     <string name="mark_unwatched">Mark as unwatched</string>
     <string name="mark_episodes_watched">Mark episodes %1$d to %2$d as watched</string>

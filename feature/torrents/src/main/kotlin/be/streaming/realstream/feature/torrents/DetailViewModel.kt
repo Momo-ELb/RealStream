@@ -15,6 +15,7 @@ import be.streaming.realstream.core.domain.model.toUserMessage
 import be.streaming.realstream.core.domain.repository.FavoriteRepository
 import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
+import be.streaming.realstream.core.domain.usecase.DeleteTitleUseCase
 import be.streaming.realstream.core.domain.usecase.GetLibraryUseCase
 import be.streaming.realstream.core.domain.usecase.GetVideosUseCase
 import be.streaming.realstream.core.domain.usecase.SetWatchedUseCase
@@ -63,8 +64,11 @@ class DetailViewModel @Inject constructor(
     private val metadataRepository: MetadataRepository,
     private val history: WatchHistoryRepository,
     private val setWatchedUseCase: SetWatchedUseCase,
-    private val favorites: FavoriteRepository
+    private val favorites: FavoriteRepository,
+    deleteTitle: DeleteTitleUseCase
 ) : ViewModel() {
+
+    internal val deleter = TitleDeleter(viewModelScope, deleteTitle)
 
     private sealed interface Content {
         data object Loading : Content

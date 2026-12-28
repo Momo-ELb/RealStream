@@ -281,6 +281,50 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
         assertNull(runBlocking { app.history.get("lien-strangelove") })
     }
 
+    @Test
+    fun `a title is only deleted after a yes, and its neighbour takes the focus`() {
+        Home(SampleApp())
+        waitFor(Sample.DUNE)
+        pressUntilFocused(Key.DirectionUp, string(TorrentsR.string.tab_home))
+        press(forward)
+        press(Key.DirectionDown)
+        assertFocused(Sample.DUNE)
+        askToDelete()
+        assertFocused(string(TorrentsR.string.delete_keep), "Un appui de trop ne supprime rien :")
+        press(Key.DirectionCenter)
+        assertFocused(Sample.DUNE)
+
+        askToDelete()
+        press(forward)
+        press(Key.DirectionCenter)
+        waitUntilFocused(Sample.STRANGELOVE)
+        assertFalse("Il est encore là", isShown(Sample.DUNE))
+    }
+
+    private fun askToDelete() {
+        holdOk()
+        pressUntilFocused(Key.DirectionDown, string(TorrentsR.string.delete))
+        press(Key.DirectionCenter)
+    }
+
+    @Test
+    fun `deleting a series from its page leaves the page`() {
+        var left = 0
+        val app = SampleApp()
+        val viewModel = app.detail()
+        show { DetailScreen(Sample.seasonOne.id, onPlay = { _, _, _ -> }, onBack = { left++ }, viewModel = viewModel) }
+        waitFor(Sample.FOUNDATION)
+        press(Key.DirectionUp)
+        pressUntilFocused(forward, string(TorrentsR.string.options))
+        press(Key.DirectionCenter)
+        pressUntilFocused(Key.DirectionDown, string(TorrentsR.string.delete))
+        press(Key.DirectionCenter)
+        press(forward)
+        press(Key.DirectionCenter)
+        waitForState("La fiche reste ouverte") { left == 1 }
+        assertNull("La position reste", runBlocking { app.history.get("lien-fondation-1-4") })
+    }
+
     // ── Films ─────────────────────────────────────────────────────────────────────────────────────
 
     @Test
@@ -311,6 +355,46 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
     }
 
     // ── Recherche ─────────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `movies are filtered by genre, until the filters are cleared`() {
+        val home = Home(SampleApp())
+        waitFor(Sample.DUNE)
+        pressUntilFocused(Key.DirectionUp, string(TorrentsR.string.tab_home))
+        press(forward)
+        press(Key.DirectionDown)
+        press(Key.DirectionUp)
+        val filter = string(TorrentsR.string.filter)
+        pressUntilFocused(forward, filter)
+        press(Key.DirectionCenter)
+        waitFor("Comédie")
+        pressUntilFocused(Key.DirectionDown, "Comédie")
+        press(Key.DirectionCenter)
+        assertFocused("$filter, Comédie", "Choisir un genre referme le panneau :")
+        assertFalse(isShown(Sample.DUNE))
+        press(Key.DirectionDown)
+        assertFocused(Sample.STRANGELOVE)
+
+        press(Key.DirectionCenter)
+        home.comeBack()
+        assertFocused(Sample.STRANGELOVE, "Au retour de la fiche :")
+        assertFalse("Le filtre est oublié", isShown(Sample.DUNE))
+
+        // Marqué comme vu, le seul titre qui restait s'en va
+        press(Key.DirectionUp)
+        pressUntilFocused(forward, "$filter, Comédie")
+        press(Key.DirectionCenter)
+        press(Key.DirectionCenter)
+        back()
+        press(Key.DirectionDown)
+        assertFocused(Sample.STRANGELOVE)
+        holdOk()
+        pressUntilFocused(Key.DirectionDown, string(TorrentsR.string.mark_watched))
+        press(Key.DirectionCenter)
+        waitUntilFocused(string(TorrentsR.string.filter_clear))
+        press(Key.DirectionCenter)
+        waitUntilFocused(Sample.DUNE)
+    }
 
     @Test
     fun `down goes from the search field to the first result`() {
@@ -504,6 +588,30 @@ class RemoteControlTest(language: String) : TvScreenTest(language) {
         back()
         press(Key.DirectionDown)
         waitFor(speedButton(1.25))
+    }
+
+    @Test
+    fun `one key skips the opening credits`() {
+        var left = 0
+        val history = listOf(Sample.started("lien-dune", Sample.dune, positionMs = 10_000L, minutes = 1, at = 1))
+        val viewModel = SampleApp(history = history, video = Sample.videoWithIntro).player()
+        show { PlayerScreen("lien-dune", Sample.DUNE, Sample.dune.id, onBack = { left++ }, viewModel = viewModel) }
+        val skip = string(PlayerR.string.player_skip_intro)
+        waitFor(skip)
+        press(Key.DirectionDown)
+        assertFocused(skip, "Dans les commandes, c'est le premier bouton :")
+        back()
+        assertFocused(skip, "Sur l'image :")
+        back()
+        assertFalse("Retour ne le retire pas", isShown(skip))
+        assertEquals("Retour quitte alors que le bouton était là", 0, left)
+
+        press(Key.DirectionDown)
+        assertFocused(skip)
+        press(Key.DirectionCenter)
+        assertFalse("Le générique est passé", isShown(skip))
+        press(Key.DirectionUp)
+        waitFor(positionText(minutes = 0, seconds = 40))
     }
 
     @Test

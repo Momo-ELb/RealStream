@@ -52,12 +52,14 @@ import androidx.media3.ui.PlayerView
 import be.streaming.realstream.core.designsystem.component.ErrorScreen
 import be.streaming.realstream.core.designsystem.component.LoadingScreen
 import be.streaming.realstream.core.designsystem.component.Logo
+import be.streaming.realstream.core.designsystem.component.TvButton
 import be.streaming.realstream.core.designsystem.device.LocalIsTelevision
 import be.streaming.realstream.core.designsystem.text.positionText
 import be.streaming.realstream.core.designsystem.text.text
 import be.streaming.realstream.core.designsystem.theme.Night
 import be.streaming.realstream.core.domain.model.SubtitleStyle
 import kotlinx.coroutines.delay
+import be.streaming.realstream.core.designsystem.R as DesignR
 
 internal const val HIDE_CONTROLS_AFTER_MS = 5_000L
 private const val POSITION_EVERY_MS = 250L
@@ -68,6 +70,9 @@ private const val SHOW_BUFFERING_AFTER_MS = 500L
 /** Place des sous-titres, en part de la hauteur : au-dessus des commandes quand elles sont là. */
 private const val SUBTITLES_BOTTOM = 0.07f
 private const val SUBTITLES_ABOVE_CONTROLS = 0.31f
+
+/** Au-dessus de deux lignes de sous-titres. */
+internal val SkipButtonBottom = 112.dp
 
 /** Hauteur des commandes du bas, au doigt. */
 private val TouchControlsHeight = 140.dp
@@ -166,13 +171,23 @@ private fun Watching(playback: Playback, controls: ControlsState, nowPlaying: No
         controls.isShown = false
     }
     LaunchedEffect(Unit) { controls.isShown = true }
-    // Quand les boutons disparaissent, le focus part avec eux : l'écran le reprend, sinon la touche suivante serait perdue
-    LaunchedEffect(controls.isVisible) {
+    val introSkip = rememberIntroSkip(playback)
+    val skipButton = remember { FocusRequester() }
+    val isSkipOffered = introSkip.isOffered && !controls.isShown && controls.panel == null
+    WithdrawOffer(introSkip, isSkipOffered)
+    // Quand un bouton disparaît, le focus part avec lui : l'écran le reprend, sinon la touche suivante serait perdue
+    LaunchedEffect(controls.isVisible, isSkipOffered) {
         if (!controls.isVisible) controls.isOnButtons = false
-        if (controls.panel == null && !controls.focusesButtons) screen.requestFocus()
+        if (controls.panel == null && !controls.focusesButtons) (if (isSkipOffered) skipButton else screen).requestFocus()
     }
     FollowPosition(playback, controls)
-    BackHandler { if (controls.isShown) controls.isShown = false else onLeave() }
+    BackHandler {
+        when {
+            controls.isShown -> controls.isShown = false
+            isSkipOffered -> introSkip.isOffered = false
+            else -> onLeave()
+        }
+    }
 
     fun perform(action: RemoteAction, repeatCount: Int) {
         val isFirstPress = repeatCount == 0
@@ -219,6 +234,14 @@ private fun Watching(playback: Playback, controls: ControlsState, nowPlaying: No
             .focusable()
     ) {
         if (playback.isBuffering) Buffering()
+        if (isSkipOffered) {
+            TvButton(
+                text = stringResource(R.string.player_skip_intro),
+                icon = DesignR.drawable.ic_next,
+                onClick = introSkip::skip,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = ScreenEdge, bottom = SkipButtonBottom).focusRequester(skipButton)
+            )
+        }
         AnimatedVisibility(controls.isVisible, enter = fadeIn(), exit = fadeOut()) {
             PlayerControls(
                 playback = playback,
@@ -234,8 +257,13 @@ private fun Watching(playback: Playback, controls: ControlsState, nowPlaying: No
                     },
                     previous = viewModel::playPrevious,
                     next = viewModel::playNext,
+                    skipIntro = {
+                        introSkip.skip()
+                        controls.isShown = false
+                    },
                     show = { controls.panel = it }
-                )
+                ),
+                canSkipIntro = introSkip.isPossible
             )
         }
     }

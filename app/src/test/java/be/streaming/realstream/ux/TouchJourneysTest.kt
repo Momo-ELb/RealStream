@@ -199,6 +199,48 @@ internal class TouchJourneysTest(language: String, device: Device) : TouchScreen
     }
 
     @Test
+    fun `movies are filtered by genre and by what was seen`() {
+        TouchLibrary(SampleApp())
+        waitFor(Sample.STRANGELOVE)
+        tap(pageName(LibraryPage.MOVIES))
+        val genre = string(TorrentsR.string.filter_genre)
+        tap(genre)
+        waitFor("Comédie")
+        tap("Comédie")
+        waitForState("Le genre ne filtre rien") { !isShown(Sample.DUNE) }
+        assertTrue(isShown(Sample.STRANGELOVE))
+
+        tap("$genre, Comédie")
+        tap(string(TorrentsR.string.filter_all_genres))
+        waitFor(Sample.DUNE)
+        holdDown(Sample.DUNE)
+        tap(string(TorrentsR.string.mark_watched))
+        tap(string(TorrentsR.string.filter_unseen_movies))
+        waitForState("Un film vu reste affiché") { !isShown(Sample.DUNE) }
+    }
+
+    @Test
+    fun `a title is only deleted after a yes`() {
+        val app = SampleApp()
+        TouchLibrary(app)
+        waitFor(Sample.STRANGELOVE)
+        tap(pageName(LibraryPage.MOVIES))
+        askToDelete(Sample.DUNE)
+        tap(string(TorrentsR.string.delete_keep))
+        assertTrue(isShown(Sample.DUNE))
+        askToDelete(Sample.DUNE)
+        tap(string(TorrentsR.string.delete_confirm))
+        waitForState("Il est encore là") { !isShown(Sample.DUNE) }
+    }
+
+    private fun askToDelete(title: String) {
+        holdDown(title)
+        button(string(TorrentsR.string.delete)).performScrollTo()
+        tap(string(TorrentsR.string.delete))
+        waitFor(string(TorrentsR.string.delete_keep))
+    }
+
+    @Test
     fun `a long press opens the menu, which adds to the favorites`() {
         TouchLibrary(SampleApp())
         waitFor(Sample.STRANGELOVE)
@@ -408,6 +450,19 @@ internal class TouchJourneysTest(language: String, device: Device) : TouchScreen
         tap(speedText(1.5))
         back()
         waitFor(speedButton(1.5))
+    }
+
+    @Test
+    fun `one tap skips the opening credits`() {
+        val history = listOf(Sample.started("lien-dune", Sample.dune, positionMs = 10_000L, minutes = 1, at = 1))
+        val viewModel = SampleApp(history = history, video = Sample.videoWithIntro).player()
+        show { PlayerScreen("lien-dune", Sample.DUNE, Sample.dune.id, onBack = {}, viewModel = viewModel) }
+        val skip = string(PlayerR.string.player_skip_intro)
+        waitFor(skip)
+        tap(string(PlayerR.string.player_pause)) // les commandes restent
+        tap(skip)
+        waitFor(positionText(minutes = 0, seconds = 40))
+        assertFalse(isShown(skip))
     }
 
     @Test

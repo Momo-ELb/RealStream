@@ -78,9 +78,13 @@ fun TvRoundButton(@DrawableRes icon: Int, description: String, onClick: () -> Un
     }
 }
 
-/** Annonce posée dans le menu : quelque chose de nouveau attend. Son icône est bleue. */
+/**
+ * Petit bouton posé à côté d'onglets.
+ *
+ * @param isNews quelque chose de nouveau attend : son icône est bleue
+ */
 @Composable
-fun TvPill(text: String, @DrawableRes icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun TvPill(text: String, @DrawableRes icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier, isNews: Boolean = false) {
     var focused by remember { mutableStateOf(false) }
     Row(
         modifier = modifier
@@ -92,8 +96,10 @@ fun TvPill(text: String, @DrawableRes icon: Int, onClick: () -> Unit, modifier: 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = if (focused) Blue else BrightBlue, modifier = Modifier.size(18.dp))
-        Text(text, color = if (focused) Night else Color.White, overflow = TextOverflow.Ellipsis, maxLines = 1, style = MaterialTheme.typography.labelLarge)
+        val color = if (focused) Night else Color.White
+        val iconColor = if (!isNews) color else if (focused) Blue else BrightBlue
+        Icon(painterResource(icon), contentDescription = null, tint = iconColor, modifier = Modifier.size(18.dp))
+        Text(text, color = color, overflow = TextOverflow.Ellipsis, maxLines = 1, style = MaterialTheme.typography.labelLarge)
     }
 }
 

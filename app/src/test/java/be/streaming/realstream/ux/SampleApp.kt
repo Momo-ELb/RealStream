@@ -21,6 +21,7 @@ import be.streaming.realstream.core.domain.model.User
 import be.streaming.realstream.core.domain.model.WatchHistory
 import be.streaming.realstream.core.domain.repository.AuthRepository
 import be.streaming.realstream.core.domain.repository.StreamRepository
+import be.streaming.realstream.core.domain.usecase.DeleteTitleUseCase
 import be.streaming.realstream.core.domain.usecase.DeleteWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.GetDeviceCodeUseCase
 import be.streaming.realstream.core.domain.usecase.GetLibraryUseCase
@@ -65,7 +66,12 @@ internal object Sample {
     val torrents = listOf(dune, strangelove, unknown, arriving, seasonTwo, seasonOne)
 
     /** La vidéo des tests sur émulateur : une minute, deux pistes de sous-titres. Ici, rien ne décode son image, mais ses textes se lisent. */
-    val video: String = File("src/androidTest/assets/video.mp4").absoluteFile.toURI().toString()
+    val video: String = asset("video.mp4")
+
+    /** Une minute aussi, dont le générique va de 0:03 à 0:40. */
+    val videoWithIntro: String = asset("intro.mkv")
+
+    private fun asset(name: String) = File("src/androidTest/assets/$name").absoluteFile.toURI().toString()
 
     /** Un film arrêté à 1:14:20, et l'épisode 4 à 30 min. */
     val history = listOf(
@@ -114,6 +120,7 @@ internal class SampleApp(
     private val getLibrary = GetLibraryUseCase(this.torrents)
     private val getVideos = GetVideosUseCase(this.torrents)
     private val setWatched = SetWatchedUseCase(this.history)
+    private val deleteTitle = DeleteTitleUseCase(this.torrents, this.history, this.favorites)
 
     val auth = mockk<AuthRepository>(relaxed = true) {
         coEvery { getDeviceCode() } returns Result.success(DeviceCode("device", "ABCD1234", "https://real-debrid.com/device", expiresIn = 600, interval = 5))
@@ -128,8 +135,8 @@ internal class SampleApp(
     }
 
     fun login() = AuthViewModel(GetDeviceCodeUseCase(auth), PollAuthTokenUseCase(auth))
-    fun library() = LibraryViewModel(getLibrary, getVideos, torrents, history, setWatched, favorites, metadata, preferences)
-    fun detail() = DetailViewModel(getLibrary, getVideos, metadata, history, setWatched, favorites)
+    fun library() = LibraryViewModel(getLibrary, getVideos, torrents, history, setWatched, favorites, deleteTitle, metadata, preferences)
+    fun detail() = DetailViewModel(getLibrary, getVideos, metadata, history, setWatched, favorites, deleteTitle)
     fun settings() = SettingsViewModel(LogoutUseCase(auth, torrents, history), streams, preferences, updates)
     fun update() = UpdateViewModel(updates, SavedStateHandle())
     fun player() = PlayerViewModel(

@@ -65,6 +65,10 @@ internal class Playback(private val engine: Engine) {
     var tracks by mutableStateOf(Tracks.EMPTY)
         private set
 
+    /** Du début à la fin du générique ; null si le fichier n'en dit rien. */
+    var intro by mutableStateOf<LongRange?>(null)
+        private set
+
     /** Vrai quand une phrase est à l'écran. */
     var showsSubtitle by mutableStateOf(false)
         private set
@@ -93,7 +97,10 @@ internal class Playback(private val engine: Engine) {
         positionMs = player.currentPosition.coerceAtLeast(0L)
         bufferedMs = player.bufferedPosition.coerceAtLeast(0L)
         durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
-        tracks = player.currentTracks
+        if (tracks != player.currentTracks) {
+            tracks = player.currentTracks
+            intro = introOf(tracks.chapters())
+        }
         showsSubtitle = player.currentCues.cues.isNotEmpty()
         speed = player.playbackParameters.speed
         val image = player.videoSize
@@ -126,6 +133,14 @@ internal class Playback(private val engine: Engine) {
         player.seekTo(target)
         refresh()
         return true
+    }
+
+    /** Va à la fin du générique, si la lecture n'y est pas déjà. */
+    fun skipIntro() {
+        val end = intro?.last ?: return
+        cancelSeek()
+        if (player.currentPosition < end) player.seekTo(end)
+        refresh()
     }
 
     fun restart() {

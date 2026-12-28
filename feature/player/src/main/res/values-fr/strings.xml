@@ -13,6 +13,7 @@
     <string name="player_restart">Recommencer</string>
     <string name="player_previous">Précédent</string>
     <string name="player_next">Suivant</string>
+    <string name="player_skip_intro">Passer le générique</string>
     <string name="player_pause">Mettre en pause</string>
     <string name="player_resume">Continuer la lecture</string>
     <string name="player_position">%1$s sur %2$s</string>

@@ -34,9 +34,16 @@ class FakeRealDebrid {
     /** Liens que l'app a demandé à lire, dans l'ordre. */
     val requestedLinks = CopyOnWriteArrayList<String>()
 
-    /** Mire de 60 s (H.264, AAC) générée par ffmpeg, avec deux pistes audio et deux de sous-titres : français et anglais. */
+    /** Torrents que l'app a supprimés. */
+    val deletedTorrents = CopyOnWriteArraySet<String>()
+
+    /**
+     * Ce que contiennent toutes les vidéos : des mires de 60 s (H.264, AAC) générées par ffmpeg. `video.mp4` a deux pistes audio et
+     * deux de sous-titres, français et anglais ; `intro.mkv` a des chapitres, dont un générique de 0:03 à 0:40.
+     */
+    var videoAsset = "video.mp4"
     private val video by lazy {
-        InstrumentationRegistry.getInstrumentation().context.assets.open("video.mp4").use { it.readBytes() }
+        InstrumentationRegistry.getInstrumentation().context.assets.open(videoAsset).use { it.readBytes() }
     }
 
     fun start() {
@@ -55,7 +62,11 @@ class FakeRealDebrid {
                     validToken != null && request.getHeader("Authorization") != "Bearer $validToken" ->
                         MockResponse().setResponseCode(401).setBody("""{"error":"bad_token","error_code":8}""")
                     path == "/rest/1.0/user" -> json(USER)
-                    path == "/rest/1.0/torrents" -> json(TORRENTS)
+                    path == "/rest/1.0/torrents" -> json((TORRENTS - deletedTorrents).values.joinToString(",", "[", "]"))
+                    path.startsWith("/rest/1.0/torrents/delete/") && request.method == "DELETE" -> {
+                        deletedTorrents += path.substringAfterLast('/')
+                        MockResponse().setResponseCode(204)
+                    }
                     path.startsWith("/rest/1.0/torrents/info/") -> json(torrentInfo(path.substringAfterLast('/')))
                     path == "/rest/1.0/unrestrict/link" -> {
                         val link = URLDecoder.decode(request.body.readUtf8().substringAfter("link="), "UTF-8")
@@ -126,15 +137,17 @@ class FakeRealDebrid {
             {"id":1,"username":"$USERNAME","email":"e2e@example.com","type":"premium","premium":864000,
              "expiration":"2030-01-01T00:00:00.000Z","avatar":null}
         """.trimIndent()
-        private val TORRENTS = """
-            [
-              {"id":"$MOVIE_ID","hash":"aaa","filename":"$MOVIE_FILENAME","bytes":1500000000,"status":"downloaded",
-               "progress":100,"seeders":10,"speed":0,"added":"2026-05-01T10:00:00.000Z","links":["$MOVIE_LINK"]},
-              {"id":"$SERIES_ID","hash":"bbb","filename":"$SERIES_FILENAME","bytes":4200000000,"status":"downloaded",
-               "progress":100,"seeders":4,"speed":0,"added":"2026-05-02T10:00:00.000Z",
-               "links":["$EPISODE_1_LINK","$EPISODE_2_LINK"]}
-            ]
-        """.trimIndent()
+        private val TORRENTS = mapOf(
+            MOVIE_ID to """
+                {"id":"$MOVIE_ID","hash":"aaa","filename":"$MOVIE_FILENAME","bytes":1500000000,"status":"downloaded",
+                 "progress":100,"seeders":10,"speed":0,"added":"2026-05-01T10:00:00.000Z","links":["$MOVIE_LINK"]}
+            """.trimIndent(),
+            SERIES_ID to """
+                {"id":"$SERIES_ID","hash":"bbb","filename":"$SERIES_FILENAME","bytes":4200000000,"status":"downloaded",
+                 "progress":100,"seeders":4,"speed":0,"added":"2026-05-02T10:00:00.000Z",
+                 "links":["$EPISODE_1_LINK","$EPISODE_2_LINK"]}
+            """.trimIndent()
+        )
 
         private fun torrentInfo(id: String): String = when (id) {
             SERIES_ID -> """

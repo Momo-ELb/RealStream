@@ -22,10 +22,20 @@
     <string name="favorites_empty_advice">Buraya eklemek için bir film veya dizide OK tuşunu basılı tutun.</string>
     <string name="favorites_empty_advice_touch">Buraya eklemek için bir film veya dizi açın, ardından yıldıza dokunun.</string>
     <!-- Tri -->
-    <string name="sort_label">Sırala</string>
     <string name="sort_recent">En yeni</string>
     <string name="sort_name">A’dan Z’ye</string>
     <string name="sort_size">En büyük</string>
+    <string name="filter">Filtrele</string>
+    <string name="filter_two">2 filtre</string>
+    <string name="filter_unseen_movies">İzlenmemiş</string>
+    <string name="filter_unseen_shows">Başlanmamış</string>
+    <string name="filter_genre">Tür</string>
+    <string name="filter_all_genres">Tüm türler</string>
+    <string name="filter_searching">Türler aranıyor…</string>
+    <string name="filter_no_genre">TMDB’de tür bulunamadı.</string>
+    <string name="filter_no_movie">Bu filtrelere uyan film yok.</string>
+    <string name="filter_no_show">Bu filtrelere uyan dizi yok.</string>
+    <string name="filter_clear">Filtreleri kaldır</string>
     <!-- Recherche -->
     <string name="search_hint">Başlık veya dosya adı</string>
     <string name="search_clear">Temizle</string>
@@ -71,6 +81,14 @@
     <string name="favorite_remove">Favorilerden çıkar</string>
     <string name="favorite_on">Favorilerinizde</string>
     <string name="continue_remove">“İzlemeye devam et”ten kaldır</string>
+    <string name="delete">Real-Debrid’den sil</string>
+    <string name="delete_ask">“%s” silinsin mi?</string>
+    <string name="delete_movie">Filmin dosyaları (%s), tüm cihazlarınız için Real-Debrid hesabınızdan silinecek. Bu işlem geri alınamaz.</string>
+    <string name="delete_show">Dizinin tamamı (%s), tüm cihazlarınız için Real-Debrid hesabınızdan silinecek. Bu işlem geri alınamaz.</string>
+    <string name="delete_keep">Sakla</string>
+    <string name="delete_confirm">Sil</string>
+    <string name="deleting">Siliniyor…</string>
+    <string name="delete_failed">“%s” silinemedi</string>
     <string name="mark_watched">İzlendi olarak işaretle</string>
     <string name="mark_unwatched">İzlenmedi olarak işaretle</string>
     <string name="mark_episodes_watched">%1$d–%2$d. bölümleri izlendi olarak işaretle</string>

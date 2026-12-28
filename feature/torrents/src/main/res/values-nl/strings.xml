@@ -22,10 +22,20 @@
     <string name="favorites_empty_advice">Houd OK ingedrukt op een film of serie om die hier toe te voegen.</string>
     <string name="favorites_empty_advice_touch">Open een film of serie en tik op de ster om die hier toe te voegen.</string>
     <!-- Tri -->
-    <string name="sort_label">Sorteren</string>
     <string name="sort_recent">Recent</string>
     <string name="sort_name">A tot Z</string>
     <string name="sort_size">Grootste</string>
+    <string name="filter">Filteren</string>
+    <string name="filter_two">2 filters</string>
+    <string name="filter_unseen_movies">Nog niet bekeken</string>
+    <string name="filter_unseen_shows">Nog niet begonnen</string>
+    <string name="filter_genre">Genre</string>
+    <string name="filter_all_genres">Alle genres</string>
+    <string name="filter_searching">Genres opzoeken…</string>
+    <string name="filter_no_genre">Geen genres gevonden op TMDB.</string>
+    <string name="filter_no_movie">Geen enkele film past bij deze filters.</string>
+    <string name="filter_no_show">Geen enkele serie past bij deze filters.</string>
+    <string name="filter_clear">Filters wissen</string>
     <!-- Recherche -->
     <string name="search_hint">Titel of bestandsnaam</string>
     <string name="search_clear">Wissen</string>
@@ -71,6 +81,14 @@
     <string name="favorite_remove">Verwijderen uit favorieten</string>
     <string name="favorite_on">In je favorieten</string>
     <string name="continue_remove">Verwijderen uit Verder kijken</string>
+    <string name="delete">Verwijderen uit Real-Debrid</string>
+    <string name="delete_ask">“%s” verwijderen?</string>
+    <string name="delete_movie">Er wordt %s gewist uit je Real-Debrid-account, voor al je apparaten. Je kunt dit niet ongedaan maken.</string>
+    <string name="delete_show">De hele serie, %s, wordt gewist uit je Real-Debrid-account, voor al je apparaten. Je kunt dit niet ongedaan maken.</string>
+    <string name="delete_keep">Behouden</string>
+    <string name="delete_confirm">Verwijderen</string>
+    <string name="deleting">Verwijderen…</string>
+    <string name="delete_failed">“%s” kon niet worden verwijderd</string>
     <string name="mark_watched">Markeren als bekeken</string>
     <string name="mark_unwatched">Markeren als niet bekeken</string>
     <string name="mark_episodes_watched">Aflevering %1$d t/m %2$d markeren als bekeken</string>

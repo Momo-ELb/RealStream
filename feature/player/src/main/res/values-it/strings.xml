@@ -13,6 +13,7 @@
     <string name="player_restart">Ricomincia</string>
     <string name="player_previous">Precedente</string>
     <string name="player_next">Successivo</string>
+    <string name="player_skip_intro">Salta la sigla</string>
     <string name="player_pause">Metti in pausa</string>
     <string name="player_resume">Riprendi la riproduzione</string>
     <string name="player_position">%1$s di %2$s</string>

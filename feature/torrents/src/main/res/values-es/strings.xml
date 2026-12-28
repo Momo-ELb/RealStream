@@ -22,10 +22,20 @@
     <string name="favorites_empty_advice">Mantén OK sobre una película o serie para añadirla aquí.</string>
     <string name="favorites_empty_advice_touch">Abre una película o serie y toca la estrella para añadirla aquí.</string>
     <!-- Tri -->
-    <string name="sort_label">Ordenar</string>
     <string name="sort_recent">Recientes</string>
     <string name="sort_name">De la A a la Z</string>
     <string name="sort_size">Más pesados</string>
+    <string name="filter">Filtrar</string>
+    <string name="filter_two">2 filtros</string>
+    <string name="filter_unseen_movies">Sin ver</string>
+    <string name="filter_unseen_shows">Sin empezar</string>
+    <string name="filter_genre">Género</string>
+    <string name="filter_all_genres">Todos los géneros</string>
+    <string name="filter_searching">Buscando géneros…</string>
+    <string name="filter_no_genre">No se han encontrado géneros en TMDB.</string>
+    <string name="filter_no_movie">Ninguna película coincide con estos filtros.</string>
+    <string name="filter_no_show">Ninguna serie coincide con estos filtros.</string>
+    <string name="filter_clear">Quitar los filtros</string>
     <!-- Recherche -->
     <string name="search_hint">Título o nombre de archivo</string>
     <string name="search_clear">Borrar</string>
@@ -73,6 +83,14 @@
     <string name="favorite_remove">Quitar de favoritos</string>
     <string name="favorite_on">En tus favoritos</string>
     <string name="continue_remove">Quitar de Seguir viendo</string>
+    <string name="delete">Eliminar de Real-Debrid</string>
+    <string name="delete_ask">¿Eliminar «%s»?</string>
+    <string name="delete_movie">Se borrarán %s de tu cuenta de Real-Debrid, para todos tus dispositivos. No podrás deshacerlo.</string>
+    <string name="delete_show">Se borrará toda la serie, %s, de tu cuenta de Real-Debrid, para todos tus dispositivos. No podrás deshacerlo.</string>
+    <string name="delete_keep">Conservar</string>
+    <string name="delete_confirm">Eliminar</string>
+    <string name="deleting">Eliminando…</string>
+    <string name="delete_failed">No se ha podido eliminar «%s»</string>
     <string name="mark_watched">Marcar como visto</string>
     <string name="mark_unwatched">Marcar como no visto</string>
     <string name="mark_episodes_watched">Marcar los episodios %1$d a %2$d como vistos</string>

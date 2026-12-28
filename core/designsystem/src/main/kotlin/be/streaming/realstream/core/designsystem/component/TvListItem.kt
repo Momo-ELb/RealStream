@@ -71,13 +71,13 @@ fun TvChoiceItem(
 
 /** Réglage qu'on active ou non, marqué d'une coche. */
 @Composable
-fun TvToggleItem(text: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun TvToggleItem(text: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, note: String? = null) {
     ListRow(
         modifier = modifier,
         action = Modifier.toggleable(checked, interactionSource = null, indication = null, role = Role.Checkbox, onValueChange = onChange)
     ) {
         CheckMark(checked)
-        Label(text, note = null)
+        Label(text, note)
     }
 }
 
