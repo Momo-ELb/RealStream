@@ -13,6 +13,7 @@
     <string name="player_restart">البدء من جديد</string>
     <string name="player_previous">السابق</string>
     <string name="player_next">التالي</string>
+    <string name="player_skip_intro">تخطي المقدمة</string>
     <string name="player_pause">إيقاف مؤقت</string>
     <string name="player_resume">متابعة التشغيل</string>
     <string name="player_position">%1$s من %2$s</string>

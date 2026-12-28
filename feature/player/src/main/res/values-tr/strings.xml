@@ -13,6 +13,7 @@
     <string name="player_restart">Baştan başla</string>
     <string name="player_previous">Önceki</string>
     <string name="player_next">Sonraki</string>
+    <string name="player_skip_intro">Jeneriği atla</string>
     <string name="player_pause">Duraklat</string>
     <string name="player_resume">Oynatmaya devam et</string>
     <string name="player_position">%1$s / %2$s</string>

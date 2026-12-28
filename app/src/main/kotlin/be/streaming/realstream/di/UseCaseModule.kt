@@ -1,9 +1,11 @@
 package be.streaming.realstream.di
 
 import be.streaming.realstream.core.domain.repository.AuthRepository
+import be.streaming.realstream.core.domain.repository.FavoriteRepository
 import be.streaming.realstream.core.domain.repository.StreamRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
+import be.streaming.realstream.core.domain.usecase.DeleteTitleUseCase
 import be.streaming.realstream.core.domain.usecase.DeleteWatchProgressUseCase
 import be.streaming.realstream.core.domain.usecase.GetDeviceCodeUseCase
 import be.streaming.realstream.core.domain.usecase.GetLibraryUseCase
@@ -58,6 +60,10 @@ object UseCaseModule {
     @Provides
     fun provideSetWatchedUseCase(repository: WatchHistoryRepository) =
         SetWatchedUseCase(repository)
+
+    @Provides
+    fun provideDeleteTitleUseCase(torrents: TorrentRepository, history: WatchHistoryRepository, favorites: FavoriteRepository) =
+        DeleteTitleUseCase(torrents, history, favorites)
 
     @Provides
     fun provideDeleteWatchProgressUseCase(repository: WatchHistoryRepository) =

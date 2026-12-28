@@ -69,4 +69,6 @@ private class FakeTorrents : TorrentRepository {
         asked += id
         return details.getValue(id)
     }
+
+    override suspend fun delete(id: String) = Result.success(Unit)
 }

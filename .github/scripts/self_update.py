@@ -89,6 +89,16 @@ def capture(name):
         file.write(image)
 
 
+def still_screen(attempts=5):
+    """L'écran, une fois qu'il ne bouge plus : screen() ne rend rien tant qu'il bouge."""
+    for _ in range(attempts):
+        nodes = screen()
+        if nodes:
+            return nodes
+        time.sleep(1)
+    return []
+
+
 def choose(label, *keys):
     """Choisit le bouton [label] : à la télécommande, qui le cherche avec [keys], ou au doigt."""
     if not is_television():
@@ -97,9 +107,14 @@ def choose(label, *keys):
     for key in (None, *keys):
         if key:
             press(key)
-        if any(has_focus(node, label) for node in screen()):
+        if any(has_focus(node, label) for node in still_screen()):
             press(OK)
             return
+    # Une page qui s'ouvre donne le focus à son premier bouton : sur un émulateur lent, il arrive après elle
+    if not keys:
+        wait_for(f"« {label} » sous la télécommande", lambda node: has_focus(node, label), timeout=20)
+        press(OK)
+        return
     sys.exit(f"::error::« {label} » n'est pas atteint à la télécommande")
 
 

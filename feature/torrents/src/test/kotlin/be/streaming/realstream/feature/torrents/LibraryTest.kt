@@ -79,6 +79,20 @@ class LibraryTest {
         assertFalse(library.isFavorite(library.movies.single()))
     }
 
+    // ── Vu ou pas ─────────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `a movie is unseen until its end, a series until its first episode`() {
+        val history = listOf(
+            watched("lien-1", minutes = 20),
+            watched("lien-2", minutes = 60),
+            watched("f1", minutes = 60, filename = "Foundation.S01E01.mkv")
+        )
+        val library = library(dune, amelie, zodiac, foundation1, torrent("6", "Andor.S01E01.mkv"), history = history)
+        assertEquals(listOf("zodiac 2007", "Dune 2021"), library.movies.filter(library::isUnseen).names())
+        assertEquals(listOf("Andor"), library.shows.filter(library::isUnseen).names())
+    }
+
     // ── Rangées et tri ────────────────────────────────────────────────────────────────────────────
 
     @Test

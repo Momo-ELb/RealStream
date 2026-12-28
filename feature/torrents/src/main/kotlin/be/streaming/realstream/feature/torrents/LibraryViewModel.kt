@@ -14,6 +14,7 @@ import be.streaming.realstream.core.domain.repository.MetadataRepository
 import be.streaming.realstream.core.domain.repository.PlayerPreferenceRepository
 import be.streaming.realstream.core.domain.repository.TorrentRepository
 import be.streaming.realstream.core.domain.repository.WatchHistoryRepository
+import be.streaming.realstream.core.domain.usecase.DeleteTitleUseCase
 import be.streaming.realstream.core.domain.usecase.GetLibraryUseCase
 import be.streaming.realstream.core.domain.usecase.GetVideosUseCase
 import be.streaming.realstream.core.domain.usecase.SetWatchedUseCase
@@ -60,6 +61,7 @@ class LibraryViewModel @Inject constructor(
     private val history: WatchHistoryRepository,
     private val setWatchedUseCase: SetWatchedUseCase,
     private val favorites: FavoriteRepository,
+    deleteTitle: DeleteTitleUseCase,
     metadataRepository: MetadataRepository,
     preferences: PlayerPreferenceRepository
 ) : ViewModel() {
@@ -93,6 +95,11 @@ class LibraryViewModel @Inject constructor(
     val metadata: StateFlow<Map<String, MediaMetadata>> = loader.found
 
     fun requestMetadata(title: LibraryTitle) = loader.request(title.filename)
+
+    /** Rend la main quand TMDB a répondu pour tous : c'est lui qui donne les genres. */
+    suspend fun requestAllMetadata(titles: List<LibraryTitle>) = loader.requestAll(titles.map { it.filename })
+
+    internal val deleter = TitleDeleter(viewModelScope, deleteTitle)
 
     fun setSort(choice: LibrarySort) {
         sort.value = choice

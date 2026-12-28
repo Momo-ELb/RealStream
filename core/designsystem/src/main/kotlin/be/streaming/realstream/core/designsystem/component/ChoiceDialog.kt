@@ -3,6 +3,7 @@ package be.streaming.realstream.core.designsystem.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -37,8 +39,35 @@ fun ChoiceDialog(
     onDismiss: () -> Unit,
     text: String? = null
 ) {
-    val isTelevision = LocalIsTelevision.current
-    val padding = if (isTelevision) 32.dp else 24.dp
+    DialogPanel(onDismiss) {
+        Text(title, style = MaterialTheme.typography.headlineSmall)
+        if (text != null) Text(text, style = MaterialTheme.typography.bodyLarge, color = Mist)
+        if (LocalIsTelevision.current) {
+            val safeFocus = remember { FocusRequester() }
+            LaunchedEffect(Unit) { safeFocus.requestFocus() }
+            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TvButton(safe.label, safe.onClick, Modifier.focusRequester(safeFocus))
+                TvButton(other.label, other.onClick)
+            }
+        } else {
+            TouchButton(safe.label, safe.onClick, Modifier.padding(top = 10.dp).fillMaxWidth(), main = true)
+            TouchButton(other.label, other.onClick, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** Quelque chose qu'on ne peut plus arrêter est en cours : Retour n'y fait rien. */
+@Composable
+fun WaitingDialog(text: String) = DialogPanel(onDismiss = {}) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        WaitingLines()
+        Text(text, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+@Composable
+private fun DialogPanel(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val padding = if (LocalIsTelevision.current) 32.dp else 24.dp
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             modifier = Modifier
@@ -46,21 +75,8 @@ fun ChoiceDialog(
                 .widthIn(max = 560.dp)
                 .background(Panel, MaterialTheme.shapes.large)
                 .padding(padding),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(title, style = MaterialTheme.typography.headlineSmall)
-            if (text != null) Text(text, style = MaterialTheme.typography.bodyLarge, color = Mist)
-            if (isTelevision) {
-                val safeFocus = remember { FocusRequester() }
-                LaunchedEffect(Unit) { safeFocus.requestFocus() }
-                Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TvButton(safe.label, safe.onClick, Modifier.focusRequester(safeFocus))
-                    TvButton(other.label, other.onClick)
-                }
-            } else {
-                TouchButton(safe.label, safe.onClick, Modifier.padding(top = 10.dp).fillMaxWidth(), main = true)
-                TouchButton(other.label, other.onClick, Modifier.fillMaxWidth())
-            }
-        }
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content
+        )
     }
 }

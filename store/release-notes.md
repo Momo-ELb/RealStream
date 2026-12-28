@@ -1,19 +1,18 @@
-De quoi régler ce que vous regardez : la fluidité, les sous-titres, la vitesse, et ce qui est vu ou non.
+De quoi ranger votre bibliothèque : des filtres, la suppression d'un titre, et un bouton pour passer le générique.
+
+**Bibliothèque**
+- Dans Films et Séries, « Filtrer » ne montre qu'un genre, ou ce que vous n'avez pas encore vu. Les deux se combinent, et chaque choix dit combien de titres il laisse.
+- « Supprimer de Real-Debrid », avec un appui long ou le bouton « … » d'une fiche. RealStream vous demande toujours confirmation avant.
 
 **Lecteur**
-- Sur un téléviseur, l'écran suit la cadence du film : les mouvements de caméra ne saccadent plus. L'écran peut devenir noir une ou deux secondes au début et à la fin. Pour vous en passer : Paramètres, Lecteur, « Suivre la cadence du film ».
-- La taille, le fond et le décalage des sous-titres se règlent pendant la lecture. Le décalage est retenu pour chaque vidéo.
-- La vitesse va de 0,75× à 2×. Elle redevient normale quand vous quittez le lecteur.
-
-**Marquer comme vu**
-- Un film, un épisode, tous ceux d'avant, une saison ou toute la série. L'inverse est possible aussi.
-- Avec un appui long, ou avec le bouton « … » d'une fiche.
+- « Passer le générique » : un bouton s'affiche sur l'image pendant 8 secondes, puis reste dans les commandes tant que le générique dure.
 
 **Bon à savoir**
-- À une autre vitesse que la normale, un ampli ne reçoit plus le Dolby Atmos : RealStream décode le son elle-même.
-- Les sous-titres en images, comme ceux des Blu-ray, n'ont que le décalage à régler.
+- Supprimer est définitif : le titre quitte votre compte Real-Debrid, donc tous vos appareils. Une série part en entier.
+- Beaucoup de fichiers ne disent pas où est leur générique : le bouton n'y apparaît pas.
+- La première fois, la liste des genres se remplit peu à peu, le temps d'interroger TMDB pour toute votre bibliothèque.
 
 **Installation**
-- Depuis la 1.4.0 ou la 1.4.1 : dans l'app, avec le bouton « Mise à jour ».
+- Depuis la 1.4.0 ou plus récent : dans l'app, avec le bouton « Mise à jour ».
 - Depuis la 1.2.0 ou la 1.3.0 : ouvrez `app-release.apk` depuis l'appareil et autorisez l'installation. Rien à désinstaller, les favoris et l'historique restent.
 - Depuis la 1.1.1 ou plus ancien : désinstallez d'abord l'ancienne version, les favoris et l'historique repartent de zéro.

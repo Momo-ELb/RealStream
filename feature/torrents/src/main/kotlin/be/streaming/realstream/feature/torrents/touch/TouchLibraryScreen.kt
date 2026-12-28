@@ -32,6 +32,7 @@ import be.streaming.realstream.core.designsystem.component.MessageScreen
 import be.streaming.realstream.core.designsystem.device.touchWindow
 import be.streaming.realstream.core.designsystem.theme.Slate
 import be.streaming.realstream.core.domain.library.LibraryTitle
+import be.streaming.realstream.feature.torrents.DeletionDialogs
 import be.streaming.realstream.feature.torrents.KeepUpToDate
 import be.streaming.realstream.feature.torrents.LibraryUiState
 import be.streaming.realstream.feature.torrents.LibraryViewModel
@@ -109,7 +110,8 @@ private fun Content(
             open = { onOpenTitle(it.torrents.first().id) },
             resume = { onPlay(it.history.fileLink, it.title.name, it.history.torrentId) },
             showOptions = { options = it },
-            requestMetadata = viewModel::requestMetadata
+            requestMetadata = viewModel::requestMetadata,
+            requestAllMetadata = viewModel::requestAllMetadata
         )
     }
     when (page) {
@@ -125,11 +127,12 @@ private fun Content(
                 LaunchedEffect(Unit) { onScrolled(false) }
                 EmptyPage(page)
             } else {
-                PullToUpdate(viewModel) { GridPage(page, titles, library.sort, metadata, actions, viewModel::setSort, onScrolled) }
+                PullToUpdate(viewModel) { GridPage(page, titles, library, metadata, actions, viewModel::setSort, onScrolled) }
             }
         }
     }
     options?.let { TitleOptions(it, library, metadata[it.filename], viewModel, onOpenTitle, onPlay, onDismiss = { options = null }) }
+    DeletionDialogs(viewModel.deleter, metadata = { metadata[it.filename] })
 }
 
 @Composable

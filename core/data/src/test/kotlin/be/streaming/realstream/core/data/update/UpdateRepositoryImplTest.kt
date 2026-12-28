@@ -254,10 +254,17 @@ class UpdateRepositoryImplTest {
     /** L'APK est remis à Android sur un autre fil : on attend que l'app écoute sa réponse. */
     private fun waitForAndroid() {
         repeat(500) {
-            if (shadowOf(installer).allSessionCallbacks.isNotEmpty()) return
+            if (isListening()) return
             Thread.sleep(10)
         }
         error("L'app n'écoute pas Android")
+    }
+
+    /** Robolectric ne protège pas sa liste : la lire pendant que l'app s'y ajoute échoue, et il faut la relire. */
+    private fun isListening(): Boolean = try {
+        shadowOf(installer).allSessionCallbacks.isNotEmpty()
+    } catch (_: ConcurrentModificationException) {
+        false
     }
 
     private fun androidSays(status: Int, question: Intent? = null) {

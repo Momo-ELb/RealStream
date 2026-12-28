@@ -16,4 +16,7 @@ interface TorrentRepository {
 
     /** Un torrent avec ses fichiers, que la liste ne donne pas. */
     suspend fun getTorrentInfo(id: String): Result<Torrent>
+
+    /** Supprime un torrent du compte. Réussit aussi s'il n'y est déjà plus. */
+    suspend fun delete(id: String): Result<Unit>
 }

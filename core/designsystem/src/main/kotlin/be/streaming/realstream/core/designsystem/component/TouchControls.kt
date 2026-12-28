@@ -90,6 +90,34 @@ fun TouchPill(text: String, @DrawableRes icon: Int, onClick: () -> Unit, modifie
     }
 }
 
+/**
+ * Filtre posé au-dessus d'une liste : blanc quand il s'applique.
+ *
+ * @param icon dessinée après le texte : ce qu'on ouvre en le touchant ; sans elle, le toucher suffit à le mettre ou à le retirer
+ */
+@Composable
+fun TouchChip(text: String, isOn: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null) {
+    val color = if (isOn) Night else Color.White
+    val action = when (icon) {
+        null -> Modifier.toggleable(isOn, role = Role.Checkbox) { onClick() }
+        else -> Modifier.clickable(role = Role.Button, onClick = onClick)
+    }
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(if (isOn) Color.White else Slate)
+            .then(action)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (isOn && icon == null) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+        Text(text, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+        if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+    }
+}
+
 /** Fond d'un [TouchIconButton] posé sur une image. */
 val ImageVeil = Night.copy(alpha = 0.6f)
 
@@ -144,6 +172,7 @@ fun TouchTab(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
  * Ligne d'une liste qu'on touche ; [note] est écrite dessous.
  *
  * @param selected pour un choix : la ligne en cours est cochée, et TalkBack le dit ; null pour une action
+ * @param end écrit au bout de la ligne
  */
 @Composable
 fun TouchListItem(
@@ -152,7 +181,8 @@ fun TouchListItem(
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
     note: String? = null,
-    selected: Boolean? = null
+    selected: Boolean? = null,
+    end: String? = null
 ) {
     TouchRow(
         modifier = modifier,
@@ -170,6 +200,7 @@ fun TouchListItem(
             Text(text, style = MaterialTheme.typography.labelLarge, color = Color.White)
             if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Mist)
         }
+        if (end != null) Text(end, style = MaterialTheme.typography.bodySmall, color = Mist)
     }
 }
 

@@ -10,10 +10,13 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -45,6 +48,24 @@ class MetadataLoaderTest {
         }
         coVerify(exactly = 2) { repository.resolveMetadata("Dune.mkv") }
         coVerify(exactly = 1) { repository.resolveMetadata("Vacances.mkv") }
+    }
+
+    /** Sans cela, la liste des genres s'afficherait incomplète, et TMDB recevrait mille demandes d'un coup. */
+    @Test
+    fun `asking for everything waits for every answer, a few at a time`() = runTest(UnconfinedTestDispatcher()) {
+        val answers = (1..10).associate { "Film.$it.mkv" to CompletableDeferred<Result<MediaMetadata?>>() }
+        coEvery { repository.resolveMetadata(any()) } coAnswers { answers.getValue(firstArg()).await() }
+        val loader = MetadataLoader(backgroundScope, repository, preferences)
+        loader.request("Film.10.mkv") // déjà demandée par son affiche
+        val all = launch { loader.requestAll(answers.keys.toList()) }
+        coVerify(exactly = 5) { repository.resolveMetadata(any()) }
+
+        answers.entries.take(9).forEach { it.value.complete(movie(it.key)) }
+        assertTrue("Il manque une réponse", all.isActive)
+        answers.getValue("Film.10.mkv").complete(movie("Film.10.mkv"))
+        assertFalse(all.isActive)
+        assertEquals(10, loader.found.value.size)
+        coVerify(exactly = 10) { repository.resolveMetadata(any()) }
     }
 
     /** Une réponse partie dans l'ancienne langue peut arriver après le changement. */

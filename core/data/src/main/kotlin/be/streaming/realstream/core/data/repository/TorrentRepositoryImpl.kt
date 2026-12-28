@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -24,6 +25,7 @@ private const val TAG = "TorrentRepository"
 
 /** Assez petit pour que la première page arrive vite, assez grand pour rester loin des 250 appels par minute. */
 private const val PAGE_SIZE = 250
+private const val HTTP_NOT_FOUND = 404
 
 /** Abandonnés par Real-Debrid, ou en attente d'un choix à faire sur son site : ils n'arriveront pas tout seuls. */
 private val STUCK_STATUSES = setOf(
@@ -54,6 +56,9 @@ class TorrentRepositoryImpl @Inject constructor(
 
     private val refreshing = Mutex()
 
+    /** Ce qu'on a supprimé : une mise à jour en cours l'a peut-être encore reçu. */
+    private val deleted: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     override fun observeTorrents(): Flow<List<Torrent>> =
         dao.observeAll().map { torrents -> torrents.map { it.toDomain() } }.distinctUntilChanged()
 
@@ -64,7 +69,7 @@ class TorrentRepositoryImpl @Inject constructor(
             var page = 1
             do {
                 val received = fetch(page++)
-                dao.insertAll(received.mapNotNull { it.toVideo() }.map { it.toEntity(cachedAt = startedAt) })
+                dao.insertAll(received.mapNotNull { it.toVideo() }.filter { it.id !in deleted }.map { it.toEntity(cachedAt = startedAt) })
             } while (received.size == PAGE_SIZE)
             dao.deleteCachedBefore(startedAt)
             Result.success(Unit)
@@ -94,6 +99,20 @@ class TorrentRepositoryImpl @Inject constructor(
             links = body.links,
             files = body.files.map { TorrentFile(id = it.id, path = it.path, bytes = it.bytes, selected = it.selected == 1) }
         )
+    }
+
+    override suspend fun delete(id: String): Result<Unit> = try {
+        deleted += id
+        val response = api.deleteTorrent(id)
+        // Déjà supprimé, depuis le site ou un autre appareil : c'est ce qu'on voulait
+        if (!response.isSuccessful && response.code() != HTTP_NOT_FOUND) throw ApiException(response.code(), response.errorBody()?.string())
+        dao.delete(id)
+        Result.success(Unit)
+    } catch (e: Exception) {
+        deleted -= id
+        if (e is CancellationException) throw e
+        Log.w(TAG, "Torrent non supprimé", e)
+        Result.failure(e)
     }
 
     /**

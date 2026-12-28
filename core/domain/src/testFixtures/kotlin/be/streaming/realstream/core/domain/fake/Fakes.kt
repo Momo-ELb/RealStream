@@ -1,5 +1,6 @@
 package be.streaming.realstream.core.domain.fake
 
+import be.streaming.realstream.core.domain.model.ApiException
 import be.streaming.realstream.core.domain.model.AppUpdate
 import be.streaming.realstream.core.domain.model.EpisodeMetadata
 import be.streaming.realstream.core.domain.model.Favorite
@@ -56,6 +57,12 @@ class FakeTorrents(vararg onDevice: Torrent) : TorrentRepository {
     var refreshes = 0
         private set
 
+    /** Torrents que Real-Debrid refuse de supprimer. */
+    val undeletable = mutableSetOf<String>()
+
+    /** Ce que Real-Debrid fait avant de répondre à une suppression. */
+    var beforeDeleting: suspend () -> Unit = {}
+
     // Comme Real-Debrid : la liste ne dit pas quels fichiers contient un torrent
     override fun observeTorrents(): Flow<List<Torrent>> = list.map { all -> all.map { it.copy(files = emptyList()) } }
 
@@ -70,6 +77,14 @@ class FakeTorrents(vararg onDevice: Torrent) : TorrentRepository {
 
     override suspend fun getTorrentInfo(id: String): Result<Torrent> =
         details[id] ?: list.value.find { it.id == id && it.files.isNotEmpty() }?.let { Result.success(it) } ?: Result.failure(NoSuchElementException(id))
+
+    override suspend fun delete(id: String): Result<Unit> {
+        beforeDeleting()
+        if (id in undeletable) return Result.failure(ApiException(code = 503))
+        onAccount = onAccount.map { all -> all.filterNot { it.id == id } }
+        list.update { all -> all.filterNot { it.id == id } }
+        return Result.success(Unit)
+    }
 }
 
 class FakeHistory(vararg entries: WatchHistory) : WatchHistoryRepository {

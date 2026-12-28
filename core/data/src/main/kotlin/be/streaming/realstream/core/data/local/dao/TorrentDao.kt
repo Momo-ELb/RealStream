@@ -24,6 +24,9 @@ interface TorrentDao {
     @Query("DELETE FROM torrents WHERE cachedAt < :time")
     suspend fun deleteCachedBefore(time: Long)
 
+    @Query("DELETE FROM torrents WHERE id = :id")
+    suspend fun delete(id: String)
+
     @Query("DELETE FROM torrents")
     suspend fun clearAll()
 }

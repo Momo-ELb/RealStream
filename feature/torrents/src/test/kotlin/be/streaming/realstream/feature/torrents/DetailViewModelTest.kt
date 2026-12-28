@@ -10,6 +10,7 @@ import be.streaming.realstream.core.domain.model.ApiException
 import be.streaming.realstream.core.domain.model.EpisodeMetadata
 import be.streaming.realstream.core.domain.model.UserMessage
 import be.streaming.realstream.core.domain.repository.MetadataRepository
+import be.streaming.realstream.core.domain.usecase.DeleteTitleUseCase
 import be.streaming.realstream.core.domain.usecase.GetLibraryUseCase
 import be.streaming.realstream.core.domain.usecase.GetVideosUseCase
 import be.streaming.realstream.core.domain.usecase.SetWatchedUseCase
@@ -39,7 +40,12 @@ class DetailViewModelTest {
     private val favorites = FakeFavorites()
 
     private fun viewModel(torrents: FakeTorrents) =
-        main.owns(DetailViewModel(GetLibraryUseCase(torrents), GetVideosUseCase(torrents), metadata, history, SetWatchedUseCase(history), favorites))
+        main.owns(
+            DetailViewModel(
+                GetLibraryUseCase(torrents), GetVideosUseCase(torrents), metadata, history, SetWatchedUseCase(history), favorites,
+                DeleteTitleUseCase(torrents, history, favorites)
+            )
+        )
 
     private suspend fun DetailViewModel.ready(accept: (DetailUiState.Ready) -> Boolean = { true }) =
         state.filterIsInstance<DetailUiState.Ready>().first { accept(it) }

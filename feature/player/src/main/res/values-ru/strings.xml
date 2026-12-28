@@ -13,6 +13,7 @@
     <string name="player_restart">Начать сначала</string>
     <string name="player_previous">Предыдущее</string>
     <string name="player_next">Следующее</string>
+    <string name="player_skip_intro">Пропустить заставку</string>
     <string name="player_pause">Пауза</string>
     <string name="player_resume">Продолжить просмотр</string>
     <string name="player_position">%1$s из %2$s</string>
